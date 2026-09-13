@@ -785,6 +785,9 @@ def get_main_keyboard(user_id: int) -> InlineKeyboardMarkup:
         [
             InlineKeyboardButton("26 Soat Tejamkorlik", callback_data="btn_timesaver", icon_custom_emoji_id=TG_ICONS["TIMESAVER"]),
             InlineKeyboardButton("Bog'lanish", callback_data="btn_admin_info", icon_custom_emoji_id=TG_ICONS["CONTACT"])
+        ],
+        [
+            InlineKeyboardButton("Ommaviy Oferta", callback_data="btn_oferta", icon_custom_emoji_id=TG_ICONS["SHIELD"])
         ]
     ]
     if user_id == ROOT_ID:
@@ -1037,6 +1040,28 @@ def get_schedule_text() -> str:
         f"• {TG_EMOJIS['TIMER']} <b>Insoniy kechikish:</b> Har bir hisob oralig'ida 20 — 45 soniya tasodifiy pauza.\n"
         f"• {TG_EMOJIS['STRONG']} <b>Boshlanish himoyasi:</b> Ishga tushishdan oldin 1 — 5 daqiqa kutiladi.\n\n"
         f"<i>Barcha jarayonlar serverda to'liq avtomatik ishlaydi.</i> {TG_EMOJIS['ROCKET']}"
+    )
+
+
+def get_oferta_text() -> str:
+    return (
+        f"{TG_EMOJIS['BOOK']} <b>OMMAVIY OFERTA (FOYDALANISH SHARTNOMASI)</b> {TG_EMOJIS['SHIELD']}\n"
+        f"━━━━━━━━━━━━━━━━━━━━━\n"
+        f"<i>Ushbu hujjat O'zbekiston Respublikasi Fuqarolik Kodeksining 367 va 369-moddalariga muvofiq, AvtoEmaktab platformasi xizmatlaridan foydalanish bo'yicha rasmiy Ommaviy Oferta (shartnoma) hisoblanadi.</i>\n\n"
+        f"{TG_EMOJIS['NUM_1']} <b>1. XIZMATNING MOHIYATI VA HUQUQIY ASOSI:</b>\n"
+        f"• Platforma o'qituvchilar va sinf rahbarlarining vaqtini tejash maqsadida RPA (insoniy harakatlarni avtomatlashtirish) texnologiyasi orqali eMaktab.uz tizimidagi jurnallarni avtomatik monitoring qilish xizmatini ko'rsatadi.\n"
+        f"• <b>QAT'IY KAFOLAT:</b> Tizim hech qanday baholarni, davomatni yoki dars ma'lumotlarini O'ZGARTIRMAYDI, tahrirlamaydi va soxtalashtirmaydi (O'zR JK 228-moddasi). Xizmat faqat ko'rib chiqish (monitoring) bilan cheklanadi.\n\n"
+        f"{TG_EMOJIS['NUM_2']} <b>2. OFERTANI QABUL QILISH (AKSEPT):</b>\n"
+        f"• Botdan foydalanish, /start buyrug'ini yuborish, hisoblarni monitoringga qo'shish yoki xizmatdan foydalanish ushbu Ofertani to'liq va so'zsiz qabul qilish (aksept) hisoblanadi (O'zR FK 370-moddasi).\n\n"
+        f"{TG_EMOJIS['NUM_3']} <b>3. FOYDALANUVCHI MAS'ULIYATI:</b>\n"
+        f"• Foydalanuvchi tizimga taqdim etayotgan hisob ma'lumotlari (login/parollar) o'ziga tegishli ekanligini yoki ulardan foydalanishga qonuniy vakolati borligini kafolatlaydi.\n"
+        f"• Begona shaxslarning hisob ma'lumotlarini ruxsatsiz kiritish qat'iyan man etiladi.\n\n"
+        f"{TG_EMOJIS['NUM_4']} <b>4. MAXFIYLIK VA SHAXSIY MA'LUMOTLAR HIMOYA (O'RQ-547):</b>\n"
+        f"• O'zbekiston Respublikasining 'Shaxsga doir ma'lumotlar to'g'risida'gi Qonuniga binoan, taqdim etilgan barcha ma'lumotlar faqat monitoring xizmati uchun qayta ishlanadi.\n"
+        f"• Ma'lumotlar uchinchi shaxslarga berilmaydi, tarqatilmaydi va tijoriy maqsadlarda sotilmaydi.\n\n"
+        f"{TG_EMOJIS['NUM_5']} <b>5. JAVOBGARLIKNING CHEKLANISHI (FORS-MAJOR):</b>\n"
+        f"• AvtoEmaktab mustaqil tahliliy dasturiy platforma hisoblanadi. eMaktab.uz tizimidagi texnik profilaktikalar, server uzilishlari yoki sayt yangilanishlari oqibatidagi vaqtinchalik uzilishlar uchun platforma ma'muriyati javobgar bo'lmaydi.\n\n"
+        f"{TG_EMOJIS['UZB']} <b>Bog'lanish va qo'llab-quvvatlash:</b> @{ADMIN_USERNAME}"
     )
 
 
@@ -1546,6 +1571,13 @@ async def process_update(update_data: dict):
                 parse_mode=ParseMode.HTML
             )
 
+        elif text.lower() in ["ommaviy oferta", "oferta", "shartlar", "qoidalar"] or text.startswith("/oferta") or text.startswith("/terms"):
+            await msg.reply_text(
+                text=get_oferta_text(),
+                reply_markup=get_back_keyboard(),
+                parse_mode=ParseMode.HTML
+            )
+
         elif any(text.startswith(cmd) for cmd in ["/qosh", "/uzaytir", "/ochir", "/ustozlar", "/xavfsizlik_jurnali", "/audit", "/boshlash", "/run", "/xabar", "/broadcast", "/yangi_oquvchi", "/oquvchi_qosh", "/oquvchilar"]):
             if user_id != ROOT_ID:
                 inc = record_security_incident(user_id, name, uname_str, text, "UNAUTHORIZED_ADMIN_COMMAND")
@@ -2037,9 +2069,16 @@ async def process_update(update_data: dict):
                 reply_markup=get_back_keyboard(),
                 parse_mode=ParseMode.HTML
             )
+        elif data == "btn_oferta":
+            await query.edit_message_text(
+                text=get_oferta_text(),
+                reply_markup=get_back_keyboard(),
+                parse_mode=ParseMode.HTML
+            )
         elif data == "btn_admin_info":
             keyboard = [
                 [InlineKeyboardButton("Adminga Yozish", url=f"https://t.me/{ADMIN_USERNAME}", icon_custom_emoji_id=TG_ICONS["CONTACT"])],
+                [InlineKeyboardButton("Ommaviy Oferta", callback_data="btn_oferta", icon_custom_emoji_id=TG_ICONS["SHIELD"])],
                 [InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])]
             ]
             await query.edit_message_text(

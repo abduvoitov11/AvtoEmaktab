@@ -87,6 +87,36 @@ def clear_wizard_state(user_id: int):
     save_wizard_state(user_id, {})
 
 
+AUTH_REQ_FILE = "/tmp/pending_auth_requests.json"
+
+def load_auth_requests() -> dict:
+    try:
+        if os.path.exists(AUTH_REQ_FILE):
+            with open(AUTH_REQ_FILE, "r", encoding="utf-8") as f:
+                return json.load(f)
+    except Exception:
+        pass
+    return {}
+
+def save_auth_request(user_id: int, info: dict):
+    try:
+        reqs = {}
+        if os.path.exists(AUTH_REQ_FILE):
+            try:
+                with open(AUTH_REQ_FILE, "r", encoding="utf-8") as f:
+                    reqs = json.load(f)
+            except Exception:
+                reqs = {}
+        if info:
+            reqs[str(user_id)] = info
+        else:
+            reqs.pop(str(user_id), None)
+        with open(AUTH_REQ_FILE, "w", encoding="utf-8") as f:
+            json.dump(reqs, f, ensure_ascii=False)
+    except Exception:
+        pass
+
+
 def get_active_gh_pat(passed_pat: str = None) -> str:
     if passed_pat and isinstance(passed_pat, str) and passed_pat.strip().startswith("ghp_"):
         clean_pat = passed_pat.strip()
@@ -627,7 +657,9 @@ TG_ICONS = {
     "BELL": "5294085892888111584",
     "SYNC": "5334804600920747400",
     "PIN": "5334798811304831817",
-    "TRASH": "5334644244021781742"
+    "TRASH": "5334644244021781742",
+    "KEY": "5334761857406215819",
+    "ALERT": "5992531108036614018"
 }
 
 MSG_TEMPLATES = {
@@ -950,15 +982,18 @@ async def process_update(update_data: dict):
         uname_str = f"@{user.username}" if (user and user.username) else "Mavjud emas"
 
         if not is_authorized_user(user_id):
+            full_user_name = f"{user.first_name} {user.last_name}".strip() if (user and user.last_name) else (user.first_name if user else "Hurmatli Ustoz")
             blocked_text = (
                 f"{TG_EMOJIS['FORBIDDEN']} <b>KIRISH CHEKLANGAN!</b>\n"
                 f"━━━━━━━━━━━━━━━━━━━━━\n"
-                f"Assalomu alaykum, {name}! {TG_EMOJIS['WAVE']}\n\n"
+                f"Assalomu alaykum, {html.escape(full_user_name)}! {TG_EMOJIS['WAVE']}\n\n"
                 f"Ushbu bot faqat <b>AvtoEmaktab</b> xizmatiga rasman ulangan sinf rahbarlari uchun mo'ljallangan.\n\n"
-                f"Botdan foydalanish uchun <b>@{ADMIN_USERNAME}</b> profili bilan bog'laning. {TG_EMOJIS['PHONE']}\n\n"
-                f"<b>Telegram ID:</b> <code>{user_id}</code>"
+                f"Agar Siz tizimga ulanmoqchi bo'lsangiz yoki kirish huquqini tiklamoqchi bo'lsangiz, quyidagi tugma orqali administratorga so'rov yuboring: {TG_EMOJIS['KEY']}\n\n"
+                f"<b>Telegram ID:</b> <code>{user_id}</code>\n"
+                f"<b>Username:</b> {uname_str}"
             )
             keyboard = [
+                [InlineKeyboardButton("Kirish huquqini tiklash / so'rash", callback_data=f"auth_req:{user_id}", icon_custom_emoji_id=TG_ICONS["KEY"])],
                 [InlineKeyboardButton("@Torabek_Abduvoitov bilan bog'lanish", url=f"https://t.me/{ADMIN_USERNAME}", icon_custom_emoji_id=TG_ICONS["CONTACT"])]
             ]
             await msg.reply_text(
@@ -1033,9 +1068,9 @@ async def process_update(update_data: dict):
                     wiz["step"] = "WAIT_CLASS"
                     save_wizard_state(user_id, wiz)
                     await msg.reply_text(
-                        f"{TG_EMOJIS['NERD']} Ustoz: <b>{wiz['name']}</b>\n\n"
-                        f"3. Endi ustozning <b>Sinf nomini</b> kiriting:\n"
-                        f"<i>(Masalan: <code>8-A</code> yoki <code>3-D</code>)</i>",
+                        f"{TG_EMOJIS['NERD']} Ustoz: <b>{html.escape(wiz['name'])}</b>\n\n"
+                        f"2. Endi ustoz qaysi <b>Sinf rahbari</b> ekanligini kiriting (2/4):\n"
+                        f"<i>(Masalan: <code>9-B</code> yoki <code>4-A</code>)</i>",
                         parse_mode=ParseMode.HTML
                     )
                     await app.shutdown()
@@ -1046,9 +1081,9 @@ async def process_update(update_data: dict):
                     wiz["step"] = "WAIT_COUNT"
                     save_wizard_state(user_id, wiz)
                     await msg.reply_text(
-                        f"{TG_EMOJIS['HOME']} Sinf: <b>{wiz['class']}</b>\n\n"
-                        f"4. Ushbu sinfdagi <b>O'quvchilar sonini</b> kiriting:\n"
-                        f"<i>(Masalan: <code>32</code> yoki <code>30</code>)</i>",
+                        f"{TG_EMOJIS['HOME']} Sinf: <b>{html.escape(wiz['class'])}</b>\n\n"
+                        f"3. Ushbu sinfdagi <b>O'quvchilar sonini</b> kiriting (3/4):\n"
+                        f"<i>(Masalan: <code>34</code> yoki <code>30</code>)</i>",
                         parse_mode=ParseMode.HTML
                     )
                     await app.shutdown()
@@ -1056,7 +1091,7 @@ async def process_update(update_data: dict):
 
                 elif step == "WAIT_COUNT" and text:
                     if not text.isdigit() or int(text) <= 0:
-                        await msg.reply_text(f"{TG_EMOJIS['FORBIDDEN']} O'quvchilar sonini faqat musbat son shaklida kiriting (masalan: 32):")
+                        await msg.reply_text(f"{TG_EMOJIS['FORBIDDEN']} O'quvchilar sonini faqat musbat son shaklida kiriting (masalan: 34):")
                         await app.shutdown()
                         return
                     wiz["students_count"] = int(text)
@@ -1076,7 +1111,7 @@ async def process_update(update_data: dict):
                     ])
                     await msg.reply_text(
                         f"{TG_EMOJIS['GRAD']} O'quvchilar soni: <b>{wiz['students_count']} ta</b>\n\n"
-                        f"5. <b>Obuna muddatini tanlang:</b> {TG_EMOJIS['TIMER']}\n"
+                        f"4. <b>Obuna muddatini tanlang (4/4):</b> {TG_EMOJIS['TIMER']}\n"
                         f"<i>(Quyidagi tugmalardan birini bosing yoki o'zingiz istagan kun sonini yozib yuboring, masalan: <code>45</code>)</i>",
                         reply_markup=sub_kb,
                         parse_mode=ParseMode.HTML
@@ -1102,9 +1137,9 @@ async def process_update(update_data: dict):
                     card = (
                         f"{TG_EMOJIS['CARD']} <b>YANGI USTOZ KARTASI:</b> {TG_EMOJIS['NERD']}\n"
                         f"━━━━━━━━━━━━━━━━━━━━━\n"
-                        f"{TG_EMOJIS['NERD']} <b>Ustoz:</b> {wiz.get('name')}\n"
+                        f"{TG_EMOJIS['NERD']} <b>Ustoz:</b> {html.escape(wiz.get('name', ''))}\n"
                         f"<b>Telegram ID:</b> <code>{wiz.get('target_id')}</code>\n"
-                        f"{TG_EMOJIS['HOME']} <b>Sinf:</b> <b>{wiz.get('class')}</b> ({wiz.get('students_count')} o'quvchi)\n"
+                        f"{TG_EMOJIS['HOME']} <b>Sinf:</b> <b>{html.escape(wiz.get('class', ''))}</b> ({wiz.get('students_count')} o'quvchi)\n"
                         f"{TG_EMOJIS['TIMER']} <b>Obuna:</b> <b>{exp_date}</b> ({days} kun)\n"
                         f"<b>Holati:</b> Faol {TG_EMOJIS['STRONG']}\n\n"
                         f"Barcha ma'lumotlar to'g'rimi? {TG_EMOJIS['QUESTION']}"
@@ -1736,10 +1771,71 @@ async def process_update(update_data: dict):
         name = user.first_name if user else "Hurmatli Ustoz"
         uname_str = f"@{user.username}" if (user and user.username) else "Mavjud emas"
 
+        data = query.data or ""
+
         if not is_authorized_user(user_id):
-            await query.answer("Botdan foydalanish uchun @Torabek_Abduvoitov bilan bog'laning!", show_alert=True)
-            await app.shutdown()
-            return
+            if data.startswith("auth_req:"):
+                parts = data.split(":")
+                req_uid = int(parts[1]) if len(parts) > 1 and parts[1].isdigit() else user_id
+                full_user_name = f"{user.first_name} {user.last_name}".strip() if (user and user.last_name) else (user.first_name if user else "Hurmatli Foydalanuvchi")
+                save_auth_request(req_uid, {
+                    "user_id": req_uid,
+                    "name": full_user_name,
+                    "username": uname_str,
+                    "requested_at": datetime.now(zoneinfo.ZoneInfo("Asia/Tashkent")).strftime("%Y-%m-%d %H:%M:%S")
+                })
+                try:
+                    await query.answer("So'rovingiz administratorga yetkazildi!", show_alert=False)
+                except Exception:
+                    pass
+
+                client_text = (
+                    f"{TG_EMOJIS['CHECK_ANIM']} <b>KIRISH HUQUQINI TIKLASH SO'ROVI YUBORILDI!</b>\n"
+                    f"━━━━━━━━━━━━━━━━━━━━━\n"
+                    f"Hurmatli {html.escape(full_user_name)}, Sizning so'rovingiz bosh administratorga yuborildi. {TG_EMOJIS['TIMER']}\n\n"
+                    f"<b>Telegram ID:</b> <code>{req_uid}</code>\n"
+                    f"<b>Username:</b> {uname_str}\n\n"
+                    f"<i>Administrator so'rovingizni ko'rib chiqqach, Sizga rasmiy xabarnoma yuboriladi. Iltimos, kuting!</i> {TG_EMOJIS['WAVE']}"
+                )
+                client_kb = InlineKeyboardMarkup([
+                    [InlineKeyboardButton("@Torabek_Abduvoitov bilan bog'lanish", url=f"https://t.me/{ADMIN_USERNAME}", icon_custom_emoji_id=TG_ICONS["CONTACT"])]
+                ])
+                try:
+                    await query.edit_message_text(text=client_text, reply_markup=client_kb, parse_mode=ParseMode.HTML)
+                except Exception:
+                    pass
+
+                root_notify_text = (
+                    f"{TG_EMOJIS['ALERT']} <b>YANGI KIRISH HUQUQINI TIKLASH SO'ROVI!</b> {TG_EMOJIS['ALERT']}\n"
+                    f"━━━━━━━━━━━━━━━━━━━━━\n"
+                    f"Mijoz botdan foydalanish yoki kirish huquqini tiklash bo'yicha so'rov yubordi:\n\n"
+                    f"{TG_EMOJIS['NERD']} <b>Mijoz:</b> {html.escape(full_user_name)}\n"
+                    f"<b>Telegram ID:</b> <code>{req_uid}</code>\n"
+                    f"<b>Username:</b> {uname_str}\n\n"
+                    f"Ushbu mijozga kirish huquqini berib, ro'yxatga olasizmi? {TG_EMOJIS['QUESTION']}"
+                )
+                root_notify_kb = InlineKeyboardMarkup([
+                    [
+                        InlineKeyboardButton("Tasdiqlash va Ro'yxatga olish", callback_data=f"auth_approve:{req_uid}", icon_custom_emoji_id=TG_ICONS["CHECK"], style="success"),
+                        InlineKeyboardButton("Rad etish", callback_data=f"auth_reject:{req_uid}", icon_custom_emoji_id=TG_ICONS["CANCEL"], style="danger")
+                    ]
+                ])
+                try:
+                    await app.bot.send_message(
+                        chat_id=ROOT_ID,
+                        text=root_notify_text,
+                        reply_markup=root_notify_kb,
+                        parse_mode=ParseMode.HTML
+                    )
+                except Exception as ex:
+                    logger.error(f"Rootga so'rov xabarini yuborishda xato: {ex}")
+
+                await app.shutdown()
+                return
+            else:
+                await query.answer("Botdan foydalanish uchun @Torabek_Abduvoitov bilan bog'laning!", show_alert=True)
+                await app.shutdown()
+                return
 
         try:
             await query.answer()
@@ -1861,6 +1957,108 @@ async def process_update(update_data: dict):
                 parse_mode=ParseMode.HTML
             )
 
+        elif data.startswith("auth_approve:"):
+            if user_id != ROOT_ID:
+                await query.answer("Ruxsat yo'q!", show_alert=True)
+                await app.shutdown()
+                return
+            target_id = data.split(":")[1]
+            reqs = load_auth_requests()
+            req_info = reqs.get(str(target_id), {})
+            s_name = req_info.get("name", "").strip()
+            s_uname = req_info.get("username", "").strip()
+
+            save_wizard_state(user_id, {
+                "step": "WAIT_NAME",
+                "target_id": int(target_id),
+                "suggested_name": s_name,
+                "username": s_uname
+            })
+
+            try:
+                await query.answer("Ro'yxatga olish boshlandi!")
+            except Exception:
+                pass
+
+            await query.edit_message_text(
+                text=(
+                    f"{TG_EMOJIS['CHECK_ANIM']} <b>KIRISH SO'ROVI TASDIQLANDI!</b>\n"
+                    f"━━━━━━━━━━━━━━━━━━━━━\n"
+                    f"<b>Telegram ID:</b> <code>{target_id}</code>\n"
+                    f"<b>Username:</b> {s_uname or 'Mavjud emas'}\n\n"
+                    f"Ustozni tizimga ro'yxatga olish jarayoni boshlandi. Quyida ustoz ma'lumotlarini kiriting: {TG_EMOJIS['WRITE']}"
+                ),
+                parse_mode=ParseMode.HTML
+            )
+
+            cancel_kb = ReplyKeyboardMarkup(
+                [[KeyboardButton(text="Bekor qilish", icon_custom_emoji_id=TG_ICONS["CANCEL"])]],
+                resize_keyboard=True,
+                one_time_keyboard=True
+            )
+            prompt = (
+                f"{TG_EMOJIS['NERD']} <b>YANGI USTOZNI RO'YXATGA OLISH (1/4):</b>\n"
+                f"━━━━━━━━━━━━━━━━━━━━━\n"
+                f"<b>Telegram ID:</b> <code>{target_id}</code>\n"
+            )
+            if s_name:
+                prompt += f"Telegramdagi nomi: <b>{html.escape(s_name)}</b>\n\n"
+                prompt += f"1. Ustozning <b>Ism va Familiyasini</b> kiriting:\n<i>(Masalan: <code>{html.escape(s_name)}</code> yoki o'zingiz istagan to'liq ism)</i>"
+            else:
+                prompt += "\n1. Ustozning <b>Ism va Familiyasini</b> kiriting:\n<i>(Masalan: <code>Zuhra Abdullayeva</code>)</i>"
+
+            await app.bot.send_message(
+                chat_id=user_id,
+                text=prompt,
+                reply_markup=cancel_kb,
+                parse_mode=ParseMode.HTML
+            )
+            await app.shutdown()
+            return
+
+        elif data.startswith("auth_reject:"):
+            if user_id != ROOT_ID:
+                await query.answer("Ruxsat yo'q!", show_alert=True)
+                await app.shutdown()
+                return
+            target_id = data.split(":")[1]
+            reqs = load_auth_requests()
+            req_info = reqs.pop(str(target_id), {})
+            save_auth_request(int(target_id), {})
+            t_name = req_info.get("name", "Foydalanuvchi")
+            try:
+                await query.answer("So'rov rad etildi!")
+            except Exception:
+                pass
+            await query.edit_message_text(
+                text=(
+                    f"{TG_EMOJIS['FORBIDDEN']} <b>KIRISH SO'ROVI RAD ETILDI</b>\n"
+                    f"━━━━━━━━━━━━━━━━━━━━━\n"
+                    f"<b>Mijoz:</b> {html.escape(t_name)}\n"
+                    f"<b>Telegram ID:</b> <code>{target_id}</code>\n\n"
+                    f"Ushbu foydalanuvchining so'rovi rad etildi."
+                ),
+                reply_markup=InlineKeyboardMarkup([
+                    [InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])]
+                ]),
+                parse_mode=ParseMode.HTML
+            )
+            try:
+                await app.bot.send_message(
+                    chat_id=int(target_id),
+                    text=(
+                        f"{TG_EMOJIS['FORBIDDEN']} <b>KIRISH SO'ROVI RAD ETILDI</b>\n"
+                        f"━━━━━━━━━━━━━━━━━━━━━\n"
+                        f"Hurmatli {html.escape(t_name)}, administrator Sizning kirish huquqini tiklash so'rovingizni tasdiqlamadi.\n\n"
+                        f"Batafsil ma'lumot olish uchun administrator bilan bog'lanishingiz mumkin: @{ADMIN_USERNAME} {TG_EMOJIS['PHONE']}"
+                    ),
+                    parse_mode=ParseMode.HTML
+                )
+            except Exception as ex:
+                logger.warning(f"Could not send rejection to {target_id}: {ex}")
+            await app.shutdown()
+            return
+
         elif data.startswith("wiz_d:"):
             if user_id != ROOT_ID:
                 await query.answer("Ruxsat yo'q!", show_alert=True)
@@ -1888,9 +2086,9 @@ async def process_update(update_data: dict):
             card = (
                 f"{TG_EMOJIS['CARD']} <b>YANGI USTOZ KARTASI:</b> {TG_EMOJIS['NERD']}\n"
                 f"━━━━━━━━━━━━━━━━━━━━━\n"
-                f"{TG_EMOJIS['NERD']} <b>Ustoz:</b> {wiz.get('name')}\n"
+                f"{TG_EMOJIS['NERD']} <b>Ustoz:</b> {html.escape(wiz.get('name', ''))}\n"
                 f"<b>Telegram ID:</b> <code>{wiz.get('target_id')}</code>\n"
-                f"{TG_EMOJIS['HOME']} <b>Sinf:</b> <b>{wiz.get('class')}</b> ({wiz.get('students_count')} o'quvchi)\n"
+                f"{TG_EMOJIS['HOME']} <b>Sinf:</b> <b>{html.escape(wiz.get('class', ''))}</b> ({wiz.get('students_count')} o'quvchi)\n"
                 f"{TG_EMOJIS['TIMER']} <b>Obuna:</b> <b>{exp_date}</b> ({days} kun)\n"
                 f"<b>Holati:</b> Faol {TG_EMOJIS['STRONG']}\n\n"
                 f"Barcha ma'lumotlar to'g'rimi? {TG_EMOJIS['QUESTION']}"
@@ -1925,13 +2123,14 @@ async def process_update(update_data: dict):
             save_teachers_locally(teachers)
             sync_file_to_github("teachers.json", teachers, f"feat(billing): add teacher {t_name} ({t_class})")
             clear_wizard_state(user_id)
+            save_auth_request(int(target_id), {})
 
             success_card = (
                 f"{TG_EMOJIS['PARTY']} <b>Yangi ustoz muvaffaqiyatli saqlandi va ulandi!</b> {TG_EMOJIS['CLAP']}\n"
                 f"━━━━━━━━━━━━━━━━━━━━━\n"
-                f"<b>Ustoz:</b> {t_name}\n"
+                f"<b>Ustoz:</b> {html.escape(t_name)}\n"
                 f"<b>Telegram ID:</b> <code>{target_id}</code>\n"
-                f"{TG_EMOJIS['HOME']} <b>Sinf:</b> {t_class} ({t_count} o'quvchi)\n"
+                f"{TG_EMOJIS['HOME']} <b>Sinf:</b> {html.escape(t_class)} ({t_count} o'quvchi)\n"
                 f"{TG_EMOJIS['TIMER']} <b>Obuna muddati:</b> {exp_date} ({days} kun)\n"
                 f"<b>Holati:</b> Faol {TG_EMOJIS['STRONG']} (monitoringga kiritildi)"
             )
@@ -1939,15 +2138,29 @@ async def process_update(update_data: dict):
 
             try:
                 await app.bot.send_message(
+                    chat_id=user_id,
+                    text=f"{TG_EMOJIS['CHECK_ANIM']} Yangi ustoz muvaffaqiyatli ro'yxatga olindi!",
+                    reply_markup=ReplyKeyboardRemove(),
+                    parse_mode=ParseMode.HTML
+                )
+            except Exception:
+                pass
+
+            try:
+                await app.bot.send_message(
                     chat_id=int(target_id),
                     text=(
-                        f"{TG_EMOJIS['PARTY']} <b>Assalomu alaykum, {t_name} ustoz!</b> {TG_EMOJIS['WAVE']}\n"
+                        f"{TG_EMOJIS['PARTY']} <b>Assalomu alaykum, {html.escape(t_name)} ustoz!</b> {TG_EMOJIS['WAVE']}\n"
                         f"━━━━━━━━━━━━━━━━━━━━━\n"
-                        f"Sizning <b>{t_class}</b> sinfingiz uchun AvtoEmaktab monitoring xizmati faollashtirildi! {TG_EMOJIS['STRONG']}\n\n"
+                        f"Sizning <b>{html.escape(t_class)}</b> sinfingiz uchun AvtoEmaktab monitoring xizmati muvaffaqiyatli faollashtirildi! {TG_EMOJIS['STRONG']}\n\n"
                         f"{TG_EMOJIS['TIMER']} <b>Amal qilish muddati:</b> {exp_date} gacha ({days} kun)\n"
                         f"{TG_EMOJIS['GRAD']} <b>O'quvchilar soni:</b> {t_count} ta\n\n"
-                        f"O'z hisobingiz va monitoring holatini ko'rish uchun: /kabinet {TG_EMOJIS['NERD']}"
+                        f"O'z hisobingiz va monitoring holatini ko'rish uchun quyidagi tugmani bosing yoki /kabinet buyrug'ini yuboring: {TG_EMOJIS['NERD']}"
                     ),
+                    reply_markup=InlineKeyboardMarkup([
+                        [InlineKeyboardButton("Shaxsiy Kabinet", callback_data="btn_cabinet", icon_custom_emoji_id=TG_ICONS["CABINET"])],
+                        [InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])]
+                    ]),
                     parse_mode=ParseMode.HTML
                 )
             except Exception as ex:

@@ -35,7 +35,11 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 MEDIA_DIR = os.path.join(BASE_DIR, "media")
 SESSIONS_DIR = os.path.join(BASE_DIR, "sessions")
 
-TG_EMOJIS = {
+class SafeEmojiDict(dict):
+    def __missing__(self, key):
+        return ""
+
+TG_EMOJIS = SafeEmojiDict({
     "GRAD": '<tg-emoji emoji-id="5335041554266481048">👨‍🎓</tg-emoji>',
     "STUDENT": '<tg-emoji emoji-id="5335041554266481048">👨‍🎓</tg-emoji>',
     "TEACHER": '<tg-emoji emoji-id="5334943040601598580">🧑‍🏫</tg-emoji>',
@@ -67,6 +71,7 @@ TG_EMOJIS = {
     "SHIELD": '<tg-emoji emoji-id="5294108772178895423">🛡</tg-emoji>',
     "BELL": '<tg-emoji emoji-id="5294085892888111584">🔔</tg-emoji>',
     "TARGET": '<tg-emoji emoji-id="5992424562782903277">🎯</tg-emoji>',
+    "ALERT": '<tg-emoji emoji-id="5992531108036614018">🚨</tg-emoji>',
     "BROADCAST": '<tg-emoji emoji-id="5294493566888876080">📢</tg-emoji>',
     "BROADCAST_SPEAKER": '<tg-emoji emoji-id="5294493566888876080">📣</tg-emoji>',
     "CROWN": '<tg-emoji emoji-id="6219549292458150316">👑</tg-emoji>',
@@ -87,7 +92,7 @@ TG_EMOJIS = {
     "NUM_3": '<tg-emoji emoji-id="6219618059179526172">3️⃣</tg-emoji>',
     "NUM_4": '<tg-emoji emoji-id="6219826747345471627">4️⃣</tg-emoji>',
     "NUM_5": '<tg-emoji emoji-id="6219909202127620214">5️⃣</tg-emoji>'
-}
+})
 
 greeted_recipients = set()
 

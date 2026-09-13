@@ -933,9 +933,9 @@ def get_status_text() -> str:
         3: "18:50 (Payshanba)",
         4: "20:15 (Juma)",
         5: "21:00 (Shanba)",
-        6: "12:00 (Yakshanba)"
+        6: "12:30 (Yakshanba)"
     }
-    today_time = day_times.get(day_idx, "12:00 (Bugun)")
+    today_time = day_times.get(day_idx, "12:30 (Bugun)")
 
     return (
         f"{TG_EMOJIS['CHART']} <b>AvtoEmaktab Tizim Monitoringi:</b>\n"
@@ -947,7 +947,7 @@ def get_status_text() -> str:
         f"{TG_EMOJIS['BOOK']} <b>Haftalik Maxsus Ish Grafigi:</b>\n"
         "• Dushanba: 11:40 | Seshanba: 14:45\n"
         "• Chorshanba: 10:35 | Payshanba: 18:50\n"
-        "• Juma: 20:15 | Shanba: 21:00 | Yakshanba: 12:00\n\n"
+        "• Juma: 20:15 | Shanba: 21:00 | Yakshanba: 12:30\n\n"
         f"{status_desc}\n\n"
         f"<i>Xizmat serverlari 24/7 rejimida uzluksiz ishlamoqda.</i> {TG_EMOJIS['STRONG']}"
     )

@@ -750,11 +750,14 @@ def get_main_keyboard(user_id: int) -> InlineKeyboardMarkup:
             InlineKeyboardButton("Tariflar", callback_data="btn_tariffs", icon_custom_emoji_id=TG_ICONS["TARIFFS"])
         ],
         [
-            InlineKeyboardButton("Anti-BAN Xavfsizligi", callback_data="btn_security", icon_custom_emoji_id=TG_ICONS["SECURITY"]),
+            InlineKeyboardButton("Haftalik Rejalar", callback_data="btn_schedule", icon_custom_emoji_id=TG_ICONS["SYNC"]),
             InlineKeyboardButton("Tizim Holati", callback_data="btn_status", icon_custom_emoji_id=TG_ICONS["STATUS"])
         ],
         [
-            InlineKeyboardButton("26 Soat Tejamkorlik", callback_data="btn_timesaver", icon_custom_emoji_id=TG_ICONS["TIMESAVER"]),
+            InlineKeyboardButton("Anti-BAN Xavfsizligi", callback_data="btn_security", icon_custom_emoji_id=TG_ICONS["SECURITY"]),
+            InlineKeyboardButton("26 Soat Tejamkorlik", callback_data="btn_timesaver", icon_custom_emoji_id=TG_ICONS["TIMESAVER"])
+        ],
+        [
             InlineKeyboardButton("Bog'lanish", callback_data="btn_admin_info", icon_custom_emoji_id=TG_ICONS["CONTACT"])
         ]
     ]
@@ -950,6 +953,53 @@ def get_status_text() -> str:
         "• Juma: 20:15 | Shanba: 21:00 | Yakshanba: 12:30\n\n"
         f"{status_desc}\n\n"
         f"<i>Xizmat serverlari 24/7 rejimida uzluksiz ishlamoqda.</i> {TG_EMOJIS['STRONG']}"
+    )
+
+
+def get_schedule_text() -> str:
+    tashkent_tz = zoneinfo.ZoneInfo("Asia/Tashkent")
+    now = datetime.now(tashkent_tz)
+    day_idx = now.weekday()
+    day_names = ["Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma", "Shanba", "Yakshanba"]
+    today_name = day_names[day_idx]
+
+    schedule_data = [
+        ("Dushanba", "11:40", "1-tsikl boshlanishi (17 ta hisob)"),
+        ("Seshanba", "14:45", "1-tsikl davomi (16 ta hisob)"),
+        ("Chorshanba", "10:35", "1-tsikl davomi (16 ta hisob)"),
+        ("Payshanba", "18:50", "1-tsikl yakuni (15 ta hisob)"),
+        ("Juma", "20:15", "2-tsikl boshlanishi (22 ta hisob)"),
+        ("Shanba", "21:00", "2-tsikl davomi (21 ta hisob)"),
+        ("Yakshanba", "12:30", "2-tsikl yakuni (21 ta hisob)")
+    ]
+
+    lines = []
+    for idx, (d_name, d_time, d_note) in enumerate(schedule_data):
+        if idx == day_idx:
+            lines.append(f"• <b>{d_name}: {d_time}</b> {TG_EMOJIS['STATUS_ACTIVE']} <b>[BUGUN]</b>\n  └ <i>{d_note}</i>")
+        else:
+            lines.append(f"• <b>{d_name}:</b> {d_time}\n  └ <i>{d_note}</i>")
+
+    schedule_table = "\n".join(lines)
+
+    return (
+        f"{TG_EMOJIS['TIMER']} <b>AvtoEmaktab To'liq Monitoring Rejalari:</b>\n"
+        f"━━━━━━━━━━━━━━━━━━━━━\n"
+        f"{TG_EMOJIS['PIN']} <b>Bugungi navbat:</b> <b>{today_name} — soat {schedule_data[day_idx][1]}</b>\n\n"
+        f"{TG_EMOJIS['BOOK']} <b>Haftalik Ish Vaqtlari Jadvali:</b>\n"
+        f"{schedule_table}\n\n"
+        f"{TG_EMOJIS['SYNC']} <b>2 Bosqichli (Tsikl) Qamrov Tizimi:</b>\n"
+        f"━━━━━━━━━━━━━━━━━━━━━\n"
+        f"{TG_EMOJIS['NUM_1']} <b>1-Tsikl (Dushanba — Payshanba):</b>\n"
+        f"Dushanbadan payshanbagacha barcha sinflardagi jami 64 ta o'quvchi hisobiga 100% to'liq kirib chiqiladi.\n\n"
+        f"{TG_EMOJIS['NUM_2']} <b>2-Tsikl (Juma — Yakshanba):</b>\n"
+        f"Juma kuni qayta sekin boshlanib, yakshanba kuniga qadar barcha hisoblar yana bir bor to'liq aylanadi.\n\n"
+        f"{TG_EMOJIS['SHIELD']} <b>Xavfsizlik va Anti-BAN Rejasi:</b>\n"
+        f"━━━━━━━━━━━━━━━━━━━━━\n"
+        f"• {TG_EMOJIS['SLEEP']} <b>Tungi taqiq:</b> 21:45 dan 07:00 gacha login qilish qat'iyan to'xtatiladi.\n"
+        f"• {TG_EMOJIS['TIMER']} <b>Insoniy kechikish:</b> Har bir hisob oralig'ida 20 — 45 soniya tasodifiy pauza.\n"
+        f"• {TG_EMOJIS['STRONG']} <b>Boshlanish himoyasi:</b> Ishga tushishdan oldin 1 — 5 daqiqa kutiladi.\n\n"
+        f"<i>Barcha jarayonlar serverda to'liq avtomatik ishlaydi.</i> {TG_EMOJIS['ROCKET']}"
     )
 
 
@@ -1422,6 +1472,13 @@ async def process_update(update_data: dict):
         elif text.startswith("/status"):
             await msg.reply_text(
                 text=get_status_text(),
+                reply_markup=get_back_keyboard(),
+                parse_mode=ParseMode.HTML
+            )
+
+        elif text.startswith("/reja") or text.startswith("/jadval") or text.startswith("/schedule"):
+            await msg.reply_text(
+                text=get_schedule_text(),
                 reply_markup=get_back_keyboard(),
                 parse_mode=ParseMode.HTML
             )
@@ -1919,6 +1976,12 @@ async def process_update(update_data: dict):
         elif data == "btn_status":
             await query.edit_message_text(
                 text=get_status_text(),
+                reply_markup=get_back_keyboard(),
+                parse_mode=ParseMode.HTML
+            )
+        elif data == "btn_schedule":
+            await query.edit_message_text(
+                text=get_schedule_text(),
                 reply_markup=get_back_keyboard(),
                 parse_mode=ParseMode.HTML
             )

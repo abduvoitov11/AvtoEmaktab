@@ -3221,33 +3221,72 @@ class handler(BaseHTTPRequestHandler):
                 passed_pat = parsed_qs["pat"][0]
 
         if "action=trigger_cron" in self.path:
-            secret_key = "AvtoEmaktab2026"
-            if f"key={secret_key}" in self.path or "root_id=6291811673" in self.path:
-                pat = get_active_gh_pat(passed_pat)
-                if not pat:
-                    self.wfile.write(json.dumps({"ok": False, "error": "PAT topilmadi"}).encode())
-                    return
-                try:
-                    import urllib.request
-                    req = urllib.request.Request(
-                        f"https://api.github.com/repos/{GITHUB_REPO}/actions/workflows/354851153/dispatches",
-                        data=json.dumps({"ref": "main", "inputs": {"custom_day": "auto", "enable_jitter": False, "force_run": True}}).encode(),
-                        headers={
-                            "Authorization": f"Bearer {pat}",
-                            "Accept": "application/vnd.github+json",
-                            "User-Agent": "AvtoEmaktab-Webhook",
-                            "Content-Type": "application/json"
-                        },
-                        method="POST"
-                    )
-                    with urllib.request.urlopen(req) as resp:
-                        self.wfile.write(json.dumps({"ok": True, "status": resp.status, "message": "GitHub Actions muvaffaqiyatli ishga tushirildi"}).encode())
-                    return
-                except Exception as ex:
-                    self.wfile.write(json.dumps({"ok": False, "error": str(ex)}).encode())
-                    return
-            else:
-                self.wfile.write(json.dumps({"ok": False, "error": "Kalit noto'g'ri"}).encode())
+            tashkent_tz = zoneinfo.ZoneInfo("Asia/Tashkent")
+            now_dt = datetime.now(tashkent_tz)
+
+            secret_key = os.getenv("CRON_TRIGGER_KEY", "AvtoEmaktab2026")
+            if not (f"key={secret_key}" in self.path or "root_id=6291811673" in self.path):
+                client_ip = self.headers.get("x-forwarded-for", "").split(",")[0].strip() or self.client_address[0]
+                inc = record_security_incident(
+                    0,
+                    f"Cron-Intruder ({client_ip})",
+                    self.headers.get("User-Agent", "unknown")[:30],
+                    f"Invalid trigger_cron key: {self.path[:50]}",
+                    "CRON_TRIGGER_ATTACK"
+                )
+                self.wfile.write(json.dumps({"ok": False, "error": f"Ruxsatsiz murojaat! Hodisa qayd etildi (#{inc['id']})"}).encode())
+                return
+
+            if config.is_curfew_time(now_dt):
+                self.wfile.write(json.dumps({
+                    "ok": False,
+                    "error": "QAT'IY TUNGI TAQIQ (21:45 - 07:00) FAOL! Tungi soatlarda monitoring qilish taqiqlangan."
+                }).encode())
+                return
+
+            pat = get_active_gh_pat(passed_pat)
+            if not pat:
+                self.wfile.write(json.dumps({"ok": False, "error": "PAT topilmadi"}).encode())
+                return
+
+            try:
+                import urllib.request
+                gh_headers = {
+                    "Authorization": f"Bearer {pat}",
+                    "Accept": "application/vnd.github+json",
+                    "User-Agent": "AvtoEmaktab-Webhook",
+                    "Content-Type": "application/json"
+                }
+
+                runs_url = f"https://api.github.com/repos/{GITHUB_REPO}/actions/workflows/354851153/runs?per_page=3"
+                runs_req = urllib.request.Request(runs_url, headers=gh_headers)
+                with urllib.request.urlopen(runs_req) as r_resp:
+                    runs_data = json.loads(r_resp.read().decode())
+                    for run_item in runs_data.get("workflow_runs", []):
+                        if run_item.get("status") in ["queued", "in_progress"]:
+                            self.wfile.write(json.dumps({
+                                "ok": True,
+                                "status": 200,
+                                "already_running": True,
+                                "message": f"Monitoring jarayoni allaqachon bajarilmoqda (Run ID: {run_item.get('id')}). Ortiqcha ishga tushirish to'xtatildi."
+                            }).encode())
+                            return
+
+                req = urllib.request.Request(
+                    f"https://api.github.com/repos/{GITHUB_REPO}/actions/workflows/354851153/dispatches",
+                    data=json.dumps({"ref": "main", "inputs": {"custom_day": "auto", "enable_jitter": False, "force_run": True}}).encode(),
+                    headers=gh_headers,
+                    method="POST"
+                )
+                with urllib.request.urlopen(req) as resp:
+                    self.wfile.write(json.dumps({
+                        "ok": True,
+                        "status": resp.status,
+                        "message": "GitHub Actions muvaffaqiyatli ishga tushirildi"
+                    }).encode())
+                return
+            except Exception as ex:
+                self.wfile.write(json.dumps({"ok": False, "error": str(ex)}).encode())
                 return
 
         if "action=get_teachers" in self.path:

@@ -474,9 +474,40 @@ async def process_account(browser, bot: Bot, acc: dict):
         if not login_success:
             logger.error(f"[ERROR] {login} — 3 urinishdan keyin ham login muvaffaqiyatsiz!")
             try:
+                err_photo_path = os.path.join(MEDIA_DIR, f"{login}.png")
+                await page.screenshot(path=err_photo_path, full_page=False)
+                await asyncio.sleep(1.0)
+                await page.close()
+                raw_err_video = await page.video.path()
                 await context.close()
-            except Exception:
-                pass
+
+                err_mp4_path = os.path.join(MEDIA_DIR, f"{login}.mp4")
+                cmd = [
+                    "ffmpeg", "-y", "-i", raw_err_video,
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "fast",
+                    "-movflags", "+faststart", err_mp4_path
+                ]
+                subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+
+                err_caption = (
+                    f"{TG_EMOJIS['FORBIDDEN']} <b>KIRISH XATOLIGI: {html.escape(sinf)} SINF</b> {TG_EMOJIS['ALERT']}\n"
+                    f"━━━━━━━━━━━━━━━━━━━━━\n"
+                    f"<b>Tizim:</b> eMaktab.uz Monitoring\n"
+                    f"<b>Login:</b> <tg-spoiler>{html.escape(login)}</tg-spoiler>\n"
+                    f"<b>Parol:</b> <tg-spoiler>{html.escape(password)}</tg-spoiler>\n"
+                    f"{TG_EMOJIS['STATUS_INACTIVE']} <b>Holati:</b> 3 ta urinishda ham kirib bo'lmadi!\n\n"
+                    f"<i>Ilova qilingan skrinshot va videoda eMaktab tomonidan ko'rsatilgan aniq xatolik (masalan, noto'g'ri login/parol yoki captcha) aks etgan.</i>"
+                )
+                await send_media(bot, err_photo_path, err_mp4_path, err_caption, sinf)
+
+                if os.path.exists(raw_err_video):
+                    os.remove(raw_err_video)
+            except Exception as err_send_ex:
+                logger.error(f"Xatolik mediasini yuborishda muammo ({login}): {err_send_ex}")
+                try:
+                    await context.close()
+                except Exception:
+                    pass
             return False
 
     try:
@@ -664,9 +695,38 @@ async def process_account(browser, bot: Bot, acc: dict):
     except Exception as e:
         logger.error(f"[-] {login} bilan ishlashda xatolik: {e}")
         try:
+            err_photo_path = os.path.join(MEDIA_DIR, f"{login}.png")
+            await page.screenshot(path=err_photo_path, full_page=False)
+            await asyncio.sleep(1.0)
+            await page.close()
+            raw_err_video = await page.video.path()
             await context.close()
+
+            err_mp4_path = os.path.join(MEDIA_DIR, f"{login}.mp4")
+            cmd = [
+                "ffmpeg", "-y", "-i", raw_err_video,
+                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "fast",
+                "-movflags", "+faststart", err_mp4_path
+            ]
+            subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+
+            err_caption = (
+                f"{TG_EMOJIS['FORBIDDEN']} <b>JARAYONDA XATOLIK: {html.escape(sinf)} SINF</b> {TG_EMOJIS['ALERT']}\n"
+                f"━━━━━━━━━━━━━━━━━━━━━\n"
+                f"<b>Tizim:</b> eMaktab.uz Monitoring\n"
+                f"<b>Login:</b> <tg-spoiler>{html.escape(login)}</tg-spoiler>\n"
+                f"{TG_EMOJIS['STATUS_INACTIVE']} <b>Xatolik:</b> {html.escape(str(e)[:120])}\n\n"
+                f"<i>Quyidagi video va rasmda to'xtab qolgan aniq holat aks etgan.</i>"
+            )
+            await send_media(bot, err_photo_path, err_mp4_path, err_caption, sinf)
+
+            if os.path.exists(raw_err_video):
+                os.remove(raw_err_video)
         except Exception:
-            pass
+            try:
+                await context.close()
+            except Exception:
+                pass
         return False
 
 
@@ -885,6 +945,7 @@ async def run():
         )
 
         success_count = 0
+        failed_logins = []
         for i, acc in enumerate(today_batch, 1):
             now_check = datetime.now(tashkent_tz)
             if config.is_curfew_time(now_check) and not ignore_curfew:
@@ -907,6 +968,8 @@ async def run():
             ok = await process_account(browser, bot, acc)
             if ok:
                 success_count += 1
+            else:
+                failed_logins.append(acc.get("login", "unknown"))
 
             if i < len(today_batch):
                 pause = random.randint(config.MIN_HUMAN_PAUSE_SECONDS, config.MAX_HUMAN_PAUSE_SECONDS)
@@ -915,11 +978,22 @@ async def run():
 
         await browser.close()
 
+    failed_count = len(failed_logins)
+    failed_details = ""
+    if failed_logins:
+        failed_list_str = ", ".join([f"<code>{html.escape(l)}</code>" for l in failed_logins])
+        failed_details = (
+            f"\n{TG_EMOJIS['STATUS_INACTIVE']} <b>Kira olinmagan hisoblar ({failed_count} ta):</b>\n"
+            f"• {failed_list_str}\n"
+            f"<i>Barcha xatoliklar bo'yicha skrinshot va video yuqorida yuborildi.</i>\n\n"
+        )
+
     summary_msg = (
         f"{TG_EMOJIS['CHART']} <b>KUNLIK YAKUNIY MONITORING HISOBOTI</b> {TG_EMOJIS['PARTY']}\n"
         f"━━━━━━━━━━━━━━━━━━━━━\n"
         f"<b>Hafta kuni:</b> {day_names.get(weekday, '')}\n"
-        f"{TG_EMOJIS['THUMB']} <b>Muvaffaqiyatli tekshirildi:</b> <b>{success_count} / {len(today_batch)}</b> ta hisob {TG_EMOJIS['CLAP']}\n"
+        f"{TG_EMOJIS['STATUS_ACTIVE']} <b>Muvaffaqiyatli tekshirildi:</b> <b>{success_count} / {len(today_batch)}</b> ta hisob {TG_EMOJIS['CLAP']}\n"
+        f"{failed_details}"
         f"<b>Format:</b> 1080p HD Video + Skrinshot\n"
         f"{TG_EMOJIS['TIMER']} <b>Yakunlangan vaqt:</b> {datetime.now(tashkent_tz).strftime('%H:%M:%S')} (Toshkent)\n"
         f"{TG_EMOJIS['SHIELD']} <b>Anti-BAN holati:</b> 100% Xavfsiz topshirildi {TG_EMOJIS['STRONG']}\n\n"

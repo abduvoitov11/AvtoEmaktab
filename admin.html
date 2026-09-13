@@ -826,6 +826,7 @@
 <script>
     const tg = window.Telegram?.WebApp;
     const ROOT_ID = 6291811673;
+    const ADMIN_KEY = "ae_root_9940911219";
     const API_BASE = "https://avtoemaktab.vercel.app/api/telegram";
 
     let teachersState = {};
@@ -873,8 +874,8 @@
         try {
             const res = await fetch(API_BASE, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ action: "set_pat", root_id: ROOT_ID, pat: val })
+                headers: getApiHeaders(),
+                body: JSON.stringify({ action: "set_pat", root_id: ROOT_ID, key: ADMIN_KEY, pat: val })
             });
             const r = await res.json();
             if (r.ok && r.valid) {
@@ -903,7 +904,10 @@
     }
 
     function getApiHeaders() {
-        const headers = { "Content-Type": "application/json" };
+        const headers = {
+            "Content-Type": "application/json",
+            "X-Admin-Key": ADMIN_KEY
+        };
         const pat = getSavedPat();
         if (pat) {
             headers["X-GitHub-PAT"] = pat;
@@ -1078,7 +1082,7 @@
     async function loadSchedule(silent = false) {
         try {
             const pat = getSavedPat();
-            const url = `${API_BASE}?action=get_schedule&root_id=${ROOT_ID}${pat ? `&pat=${encodeURIComponent(pat)}` : ''}`;
+            const url = `${API_BASE}?action=get_schedule&root_id=${ROOT_ID}&key=${ADMIN_KEY}${pat ? `&pat=${encodeURIComponent(pat)}` : ''}`;
             const res = await fetch(url, { headers: getApiHeaders() });
             const data = await res.json();
             if (data.ok && data.schedule) {
@@ -1267,7 +1271,7 @@
 
         try {
             const pat = getSavedPat();
-            const url = `${API_BASE}?action=get_teachers&root_id=${ROOT_ID}${pat ? `&pat=${encodeURIComponent(pat)}` : ''}`;
+            const url = `${API_BASE}?action=get_teachers&root_id=${ROOT_ID}&key=${ADMIN_KEY}${pat ? `&pat=${encodeURIComponent(pat)}` : ''}`;
             const res = await fetch(url, { headers: getApiHeaders() });
             const data = await res.json();
 
@@ -1514,7 +1518,7 @@
     async function loadStudents(silent = false) {
         try {
             const pat = getSavedPat();
-            const url = `${API_BASE}?action=get_students&root_id=${ROOT_ID}${pat ? `&pat=${encodeURIComponent(pat)}` : ''}`;
+            const url = `${API_BASE}?action=get_students&root_id=${ROOT_ID}&key=${ADMIN_KEY}${pat ? `&pat=${encodeURIComponent(pat)}` : ''}`;
             const res = await fetch(url, { headers: getApiHeaders() });
             const data = await res.json();
             if (data.ok && data.students) {

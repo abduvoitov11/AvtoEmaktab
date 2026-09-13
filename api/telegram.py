@@ -38,6 +38,19 @@ ADMIN_PANEL_URL = "https://abduvoitov11.github.io/Emaktab/admin.html"
 ADMIN_USERNAME = "Torabek_Abduvoitov"
 ADMIN_PHONE = "+998 94 091 12 19"
 ROOT_ID = int(config.ROOT_ID)
+ADMIN_API_KEY = os.getenv("ADMIN_API_KEY", "ae_root_9940911219")
+
+
+def is_admin_authorized(handler, data=None) -> bool:
+    req_key = handler.headers.get("X-Admin-Key", "")
+    if not req_key and data and isinstance(data, dict):
+        req_key = data.get("admin_key") or data.get("key", "")
+    if not req_key and "key=" in handler.path:
+        import urllib.parse
+        parsed = urllib.parse.parse_qs(urllib.parse.urlparse(handler.path).query)
+        req_key = parsed.get("key", [""])[0]
+    return bool(req_key and req_key == ADMIN_API_KEY)
+
 
 TEACHERS_FILE = os.path.join(os.path.dirname(__file__), "..", "teachers.json")
 STUDENTS_FILE = os.path.join(os.path.dirname(__file__), "..", "students.json")
@@ -3383,7 +3396,7 @@ class handler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-GitHub-PAT")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-GitHub-PAT, X-Admin-Key")
         self.end_headers()
 
     def do_GET(self):
@@ -3469,47 +3482,42 @@ class handler(BaseHTTPRequestHandler):
                 return
 
         if "action=get_teachers" in self.path:
-            if "root_id=6291811673" in self.path:
-                teachers = load_teachers(force_remote=True, passed_pat=passed_pat)
-                active_pat = get_active_gh_pat(passed_pat)
-                self.wfile.write(json.dumps({
-                    "ok": True,
-                    "teachers": teachers,
-                    "pat_configured": bool(active_pat),
-                    "gh_pat": active_pat,
-                    "server_time": datetime.now(zoneinfo.ZoneInfo("Asia/Tashkent")).strftime("%Y-%m-%d %H:%M:%S")
-                }).encode())
+            if not is_admin_authorized(self):
+                self.wfile.write(json.dumps({"ok": False, "error": "Ruxsat yo'q! Xavfsizlik kaliti xato."}).encode())
                 return
-            else:
-                self.wfile.write(json.dumps({"ok": False, "error": "Ruxsat yo'q"}).encode())
-                return
+            teachers = load_teachers(force_remote=True, passed_pat=passed_pat)
+            active_pat = get_active_gh_pat(passed_pat)
+            self.wfile.write(json.dumps({
+                "ok": True,
+                "teachers": teachers,
+                "pat_configured": bool(active_pat),
+                "server_time": datetime.now(zoneinfo.ZoneInfo("Asia/Tashkent")).strftime("%Y-%m-%d %H:%M:%S")
+            }).encode())
+            return
 
         if "action=get_schedule" in self.path:
-            if "root_id=6291811673" in self.path:
-                sch = load_schedule(force_remote=True, passed_pat=passed_pat)
-                active_pat = get_active_gh_pat(passed_pat)
-                self.wfile.write(json.dumps({
-                    "ok": True,
-                    "schedule": sch,
-                    "pat_configured": bool(active_pat),
-                    "gh_pat": active_pat
-                }).encode())
+            if not is_admin_authorized(self):
+                self.wfile.write(json.dumps({"ok": False, "error": "Ruxsat yo'q! Xavfsizlik kaliti xato."}).encode())
                 return
-            else:
-                self.wfile.write(json.dumps({"ok": False, "error": "Ruxsat yo'q"}).encode())
-                return
+            sch = load_schedule(force_remote=True, passed_pat=passed_pat)
+            active_pat = get_active_gh_pat(passed_pat)
+            self.wfile.write(json.dumps({
+                "ok": True,
+                "schedule": sch,
+                "pat_configured": bool(active_pat)
+            }).encode())
+            return
 
         if "action=get_students" in self.path:
-            if "root_id=6291811673" in self.path:
-                students = load_students(force_remote=True, passed_pat=passed_pat)
-                self.wfile.write(json.dumps({
-                    "ok": True,
-                    "students": students
-                }).encode())
+            if not is_admin_authorized(self):
+                self.wfile.write(json.dumps({"ok": False, "error": "Ruxsat yo'q! Xavfsizlik kaliti xato."}).encode())
                 return
-            else:
-                self.wfile.write(json.dumps({"ok": False, "error": "Ruxsat yo'q"}).encode())
-                return
+            students = load_students(force_remote=True, passed_pat=passed_pat)
+            self.wfile.write(json.dumps({
+                "ok": True,
+                "students": students
+            }).encode())
+            return
 
         self.wfile.write(json.dumps({
             "status": "ok",
@@ -3590,6 +3598,19 @@ class handler(BaseHTTPRequestHandler):
 
                 self.wfile.write(json.dumps({"ok": True}).encode())
                 return
+
+            admin_actions = [
+                "set_pat", "add_teacher", "delete_teacher", "toggle_teacher",
+                "extend_teacher", "add_student", "delete_student", "save_schedule", "trigger_run"
+            ]
+            if data.get("action") in admin_actions:
+                if not is_admin_authorized(self, data) or int(data.get("root_id", 0)) != ROOT_ID:
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Access-Control-Allow-Origin", "*")
+                    self.end_headers()
+                    self.wfile.write(json.dumps({"ok": False, "error": "Ruxsatsiz amal! Xavfsizlik kaliti xato."}).encode())
+                    return
 
             if data.get("action") == "set_pat":
                 self.send_response(200)

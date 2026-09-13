@@ -268,6 +268,116 @@ def save_schedule_locally(data: dict):
         pass
 
 
+def generate_workflow_yaml(active_days: list, start_time: str, end_time: str = None) -> str:
+    day_to_cron = {
+        "yakshanba": "0", "dushanba": "1", "seshanba": "2", "chorshanba": "3",
+        "payshanba": "4", "juma": "5", "shanba": "6"
+    }
+    cron_days_list = [day_to_cron[d.lower()] for d in active_days if d.lower() in day_to_cron]
+    if not cron_days_list:
+        cron_days_list = ["0", "1", "2", "3", "4", "5", "6"]
+
+    if len(cron_days_list) == 7:
+        days_spec = "*"
+    else:
+        cron_days_list.sort(key=lambda x: int(x))
+        days_spec = ",".join(cron_days_list)
+
+    try:
+        sh, sm = map(int, start_time.split(":")[:2])
+    except Exception:
+        sh, sm = 14, 0
+
+    start_utc_h = (sh - 5) % 24
+    start_utc_m = sm
+
+    crons = [f"{start_utc_m} {start_utc_h} * * {days_spec}"]
+
+    if end_time and end_time != start_time:
+        try:
+            eh, em = map(int, end_time.split(":")[:2])
+            end_utc_h = (eh - 5) % 24
+            end_utc_m = em
+            end_cron = f"{end_utc_m} {end_utc_h} * * {days_spec}"
+            if end_cron not in crons:
+                crons.append(end_cron)
+        except Exception:
+            pass
+
+    cron_lines = "\n".join(f"    - cron: '{c}'" for c in crons)
+    return (
+        "name: eMaktab Smart Scheduler\n\n"
+        "on:\n"
+        "  schedule:\n"
+        f"{cron_lines}\n\n"
+        "  workflow_dispatch:\n"
+        "    inputs:\n"
+        "      custom_day:\n"
+        '        description: "Qaysi kun rejasini ishga tushirish (auto / dushanba / seshanba / chorshanba / payshanba / shanba / yakshanba)"\n'
+        "        required: false\n"
+        '        default: "auto"\n'
+        "        type: choice\n"
+        "        options:\n"
+        "          - auto\n"
+        "          - dushanba\n"
+        "          - seshanba\n"
+        "          - chorshanba\n"
+        "          - payshanba\n"
+        "          - shanba\n"
+        "          - yakshanba\n"
+        "      enable_jitter:\n"
+        '        description: "Boshlanishdan oldingi 1-5 daqiqa tasodifiy kutish (Anti-BAN)"\n'
+        "        required: false\n"
+        "        default: true\n"
+        "        type: boolean\n"
+        "      force_run:\n"
+        '        description: "Majburiy ishga tushirish (Qoidaga qaramasdan)"\n'
+        "        required: false\n"
+        "        default: true\n"
+        "        type: boolean\n"
+        "      all_accounts:\n"
+        '        description: "Barcha hisoblarga to\'liq kirish"\n'
+        "        required: false\n"
+        "        default: false\n"
+        "        type: boolean\n\n"
+        "jobs:\n"
+        "  run-emaktab:\n"
+        "    runs-on: ubuntu-latest\n"
+        "    timeout-minutes: 90\n\n"
+        "    steps:\n"
+        "      - name: Repozitoriyani yuklab olish\n"
+        "        uses: actions/checkout@v4\n\n"
+        "      - name: Python 3.12 sozlash\n"
+        "        uses: actions/setup-python@v5\n"
+        "        with:\n"
+        "          python-version: '3.12'\n"
+        "          cache: 'pip'\n\n"
+        "      - name: Tizim kutubxonalarini tekshirish (FFmpeg)\n"
+        "        run: |\n"
+        "          sudo apt-get update -qq\n"
+        "          sudo apt-get install -y -qq ffmpeg\n\n"
+        "      - name: Python kutubxonalarini o'rnatish\n"
+        "        run: |\n"
+        "          python -m pip install --upgrade pip\n"
+        "          pip install -r requirements.txt\n\n"
+        "      - name: Playwright Chromium brauzerini o'rnatish\n"
+        "        run: |\n"
+        "          python -m playwright install --with-deps chromium\n\n"
+        "      - name: Skriptni ishga tushirish (Rasm + Video)\n"
+        "        env:\n"
+        "          TZ: 'Asia/Tashkent'\n"
+        "          BOT_TOKEN: ${{ secrets.BOT_TOKEN || '8375587042:AAGfQNUc_3LzpTHBIPsyNHxw8AHfFV9CyXU' }}\n"
+        "          SUPER_ADMIN_ID: ${{ secrets.SUPER_ADMIN_ID || '6291811673' }}\n"
+        "          ENABLE_JITTER: ${{ github.event.inputs.enable_jitter || 'true' }}\n"
+        "          CUSTOM_DAY: ${{ github.event.inputs.custom_day || 'auto' }}\n"
+        "          FORCE_RUN: ${{ github.event.inputs.force_run || 'false' }}\n"
+        "          ALL_ACCOUNTS: ${{ github.event.inputs.all_accounts || 'false' }}\n"
+        "          EXCEL_BASE64: ${{ secrets.EXCEL_BASE64 }}\n"
+        "        run: |\n"
+        "          python cron_runner.py\n"
+    )
+
+
 def sync_file_to_github(filename: str, data: any, commit_msg: str, passed_pat: str = None) -> bool:
     pat = get_active_gh_pat(passed_pat)
     if not pat:
@@ -290,7 +400,10 @@ def sync_file_to_github(filename: str, data: any, commit_msg: str, passed_pat: s
         except Exception:
             pass
 
-        content_str = json.dumps(data, ensure_ascii=False, indent=2)
+        if isinstance(data, str):
+            content_str = data
+        else:
+            content_str = json.dumps(data, ensure_ascii=False, indent=2)
         content_b64 = base64.b64encode(content_str.encode("utf-8")).decode("utf-8")
 
         payload = {
@@ -1812,18 +1925,37 @@ class handler(BaseHTTPRequestHandler):
                     self.wfile.write(json.dumps({"ok": False, "error": "Ruxsatsiz amal!"}).encode())
                     return
 
+                active_days = data.get("active_days", ["dushanba", "seshanba", "chorshanba", "payshanba", "juma", "shanba", "yakshanba"])
+                t_start = data.get("time_window_start", "14:00")
+                t_end = data.get("time_window_end", "18:00")
+
                 sch = {
-                    "active_days": data.get("active_days", ["dushanba", "seshanba", "chorshanba", "payshanba", "shanba"]),
-                    "time_window_start": data.get("time_window_start", "14:00"),
-                    "time_window_end": data.get("time_window_end", "20:00"),
+                    "active_days": active_days,
+                    "time_window_start": t_start,
+                    "time_window_end": t_end,
                     "random_mode": True,
                     "min_pause_seconds": 20,
                     "max_pause_seconds": 45,
-                    "next_scheduled_run": f"Bugun {data.get('time_window_start', '14:00')} - {data.get('time_window_end', '20:00')} oralig'ida"
+                    "next_scheduled_run": f"Har kuni {t_start} - {t_end} oralig'ida (24-soatlik vaqt)"
                 }
                 save_schedule_locally(sch)
-                synced = sync_file_to_github("schedule_config.json", sch, "chore(schedule): update random monitoring window", passed_pat=passed_pat)
-                self.wfile.write(json.dumps({"ok": True, "schedule": sch, "synced": synced}).encode())
+                synced_cfg = sync_file_to_github("schedule_config.json", sch, "chore(schedule): update schedule config", passed_pat=passed_pat)
+
+                wf_yaml = generate_workflow_yaml(active_days, t_start, t_end)
+                try:
+                    wf_path = os.path.join(os.path.dirname(__file__), "..", ".github", "workflows", "emaktab_cron.yml")
+                    with open(wf_path, "w", encoding="utf-8") as wf_f:
+                        wf_f.write(wf_yaml)
+                except Exception:
+                    pass
+                synced_wf = sync_file_to_github(".github/workflows/emaktab_cron.yml", wf_yaml, f"chore(schedule): update cron to {t_start} 24h", passed_pat=passed_pat)
+
+                self.wfile.write(json.dumps({
+                    "ok": True,
+                    "schedule": sch,
+                    "synced": synced_cfg and synced_wf,
+                    "workflow_synced": synced_wf
+                }).encode())
                 return
 
             elif data.get("action") == "trigger_run":

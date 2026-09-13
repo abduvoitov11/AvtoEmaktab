@@ -290,6 +290,27 @@
             cursor: pointer;
         }
 
+        .preset-row {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+        }
+        .btn-preset {
+            background: #21262d;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 4px 10px;
+            font-size: 11px;
+            color: #c9d1d9;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-preset:hover {
+            background: #30363d;
+            border-color: #58a6ff;
+            color: #58a6ff;
+        }
         .days-selector {
             display: flex;
             flex-wrap: wrap;
@@ -311,6 +332,35 @@
             border-color: #2ea043;
             color: #3fb950;
             font-weight: 600;
+        }
+        .time-picker-box {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .time-select {
+            background: #0d1117;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 8px 10px;
+            color: var(--text-color);
+            font-size: 15px;
+            font-weight: 600;
+            text-align: center;
+            cursor: pointer;
+            min-width: 65px;
+        }
+        .time-separator {
+            font-size: 18px;
+            font-weight: bold;
+            color: var(--text-muted);
+        }
+        .time-tz-badge {
+            font-size: 11px;
+            background: #21262d;
+            padding: 4px 8px;
+            border-radius: 4px;
+            color: #8b949e;
         }
 
         .teachers-list {
@@ -557,26 +607,47 @@
                 <span style="font-size:11px; color:#8b949e;">Anti-BAN Himoyasi</span>
             </h2>
             
-            <label>Faol monitoring kunlari (tanlang):</label>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; flex-wrap:wrap; gap:6px;">
+                <label style="margin:0;">Faol monitoring kunlari (tanlang):</label>
+                <div class="preset-row" style="margin:0;">
+                    <button type="button" class="btn-preset" onclick="setAllDays(true)">🌟 Barcha 7 kun</button>
+                    <button type="button" class="btn-preset" onclick="setWorkDays()">🏢 Ish kunlari</button>
+                    <button type="button" class="btn-preset" onclick="setAllDays(false)">Tozalash</button>
+                </div>
+            </div>
             <div class="days-selector" id="daysSelector">
                 <div class="day-chip active" data-day="dushanba">Dushanba</div>
                 <div class="day-chip active" data-day="seshanba">Seshanba</div>
                 <div class="day-chip active" data-day="chorshanba">Chorshanba</div>
                 <div class="day-chip active" data-day="payshanba">Payshanba</div>
-                <div class="day-chip" data-day="juma">Juma (Dam)</div>
+                <div class="day-chip active" data-day="juma">Juma</div>
                 <div class="day-chip active" data-day="shanba">Shanba</div>
-                <div class="day-chip" data-day="yakshanba">Yakshanba</div>
+                <div class="day-chip active" data-day="yakshanba">Yakshanba</div>
             </div>
 
             <div class="row">
                 <div class="form-group">
-                    <label>Boshlanish oynasi:</label>
-                    <input type="time" id="timeStart" value="14:00">
+                    <label>Boshlanish oynasi (24-soatlik Toshkent vaqti):</label>
+                    <div class="time-picker-box">
+                        <select id="startHour" class="time-select" onchange="updateTimePreview()"></select>
+                        <span class="time-separator">:</span>
+                        <select id="startMinute" class="time-select" onchange="updateTimePreview()"></select>
+                        <span class="time-tz-badge">24h</span>
+                    </div>
                 </div>
                 <div class="form-group">
-                    <label>Tugash oynasi:</label>
-                    <input type="time" id="timeEnd" value="20:00">
+                    <label>Tugash oynasi (24-soatlik Toshkent vaqti):</label>
+                    <div class="time-picker-box">
+                        <select id="endHour" class="time-select" onchange="updateTimePreview()"></select>
+                        <span class="time-separator">:</span>
+                        <select id="endMinute" class="time-select" onchange="updateTimePreview()"></select>
+                        <span class="time-tz-badge">24h</span>
+                    </div>
                 </div>
+            </div>
+
+            <div id="timePreviewBadge" style="margin-top:10px; margin-bottom:12px; padding:10px 12px; background:rgba(88,166,255,0.1); border:1px solid rgba(88,166,255,0.3); border-radius:8px; font-size:12px; color:#58a6ff; display:flex; align-items:center; gap:8px;">
+                ⏰ <strong>Rejim:</strong> <span id="timePreviewText">Har kuni 14:00 — 18:00 (24-soatlik Toshkent vaqti)</span>
             </div>
 
             <div style="display:flex; gap:8px; margin-top:6px;">
@@ -793,6 +864,7 @@
             deniedEl.style.display = "none";
             mainEl.style.display = "block";
             updatePatButton(Boolean(getSavedPat()));
+            populateTimeSelectors();
             loadSchedule();
             loadTeachers(false);
 
@@ -825,9 +897,71 @@
         }
     }
 
+    function populateTimeSelectors() {
+        const startH = document.getElementById("startHour");
+        const startM = document.getElementById("startMinute");
+        const endH = document.getElementById("endHour");
+        const endM = document.getElementById("endMinute");
+        if (!startH || !startM || !endH || !endM) return;
+        startH.innerHTML = "";
+        endH.innerHTML = "";
+        for (let h = 0; h < 24; h++) {
+            const val = String(h).padStart(2, "0");
+            startH.add(new Option(val, val));
+            endH.add(new Option(val, val));
+        }
+        startM.innerHTML = "";
+        endM.innerHTML = "";
+        for (let m = 0; m < 60; m++) {
+            const val = String(m).padStart(2, "0");
+            startM.add(new Option(val, val));
+            endM.add(new Option(val, val));
+        }
+        startH.value = "14";
+        startM.value = "00";
+        endH.value = "18";
+        endM.value = "00";
+        updateTimePreview();
+    }
+
+    function setAllDays(selectAll) {
+        document.querySelectorAll(".day-chip").forEach(chip => {
+            if (selectAll) chip.classList.add("active");
+            else chip.classList.remove("active");
+        });
+        updateTimePreview();
+    }
+
+    function setWorkDays() {
+        const workDays = ["dushanba", "seshanba", "chorshanba", "payshanba", "juma", "shanba"];
+        document.querySelectorAll(".day-chip").forEach(chip => {
+            const d = chip.getAttribute("data-day");
+            if (workDays.includes(d)) chip.classList.add("active");
+            else chip.classList.remove("active");
+        });
+        updateTimePreview();
+    }
+
+    function updateTimePreview() {
+        const sh = (document.getElementById("startHour") ? document.getElementById("startHour").value : "14").padStart(2, "0");
+        const sm = (document.getElementById("startMinute") ? document.getElementById("startMinute").value : "00").padStart(2, "0");
+        const eh = (document.getElementById("endHour") ? document.getElementById("endHour").value : "18").padStart(2, "0");
+        const em = (document.getElementById("endMinute") ? document.getElementById("endMinute").value : "00").padStart(2, "0");
+        const activeDays = [];
+        document.querySelectorAll(".day-chip.active").forEach(chip => {
+            activeDays.push(chip.textContent.trim());
+        });
+        const daysText = activeDays.length === 7 ? "Har kuni" : (activeDays.length === 0 ? "Kunlar belgilanmagan" : activeDays.join(", "));
+        const el = document.getElementById("timePreviewText");
+        if (el) {
+            el.innerText = `${daysText} soat ${sh}:${sm} — ${eh}:${em} oralig'ida (24-soatlik Toshkent vaqti)`;
+        }
+    }
+
     document.querySelectorAll(".day-chip").forEach(chip => {
         chip.addEventListener("click", () => {
             chip.classList.toggle("active");
+            updateTimePreview();
         });
     });
 
@@ -839,9 +973,19 @@
             const data = await res.json();
             if (data.ok && data.schedule) {
                 const s = data.schedule;
-                if (!silent || document.activeElement.tagName !== "INPUT") {
-                    document.getElementById("timeStart").value = s.time_window_start || "14:00";
-                    document.getElementById("timeEnd").value = s.time_window_end || "20:00";
+                if (!silent || (document.activeElement && !['SELECT', 'INPUT'].includes(document.activeElement.tagName))) {
+                    const startVal = s.time_window_start || "14:00";
+                    const endVal = s.time_window_end || "18:00";
+                    const [sh, sm] = startVal.split(":");
+                    const [eh, em] = endVal.split(":");
+                    const shEl = document.getElementById("startHour");
+                    const smEl = document.getElementById("startMinute");
+                    const ehEl = document.getElementById("endHour");
+                    const emEl = document.getElementById("endMinute");
+                    if (shEl) shEl.value = (sh || "14").padStart(2, "0");
+                    if (smEl) smEl.value = (sm || "00").padStart(2, "0");
+                    if (ehEl) ehEl.value = (eh || "18").padStart(2, "0");
+                    if (emEl) emEl.value = (em || "00").padStart(2, "0");
                     document.querySelectorAll(".day-chip").forEach(chip => {
                         const day = chip.getAttribute("data-day");
                         if (s.active_days && s.active_days.includes(day)) {
@@ -850,6 +994,7 @@
                             chip.classList.remove("active");
                         }
                     });
+                    updateTimePreview();
                 }
                 if (data.gh_pat) localStorage.setItem("admin_gh_pat", data.gh_pat);
                 if (data.pat_configured) updatePatButton(true);
@@ -863,7 +1008,14 @@
             activeDays.push(chip.getAttribute("data-day"));
         });
 
-        showToast("⏳ Random grafik saqlanmoqda...", "info");
+        const sh = (document.getElementById("startHour") ? document.getElementById("startHour").value : "14").padStart(2, "0");
+        const sm = (document.getElementById("startMinute") ? document.getElementById("startMinute").value : "00").padStart(2, "0");
+        const eh = (document.getElementById("endHour") ? document.getElementById("endHour").value : "18").padStart(2, "0");
+        const em = (document.getElementById("endMinute") ? document.getElementById("endMinute").value : "00").padStart(2, "0");
+        const startTime = `${sh}:${sm}`;
+        const endTime = `${eh}:${em}`;
+
+        showToast("⏳ 24-soatlik grafik saqlanmoqda va GitHub Actions ga sinxronlanmoqda...", "info");
 
         try {
             const res = await fetch(API_BASE, {
@@ -873,14 +1025,15 @@
                     action: "save_schedule",
                     root_id: ROOT_ID,
                     active_days: activeDays,
-                    time_window_start: document.getElementById("timeStart").value,
-                    time_window_end: document.getElementById("timeEnd").value,
+                    time_window_start: startTime,
+                    time_window_end: endTime,
                     gh_pat: getSavedPat()
                 })
             });
             const r = await res.json();
             if (r.ok) {
-                showToast("✅ Random grafik real-time saqlandi!", "success");
+                showToast("✅ 24-soatlik grafik saqlandi va GitHub Actions avtomatik yangilandi!", "success");
+                updateTimePreview();
             } else {
                 showToast("❌ Xato: " + (r.error || "Saqlanmadi"), "error");
             }

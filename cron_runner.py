@@ -151,7 +151,10 @@ def load_accounts_by_class(file_paths=None):
     return classes
 
 
-def generate_weekly_schedule(accounts: list, year: int, week: int):
+def generate_weekly_schedule(accounts: list, year: int, week: int, active_days: list = None):
+    if not active_days:
+        active_days = [0, 1, 2, 3, 4, 5, 6]
+
     rng = random.Random(year * 1000 + week)
     shuffled = list(accounts)
     rng.shuffle(shuffled)
@@ -159,21 +162,21 @@ def generate_weekly_schedule(accounts: list, year: int, week: int):
     days = {0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: []}
     counts = {acc["login"]: 0 for acc in accounts}
 
-    active_days = [0, 1, 2, 3, 5]
-
     n = len(shuffled)
-    saturday_quota = min(6, n)
-    remaining_n = n - saturday_quota
-    base_per_day = remaining_n // 4
-    rem = remaining_n % 4
+    num_days = len(active_days)
+    if num_days == 0:
+        return days
 
-    base_dist = {5: saturday_quota}
-    for i, d in enumerate([0, 1, 2, 3]):
+    base_per_day = n // num_days
+    rem = n % num_days
+
+    base_dist = {}
+    for i, d in enumerate(active_days):
         base_dist[d] = base_per_day + (1 if i < rem else 0)
 
     idx = 0
     for d in active_days:
-        for _ in range(base_dist[d]):
+        for _ in range(base_dist.get(d, 0)):
             if idx < n:
                 acc = shuffled[idx]
                 days[d].append(acc)
@@ -187,8 +190,7 @@ def generate_weekly_schedule(accounts: list, year: int, week: int):
             if acc["login"] not in current_logins and counts[acc["login"]] < config.WEEKLY_MAX_PER_ACCOUNT
         ]
         rng.shuffle(candidates)
-        max_extra = 1 if d == 5 else 2
-        extra = min(rng.randint(0, max_extra), config.DAILY_MAX_ACCOUNTS - 1 - len(days[d]))
+        extra = min(rng.randint(0, 1), config.DAILY_MAX_ACCOUNTS - 1 - len(days[d]))
         for acc in candidates[:max(0, extra)]:
             days[d].append(acc)
             counts[acc["login"]] += 1
@@ -675,22 +677,25 @@ async def run():
         weekday = 6
 
     sch_file = os.path.join(BASE_DIR, "schedule_config.json")
+    active_weekdays = [0, 1, 2, 3, 4, 5, 6]
+    day_name_to_idx = {
+        "dushanba": 0, "seshanba": 1, "chorshanba": 2, "payshanba": 3,
+        "juma": 4, "shanba": 5, "yakshanba": 6
+    }
     if os.path.exists(sch_file):
         try:
             import json
             with open(sch_file, "r", encoding="utf-8") as f:
                 sch_cfg = json.load(f)
                 active_days = sch_cfg.get("active_days", [])
+                if active_days:
+                    active_weekdays = [day_name_to_idx[d.lower()] for d in active_days if d.lower() in day_name_to_idx]
                 day_name_uz = day_names.get(weekday, "").lower()
                 if active_days and (day_name_uz not in [d.lower() for d in active_days]) and not force_run:
                     logger.info(f"🛑 Bugun {day_name_uz.upper()} — Admin grafik sozlamalariga ko'ra dam olish kuni. eMaktabga kirish to'xtatildi.")
                     return
         except Exception as e:
             logger.warning(f"schedule_config.json tekshirishda ogohlantirish: {e}")
-
-    if weekday == 4 and not force_run:
-        logger.info("🛑 Bugun JUMA — dam olish kuni. eMaktabga kirish qat'iyan to'xtatildi!")
-        return
 
     enable_jitter = os.getenv("ENABLE_JITTER", "true").lower() == "true"
     if enable_jitter and not force_run:
@@ -718,7 +723,7 @@ async def run():
     else:
         today_batch = []
         for sinf_name, accounts in classes.items():
-            schedule = generate_weekly_schedule(accounts, year, week)
+            schedule = generate_weekly_schedule(accounts, year, week, active_weekdays)
             today_accs = schedule.get(weekday, [])
             today_batch.extend(today_accs)
 

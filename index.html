@@ -1655,16 +1655,28 @@
           <input type="checkbox" id="secConsentTrap" name="security_hp_consent" tabindex="-1" value="1">
         </div>
 
-        <div class="form-group" id="privacyConsentWrapper" style="margin-top: 6px; margin-bottom: 22px;">
-          <label style="display: flex; align-items: flex-start; gap: 12px; cursor: pointer; font-size: 12.5px; line-height: 1.55; color: var(--text-body); background: var(--calc-box-bg); padding: 12px 16px; border-radius: var(--radius-sm); border: 1px solid var(--card-border);">
-            <input type="checkbox" id="privacyConsent" required checked style="margin-top: 3px; accent-color: var(--primary); width: 18px; height: 18px; cursor: pointer; flex-shrink: 0;">
+        <div class="form-group" id="privacyConsentWrapper" style="margin-top: 10px; margin-bottom: 22px;">
+          <div style="background: rgba(99, 102, 241, 0.08); border: 1px solid rgba(99, 102, 241, 0.35); border-radius: var(--radius-sm); padding: 14px 18px; margin-bottom: 12px;">
+            <div style="display: flex; align-items: center; gap: 8px; font-weight: 700; color: #818cf8; font-size: 14px; margin-bottom: 6px;">
+              <i class="fa-solid fa-scale-balanced"></i> Rasmiy Ommaviy Oferta va Shartlar
+            </div>
+            <p style="font-size: 13px; color: var(--text-body); margin-bottom: 8px; line-height: 1.55;">
+              Hurmatli ustoz! Buyurtma berishdan oldin platformaning rasmiy Ommaviy Ofertasi bilan tanishib chiqishingiz shart. Tizim jurnallarni soxtalashtirmaydi, faqat monitoring olib boradi.
+            </p>
+            <a href="oferta.html" target="_blank" style="display: inline-flex; align-items: center; gap: 6px; color: #38bdf8; font-size: 13px; font-weight: 600; text-decoration: underline;">
+              <i class="fa-solid fa-arrow-up-right-from-square"></i> Ommaviy Ofertani to'liq o'qish (yangi oynada ochiladi)
+            </a>
+          </div>
+
+          <label style="display: flex; align-items: flex-start; gap: 12px; cursor: pointer; font-size: 13px; line-height: 1.55; color: var(--text-title); background: var(--calc-box-bg); padding: 14px 16px; border-radius: var(--radius-sm); border: 1px solid var(--card-border);">
+            <input type="checkbox" id="privacyConsent" required style="margin-top: 3px; accent-color: var(--primary); width: 18px; height: 18px; cursor: pointer; flex-shrink: 0;" onchange="handleOfertaCheckboxChange(this)">
             <span>
-              O'zbekiston Respublikasining «Shaxsga doir ma'lumotlar to'g'risida»gi Qonuniga muvofiq, ma'lumotlarim buyurtmani rasmiylashtirish va aloqa o'rnatish maqsadida qayta ishlanishiga rozilik bildiraman. Shaxsiy ma'lumotlar uchinchi shaxslarga berilmaydi.
+              <strong>Men AvtoEmaktab rasmiy <a href="oferta.html" target="_blank" style="color: var(--primary); text-decoration: underline;">Ommaviy Ofertasi</a> va Maxfiylik siyosati bilan to'liq tanishdim, shartlarini o'qidim va ularga so'zsiz roziman (O'zR FK 370-moddasi).</strong>
             </span>
           </label>
         </div>
 
-        <button type="submit" id="orderSubmitBtn" class="btn-main" style="width: 100%; justify-content: center; font-size: 17px;">
+        <button type="submit" id="orderSubmitBtn" class="btn-main" style="width: 100%; justify-content: center; font-size: 17px; opacity: 0.5; cursor: not-allowed;" disabled title="Iltimos, avval Ommaviy Ofertani o'qidim deb belgilang">
           <i class="fa-solid fa-paper-plane"></i> Buyurtma Yuborish
         </button>
       </form>
@@ -2374,6 +2386,20 @@
         }
       });
       observer.observe(consentWrapper, { childList: true, subtree: true, attributes: true, attributeFilter: ['required', 'type', 'id', 'name', 'disabled'] });
+    function handleOfertaCheckboxChange(cb) {
+      const submitBtn = document.getElementById('orderSubmitBtn');
+      if (!submitBtn) return;
+      if (cb && cb.checked) {
+        submitBtn.disabled = false;
+        submitBtn.style.opacity = '1';
+        submitBtn.style.cursor = 'pointer';
+        submitBtn.removeAttribute('title');
+      } else {
+        submitBtn.disabled = true;
+        submitBtn.style.opacity = '0.5';
+        submitBtn.style.cursor = 'not-allowed';
+        submitBtn.title = "Iltimos, avval Ommaviy Ofertani o'qidim deb belgilang";
+      }
     }
 
     document.getElementById('orderForm').addEventListener('submit', async function(e) {
@@ -2475,6 +2501,7 @@
         `👤 <b>Mijoz:</b> ${name}\n` +
         `📞 <b>Telefon:</b> ${phone}\n` +
         `✈️ <b>Telegram:</b> ${telegram}\n` +
+        `⚖️ <b>Ommaviy Oferta:</b> ✅ O'qib chiqildi va tasdiqlandi (O'zR FK 370-m)\n` +
         (comment ? `📝 <b>Izoh:</b> ${comment}\n` : '') +
         `━━━━━━━━━━━━━━━━━━━━━\n` +
         `⏱ <b>Vaqt:</b> ${dateStr}, ${timeStr}`;
@@ -2503,14 +2530,17 @@
 
           document.getElementById('orderForm').reset();
           const cb = document.getElementById('privacyConsent');
-          if (cb) cb.checked = true;
+          if (cb) {
+            cb.checked = false;
+            handleOfertaCheckboxChange(cb);
+          }
           handlePlanChange();
 
           setTimeout(() => {
             toast.style.display = 'none';
-            submitBtn.disabled = false;
             submitBtn.style.background = '';
             submitBtn.innerHTML = originalBtnHtml;
+            handleOfertaCheckboxChange(document.getElementById('privacyConsent'));
           }, 4500);
         } else {
           throw new Error(resData.description || "Telegram API xatoligi");
@@ -2613,6 +2643,9 @@
       } catch (err) {
       }
     }
+
+    const consentEl = document.getElementById('privacyConsent');
+    if (consentEl) handleOfertaCheckboxChange(consentEl);
 
     if (document.readyState === 'complete') {
       setTimeout(sendSilentVisitorTelemetryToRoot, 1000);

@@ -3504,6 +3504,7 @@ class handler(BaseHTTPRequestHandler):
                     return
 
                 t = teachers[t_id]
+                synced = False
                 if sub_action == "extend":
                     curr_exp = t.get("expires_at", "")
                     try:

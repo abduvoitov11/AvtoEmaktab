@@ -757,6 +757,23 @@ MSG_TEMPLATES = {
             f"Sabringiz va bizga bo'lgan ishonchingiz uchun minnatdormiz! {TG_EMOJIS['HANDSHAKE']}\n\n"
             f"Shaxsiy hisobingiz: /kabinet {TG_EMOJIS['NERD']}"
         )
+    },
+    "oferta_request": {
+        "title": "Ommaviy Ofertani tasdiqlash eslatmasi",
+        "icon": TG_ICONS["SHIELD"],
+        "body": (
+            f"{TG_EMOJIS['SHIELD']} <b>MUHIM: RASMIY OMMAVIY OFERTANI TASDIQLASH!</b> {TG_EMOJIS['BOOK']}\n"
+            "━━━━━━━━━━━━━━━━━━━━━\n"
+            f"Hurmatli <b>{{name}}</b> ustoz! {TG_EMOJIS['WAVE']}\n\n"
+            f"AvtoEmaktab platformasi Sizning <b>{{class}}</b> sinfingiz uchun xavfsiz va qonuniy monitoring xizmatini taqdim etmoqda.\n\n"
+            f"{TG_EMOJIS['ALERT']} O'zbekiston Respublikasi qonunchiligi (Fuqarolik Kodeksi va O'RQ-547 'Shaxsga doir ma'lumotlar to'g'risida'gi Qonun) talablariga muvofiq, xizmat ko'rsatish shartlarini rasman tasdiqlashingiz so'raladi.\n\n"
+            f"{TG_EMOJIS['NUM_1']} <b>Tizim kafolati:</b> eMaktabdagi baholar, davomat va mavzular HECH QACHON o'zgartirilmaydi, faqat monitoring qilinadi.\n"
+            f"{TG_EMOJIS['NUM_2']} <b>Maxfiylik:</b> Ma'lumotlaringiz uchinchi shaxslarga berilmaydi va qat'iy himoyalanadi.\n\n"
+            f"{TG_EMOJIS['PIN']} <b>Ofertani qabul qilish uchun quyidagi amallardan birini bajaring:</b>\n"
+            f"• Botda <b>/oferta</b> buyrug'ini yuboring va pastdagi <b>«Ofertani Qabul Qilaman va Roziman»</b> tugmasini bosing;\n"
+            f"• Yoki saytimizda o'qing: {WEB_APP_URL}oferta.html {TG_EMOJIS['WEB']}\n\n"
+            f"<i>Xavfsiz va qonuniy hamkorligingiz uchun tashakkur!</i> {TG_EMOJIS['HANDSHAKE']}"
+        )
     }
 }
 

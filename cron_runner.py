@@ -35,6 +35,34 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 MEDIA_DIR = os.path.join(BASE_DIR, "media")
 SESSIONS_DIR = os.path.join(BASE_DIR, "sessions")
 
+TG_EMOJIS = {
+    "GRAD": '<tg-emoji emoji-id="5204128352629169390">👨‍🎓</tg-emoji>',
+    "WAVE": '<tg-emoji emoji-id="5195448447062251797">👋</tg-emoji>',
+    "TIMER": '<tg-emoji emoji-id="5384611567125928766">⏱</tg-emoji>',
+    "CHART": '<tg-emoji emoji-id="5256246913182735967">📈</tg-emoji>',
+    "UNLOCK": '<tg-emoji emoji-id="5247152118069992250">🔓</tg-emoji>',
+    "THUMB": '<tg-emoji emoji-id="5368324170671202286">👍</tg-emoji>',
+    "PARTY": '<tg-emoji emoji-id="5407057942388153892">🥳</tg-emoji>',
+    "WRITE": '<tg-emoji emoji-id="5435884367014536083">✍️</tg-emoji>',
+    "HANDSHAKE": '<tg-emoji emoji-id="5463090760041634232">🤝</tg-emoji>',
+    "FORBIDDEN": '<tg-emoji emoji-id="5201743838326037402">⛔️</tg-emoji>',
+    "CLAP": '<tg-emoji emoji-id="5381888390356541373">👏</tg-emoji>',
+    "MONEY": '<tg-emoji emoji-id="5377548235709619284">🤑</tg-emoji>',
+    "PHONE": '<tg-emoji emoji-id="5253596497454310931">📞</tg-emoji>',
+    "STRONG": '<tg-emoji emoji-id="5249007818819771926">💪</tg-emoji>',
+    "HOME": '<tg-emoji emoji-id="5235882793900188063">🏠</tg-emoji>',
+    "SLEEP": '<tg-emoji emoji-id="5204337251248512239">😴</tg-emoji>',
+    "NERD": '<tg-emoji emoji-id="5413807449134079799">🤓</tg-emoji>',
+    "BAG": '<tg-emoji emoji-id="5204235688156862937">🛍</tg-emoji>',
+    "QUESTION": '<tg-emoji emoji-id="5384612769716774600">❓</tg-emoji>',
+    "HEART": '<tg-emoji emoji-id="5377860677400536988">❤️</tg-emoji>',
+    "PRAY": '<tg-emoji emoji-id="5255907722435501318">🙏</tg-emoji>',
+    "CAR": '<tg-emoji emoji-id="5244482516722655121">🚗</tg-emoji>',
+    "PLANE": '<tg-emoji emoji-id="5244516275165601594">🛩</tg-emoji>',
+    "LAUGH": '<tg-emoji emoji-id="5377637695583426942">😂</tg-emoji>',
+    "WINK": '<tg-emoji emoji-id="5416025958656253132">😉</tg-emoji>'
+}
+
 greeted_recipients = set()
 
 
@@ -225,11 +253,11 @@ def generate_weekly_schedule(accounts: list, year: int, week: int, active_days: 
 async def send_greetings_if_needed(bot: Bot, sinf: str):
     if config.SUPER_ADMIN_ID not in greeted_recipients:
         admin_greeting = (
-            "⚡ <b>AvtoEmaktab Root Monitoring Tizimi</b> 🎓\n"
-            "━━━━━━━━━━━━━━━━━━━━━\n"
-            "Assalomu alaykum, <b>root</b>!\n\n"
-            "🚀 Bugungi eMaktab avtomatlashtirish jarayoni boshlandi.\n"
-            "📊 <i>Barcha sinflar bo'yicha 1080p HD video va foto hisobotlar quyida qabul qilinmoqda...</i> ⬇️"
+            f"{TG_EMOJIS['STRONG']} <b>AvtoEmaktab Root Monitoring Tizimi</b> {TG_EMOJIS['GRAD']}\n"
+            f"━━━━━━━━━━━━━━━━━━━━━\n"
+            f"Assalomu alaykum, <b>root</b>! {TG_EMOJIS['WAVE']}\n\n"
+            f"Bugungi eMaktab avtomatlashtirish jarayoni boshlandi. {TG_EMOJIS['STRONG']}\n"
+            f"{TG_EMOJIS['CHART']} <i>Barcha sinflar bo'yicha 1080p HD video va foto hisobotlar quyida qabul qilinmoqda...</i> ⬇️"
         )
         try:
             await bot.send_message(
@@ -247,12 +275,12 @@ async def send_greetings_if_needed(bot: Bot, sinf: str):
         t_name = teacher_info.get("name", "Ustoz")
         if t_id not in greeted_recipients:
             teacher_greeting = (
-                f"🌸 <b>AvtoEmaktab Hisobot Tizimi</b> 🎓\n"
+                f"{TG_EMOJIS['PARTY']} <b>AvtoEmaktab Hisobot Tizimi</b> {TG_EMOJIS['GRAD']}\n"
                 f"━━━━━━━━━━━━━━━━━━━━━\n"
-                f"Assalomu alaykum, <b>{html.escape(t_name)} ustoz</b>! 👋\n\n"
-                f"📋 <b>{html.escape(sinf)}</b> sinfingizning bugungi dars va baholash natijalari tayyorlandi.\n"
+                f"Assalomu alaykum, <b>{html.escape(t_name)} ustoz</b>! {TG_EMOJIS['WAVE']}\n\n"
+                f"{TG_EMOJIS['NERD']} <b>{html.escape(sinf)}</b> sinfingizning bugungi dars va baholash natijalari tayyorlandi.\n"
                 f"📸 <i>Quyida 1080p HD video va jurnal fotosuratlari qabul qilinmoqda...</i> ⬇️\n\n"
-                f"⏱ <i>Har oyda 26 soat qimmatli vaqtingizni va asabingizni tejang!</i>"
+                f"{TG_EMOJIS['TIMER']} <i>Har oyda 26 soat qimmatli vaqtingizni va asabingizni tejang!</i> {TG_EMOJIS['CLAP']}"
             )
             try:
                 await bot.send_message(
@@ -564,12 +592,12 @@ async def process_account(browser, bot: Bot, acc: dict):
         subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
 
         caption = (
-            f"✅ <b>KUNLIK HISOBOT: {html.escape(sinf)} SINF</b>\n"
+            f"{TG_EMOJIS['THUMB']} <b>KUNLIK HISOBOT: {html.escape(sinf)} SINF</b> {TG_EMOJIS['GRAD']}\n"
             f"━━━━━━━━━━━━━━━━━━━━━\n"
             f"🏫 <b>Tizim:</b> eMaktab.uz Monitoring\n"
             f"👤 <b>Login:</b> <tg-spoiler>{html.escape(login)}</tg-spoiler>\n"
             f"🔑 <b>Parol:</b> <tg-spoiler>{html.escape(password)}</tg-spoiler>\n"
-            f"📊 <b>Holati:</b> Muvaffaqiyatli tekshirildi\n\n"
+            f"{TG_EMOJIS['CHART']} <b>Holati:</b> Muvaffaqiyatli tekshirildi {TG_EMOJIS['CLAP']}\n\n"
             f"🎥 <i>HD video va fotosuratda profilingizga kirilgani va baholar to'liq tekshirilgani tasdiqlangan.</i>"
         )
 
@@ -665,12 +693,12 @@ async def run():
     ignore_curfew = os.getenv("IGNORE_CURFEW", "false").lower() == "true" or force_run
     if config.is_curfew_time(now) and not ignore_curfew:
         curfew_msg = (
-            "🛑 <b>TUNGI XAVFSIZLIK TAQIQI (21:45 - 07:00)</b>\n"
-            "━━━━━━━━━━━━━━━━━━━━━\n"
-            "Kechki va tungi soatlarda eMaktab tizimiga login qilish xavfsizlik (Anti-BAN va insoniy faollik) talablari bo'yicha qat'iyan taqiqlangan!\n\n"
-            f"⏱ Hozirgi Toshkent vaqti: <b>{now.strftime('%H:%M:%S')}</b>\n"
-            "🌙 <b>Holat:</b> Dam olish vaqti faol\n"
-            "🌅 Tizim ertalab soat <b>07:00</b> da qayta faollashadi."
+            f"{TG_EMOJIS['FORBIDDEN']} <b>TUNGI XAVFSIZLIK TAQIQI (21:45 - 07:00)</b> {TG_EMOJIS['SLEEP']}\n"
+            f"━━━━━━━━━━━━━━━━━━━━━\n"
+            f"Kechki va tungi soatlarda eMaktab tizimiga login qilish xavfsizlik (Anti-BAN va insoniy faollik) talablari bo'yicha qat'iyan taqiqlangan!\n\n"
+            f"{TG_EMOJIS['TIMER']} Hozirgi Toshkent vaqti: <b>{now.strftime('%H:%M:%S')}</b>\n"
+            f"🌙 <b>Holat:</b> Dam olish vaqti faol {TG_EMOJIS['SLEEP']}\n"
+            f"🌅 Tizim ertalab soat <b>07:00</b> da qayta faollashadi. {TG_EMOJIS['STRONG']}"
         )
         logger.warning(f"🛑 TUNGI TAQIQ: Soat {now.strftime('%H:%M:%S')} — 21:45 dan 07:00 gacha login qilish qat'iyan taqiqlanadi! Jarayon to'xtatildi.")
         try:
@@ -778,9 +806,9 @@ async def run():
                     await bot.send_message(
                         chat_id=config.SUPER_ADMIN_ID,
                         text=(
-                            f"🛑 <b>Vaqt 21:45 bo'ldi!</b> Tungi xavfsizlik taqiqi sababli jarayon to'xtatildi.\n"
+                            f"{TG_EMOJIS['FORBIDDEN']} <b>Vaqt 21:45 bo'ldi!</b> Tungi xavfsizlik taqiqi sababli jarayon to'xtatildi. {TG_EMOJIS['SLEEP']}\n"
                             f"eMaktab xavfsizligi (anti-ban) uchun tungi loginlar taqiqlangan.\n"
-                            f"✅ Muvaffaqiyatli yuborildi: <b>{success_count} / {len(today_batch)}</b>"
+                            f"{TG_EMOJIS['THUMB']} Muvaffaqiyatli yuborildi: <b>{success_count} / {len(today_batch)}</b>"
                         ),
                         parse_mode=ParseMode.HTML
                     )
@@ -801,14 +829,14 @@ async def run():
         await browser.close()
 
     summary_msg = (
-        f"📊 <b>KUNLIK YAKUNIY MONITORING HISOBOTI</b>\n"
+        f"{TG_EMOJIS['CHART']} <b>KUNLIK YAKUNIY MONITORING HISOBOTI</b> {TG_EMOJIS['PARTY']}\n"
         f"━━━━━━━━━━━━━━━━━━━━━\n"
         f"📅 <b>Hafta kuni:</b> {day_names.get(weekday, '')}\n"
-        f"✅ <b>Muvaffaqiyatli tekshirildi:</b> <b>{success_count} / {len(today_batch)}</b> ta hisob\n"
+        f"{TG_EMOJIS['THUMB']} <b>Muvaffaqiyatli tekshirildi:</b> <b>{success_count} / {len(today_batch)}</b> ta hisob {TG_EMOJIS['CLAP']}\n"
         f"📹 <b>Format:</b> 1080p HD Video + Skrinshot\n"
-        f"⏱ <b>Yakunlangan vaqt:</b> {datetime.now(tashkent_tz).strftime('%H:%M:%S')} (Toshkent)\n"
-        f"🛡️ <b>Anti-BAN holati:</b> 100% Xavfsiz topshirildi\n\n"
-        f"🎓 <i>AvtoEmaktab — eMaktab.uz aqlli avtomatlashtirish platformasi.</i>"
+        f"{TG_EMOJIS['TIMER']} <b>Yakunlangan vaqt:</b> {datetime.now(tashkent_tz).strftime('%H:%M:%S')} (Toshkent)\n"
+        f"{TG_EMOJIS['STRONG']} <b>Anti-BAN holati:</b> 100% Xavfsiz topshirildi\n\n"
+        f"{TG_EMOJIS['GRAD']} <i>AvtoEmaktab — eMaktab.uz aqlli avtomatlashtirish platformasi.</i>"
     )
     try:
         await bot.send_message(

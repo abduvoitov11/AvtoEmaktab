@@ -12,7 +12,7 @@ bot.py
 !oferta.html
 *.py
 *.json
-students.json
+!students.json
 !teachers.json
 !schedule_config.json
 

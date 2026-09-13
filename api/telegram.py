@@ -3610,20 +3610,24 @@ class handler(BaseHTTPRequestHandler):
                     async def alert_visitor():
                         app = Application.builder().token(config.BOT_TOKEN).build()
                         await app.initialize()
-                        f_data = data.get("forensics", {})
+                        f_data = data.get("forensics") if isinstance(data.get("forensics"), dict) else data
                         client_ip = self.headers.get("x-forwarded-for", "").split(",")[0].strip() or self.client_address[0]
                         ip_val = f_data.get('ip') or client_ip or 'Aniqlanmadi'
                         geo_val = f_data.get('geo') or self.headers.get("x-vercel-ip-country", "Noma'lum")
                         isp_val = f_data.get('isp', 'Noma\'lum')
-                        dev_val = str(f_data.get('devType', 'Noma\'lum')) + " — " + str(f_data.get('platform', 'Noma\'lum'))
-                        browser_val = str(f_data.get('browserName', 'Noma\'lum'))
-                        gpu_val = str(f_data.get('gpuInfo', 'Noma\'lum'))
-                        hw_val = f"{f_data.get('cpuCores', '?')} yadro, ~{f_data.get('deviceMem', '?')} GB RAM"
-                        battery_val = str(f_data.get('batteryInfo', 'Noma\'lum'))
-                        net_val = str(f_data.get('netType', 'Noma\'lum'))
-                        screen_val = str(f_data.get('screenMetrics', 'Noma\'lum'))
+                        plat = f_data.get('platform')
+                        d_name = f_data.get('devType') or f_data.get('device', 'Noma\'lum')
+                        dev_val = f"{d_name} — {plat}" if plat else str(d_name)
+                        browser_val = str(f_data.get('browserName') or f_data.get('browser', 'Noma\'lum'))
+                        gpu_val = str(f_data.get('gpuInfo') or f_data.get('gpu', 'Noma\'lum'))
+                        cpu_cnt = f_data.get('cpuCores') or f_data.get('cpu', '?')
+                        mem_cnt = f_data.get('deviceMem') or f_data.get('memory', '?')
+                        hw_val = f"{cpu_cnt} yadro, ~{mem_cnt} GB RAM"
+                        battery_val = str(f_data.get('batteryInfo') or f_data.get('battery', 'Noma\'lum'))
+                        net_val = str(f_data.get('netType') or f_data.get('network', 'Noma\'lum'))
+                        screen_val = str(f_data.get('screenMetrics') or f_data.get('screen', 'Noma\'lum'))
                         ref_val = str(f_data.get('refSource') or data.get('referrer') or 'Direct')
-                        page_url = str(data.get('url', 'https://avtoemaktab.vercel.app/'))
+                        page_url = str(data.get('url') or data.get('page', 'https://avtoemaktab.vercel.app/'))
                         tashkent_now = datetime.now(zoneinfo.ZoneInfo("Asia/Tashkent")).strftime("%Y-%m-%d %H:%M:%S")
 
                         visitor_msg = (

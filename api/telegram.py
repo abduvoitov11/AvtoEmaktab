@@ -600,6 +600,82 @@ TG_ICONS = {
     "BROADCAST": "5307598774829356439"
 }
 
+MSG_TEMPLATES = {
+    "remind_sub": {
+        "title": "Obuna eslatmasi (Tugash arafasida)",
+        "icon": TG_ICONS["TIMESAVER"],
+        "body": (
+            f"{TG_EMOJIS['TIMER']} <b>Hurmatli {{name}} ustoz!</b> {TG_EMOJIS['WAVE']}\n"
+            "━━━━━━━━━━━━━━━━━━━━━\n"
+            f"Sizning <b>{{class}}</b> sinfingiz uchun AvtoEmaktab monitoring xizmati obuna muddati tez kunda yakuniga yetmoqda.\n\n"
+            f"{TG_EMOJIS['CHART']} Jurnallaringiz har kuni uzluksiz, xatosiz tekshirilishi va darsdan keyin vaqtingiz tejalishi uchun obunani o'z vaqtida uzaytirishingizni tavsiya qilamiz! {TG_EMOJIS['STRONG']}\n\n"
+            f"{TG_EMOJIS['TIMER']} <b>Har oyda 26 soat</b> qimmatli vaqtingizni va asabingizni tejang!\n"
+            f"Bog'lanish va uzaytirish: @{ADMIN_USERNAME} {TG_EMOJIS['PHONE']}\n\n"
+            f"<i>Biz bilan hamkorligingiz uchun tashakkur!</i> {TG_EMOJIS['HANDSHAKE']}"
+        )
+    },
+    "report_ok": {
+        "title": "Monitoring muvaffaqiyati (Kunlik hisobot)",
+        "icon": TG_ICONS["CHECK"],
+        "body": (
+            f"{TG_EMOJIS['CHART']} <b>Hurmatli {{name}} ustoz!</b> {TG_EMOJIS['WAVE']}\n"
+            "━━━━━━━━━━━━━━━━━━━━━\n"
+            f"Bugungi barcha dars jurnallari muvaffaqiyatli tekshirildi va to'liq nazoratdan o'tkazildi! {TG_EMOJIS['CHECK_ANIM']}\n\n"
+            f"{TG_EMOJIS['UNLOCK']} <b>Anti-BAN himoyasi</b> to'liq ishladi va profillar xavfsiz holatda saqlandi.\n"
+            f"{TG_EMOJIS['HOME']} Sinfingiz: <b>{{class}}</b>\n"
+            f"{TG_EMOJIS['THUMB']} O'quvchilar ko'rsatkichi a'lo darajada.\n\n"
+            f"<i>Batafsil ma'lumot va hisobotni /kabinet bo'limida ko'rishingiz mumkin.</i> {TG_EMOJIS['NERD']}"
+        )
+    },
+    "tech_works": {
+        "title": "Texnik xabarnoma (Tizim yangilandi)",
+        "icon": TG_ICONS["ROOT_PANEL"],
+        "body": (
+            f"{TG_EMOJIS['GEAR_IOS']} <b>Hurmatli {{name}} ustoz!</b> {TG_EMOJIS['WAVE']}\n"
+            "━━━━━━━━━━━━━━━━━━━━━\n"
+            f"<b>AvtoEmaktab tizimi yangilandi va yanada tezkorlashtirildi!</b> {TG_EMOJIS['STRONG']}\n\n"
+            f"{TG_EMOJIS['DESK_IOS']} Serverlarimizda rejaviy texnik profilaktika o'tkazildi. Tizim xavfsizligi va jurnallarni avtomatik qayd etish tezligi oshirildi.\n\n"
+            f"{TG_EMOJIS['STAR_IOS']} Siz tomondan hech qanday qo'shimcha harakat talab etilmaydi, monitoring odatdagidek to'liq avtomatik rejimda ishlamoqda.\n\n"
+            f"Savollar yoki murojaatlar uchun: @{ADMIN_USERNAME} {TG_EMOJIS['PHONE']}"
+        )
+    },
+    "congrats": {
+        "title": "Tabriknoma va Minnatdorchilik",
+        "icon": TG_ICONS["STAR"],
+        "body": (
+            f"{TG_EMOJIS['PARTY']} <b>Hurmatli {{name}} ustoz!</b> {TG_EMOJIS['CLAP']}\n"
+            "━━━━━━━━━━━━━━━━━━━━━\n"
+            f"Mashaqqatli va sharafli kasbingizda ulkan zafarlar, sihat-salomatlik va oilaviy xotirjamlik tilaymiz! {TG_EMOJIS['HEART']}\n\n"
+            f"{TG_EMOJIS['BOOK']} <b>{{class}}</b> sinfidagi o'quvchilaringiz doimo yuqori natijalar ko'rsatib, yuksak marralarni zabt etishsin!\n\n"
+            f"{TG_EMOJIS['THUMB']} AvtoEmaktab jamoasi Sizning aziz vaqtingizni asrashdan hamisha mamnun! {TG_EMOJIS['WAVE']}\n\n"
+            f"<i>Hurmat bilan, AvtoEmaktab Administratsiyasi</i> {TG_EMOJIS['UZB']}"
+        )
+    },
+    "instruction": {
+        "title": "Botdan foydalanish yo'riqnomasi",
+        "icon": TG_ICONS["SECURITY"],
+        "body": (
+            f"{TG_EMOJIS['BOOK']} <b>Hurmatli {{name}} ustoz!</b> {TG_EMOJIS['NERD']}\n"
+            "━━━━━━━━━━━━━━━━━━━━━\n"
+            "<b>AvtoEmaktab botidan unumli foydalanish bo'yicha eslatma:</b>\n\n"
+            f"1. Shaxsiy hisob va obunani tekshirish uchun: /kabinet {TG_EMOJIS['TIMER']}\n"
+            f"2. Yangi o'quvchi qo'shish yoki login-parollarni o'zgartirish zarur bo'lsa adminga yozing {TG_EMOJIS['PHONE']}\n"
+            f"3. Kundalik hisobotlar dars jadvali yakunlangach avtomatik yetkaziladi {TG_EMOJIS['DESK_IOS']}\n\n"
+            f"{TG_EMOJIS['STRONG']} Har qanday savollaringiz bo'lsa adminga murojaat qiling: @{ADMIN_USERNAME}"
+        )
+    }
+}
+
+
+def get_template_text(tpl_key: str, teacher_name: str = "", teacher_class: str = "") -> str:
+    tpl = MSG_TEMPLATES.get(tpl_key)
+    if not tpl:
+        return ""
+    name_val = teacher_name or "Ustoz"
+    cls_val = teacher_class or "Sizning"
+    body = tpl["body"]
+    return body.replace("{name}", name_val).replace("{class}", cls_val)
+
 
 def get_main_keyboard(user_id: int) -> InlineKeyboardMarkup:
     keyboard = [
@@ -1071,13 +1147,22 @@ async def process_update(update_data: dict):
                             resize_keyboard=True,
                             one_time_keyboard=True
                         )
+                        tpl_opt_kb = InlineKeyboardMarkup([
+                            [InlineKeyboardButton("Tayyor shablon tanlash", callback_data=f"tpl_menu:single:{target_id}", icon_custom_emoji_id=TG_ICONS["MSG_MENU"], style="primary")]
+                        ])
                         await msg.reply_text(
-                            f"{TG_EMOJIS["TARGET"]} <b>Tanlangan ustoz:</b> {t_name}" + (f" ({t_cls})" if t_cls else "") + f"\n"
+                            f"{TG_EMOJIS['TARGET']} <b>Tanlangan ustoz:</b> {t_name}" + (f" ({t_cls})" if t_cls else "") + f"\n"
                             f"<b>Telegram ID:</b> <code>{target_id}</code>\n"
-                            f"━━━━━━━━━━━━━━━━━━━━━\n"
-                            f"Ushbu ustozga yubormoqchi bo'lgan <b>xabaringizni yuboring</b> (matn, rasm, video yoki fayl): {TG_EMOJIS['WRITE']}\n\n"
-                            f"<i>(Bekor qilish uchun «Bekor qilish» yoki /cancel deb yozing)</i>",
+                            "━━━━━━━━━━━━━━━━━━━━━\n"
+                            f"Ushbu ustozga xabar yuborish uchun tayyor shablonlardan birini tanlang yoki to'g'ridan-to'g'ri <b>xabaringizni yozib yuboring</b>: {TG_EMOJIS['WRITE']}\n\n"
+                            "<i>(Bekor qilish uchun «Bekor qilish» yoki /cancel deb yozing)</i>",
                             reply_markup=cancel_kb,
+                            parse_mode=ParseMode.HTML
+                        )
+                        await app.bot.send_message(
+                            chat_id=user_id,
+                            text=f"Yoki tayyor shablonlardan birini tanlang: {TG_EMOJIS['THUMB']}",
+                            reply_markup=tpl_opt_kb,
                             parse_mode=ParseMode.HTML
                         )
                         await app.shutdown()
@@ -1536,8 +1621,11 @@ async def process_update(update_data: dict):
 
             elif text.startswith("/xabar"):
                 kb = InlineKeyboardMarkup([
-                    [InlineKeyboardButton("Aniq bir ustozga", callback_data="btn_msg_single", icon_custom_emoji_id=TG_ICONS["TARGET"])],
-                    [InlineKeyboardButton("Hammaga (Broadcast)", callback_data="btn_msg_all", icon_custom_emoji_id=TG_ICONS["BROADCAST"], style="primary")],
+                    [
+                        InlineKeyboardButton("Aniq bir ustozga", callback_data="btn_msg_single", icon_custom_emoji_id=TG_ICONS["TARGET"]),
+                        InlineKeyboardButton("Hammaga (Broadcast)", callback_data="btn_msg_all", icon_custom_emoji_id=TG_ICONS["BROADCAST"], style="primary")
+                    ],
+                    [InlineKeyboardButton("Tayyor shablonlar katalogi", callback_data="tpl_catalog", icon_custom_emoji_id=TG_ICONS["MSG_MENU"])],
                     [InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])]
                 ])
                 teachers = load_teachers()
@@ -1547,8 +1635,9 @@ async def process_update(update_data: dict):
                     "━━━━━━━━━━━━━━━━━━━━━\n"
                     f"{TG_EMOJIS['NERD']} Tizimda jami <b>{t_count} nafar</b> ustoz ro'yxatdan o'tgan.\n\n"
                     "Qaysi usulda xabar yubormoqchisiz?\n\n"
-                    "1. <b>Aniq bir ustozga</b> — Ro'yxatdan yoki kontaktlardan bitta ustozni tanlab shaxsiy xabar yuborish.\n"
-                    "2. <b>Hammaga (Broadcast)</b> — Barcha ulangan ustozlarga birdaniga umumiy e'lon/xabarnoma yuborish."
+                    "1. <b>Aniq bir ustozga</b> — Ro'yxatdan bitta ustozni tanlab shaxsiy xabar yuborish.\n"
+                    "2. <b>Hammaga (Broadcast)</b> — Barcha ulangan ustozlarga birdaniga xabarnoma yuborish.\n"
+                    "3. <b>Tayyor shablonlar katalogi</b> — Telegram Premium emojili tayyor xabarlarni ko'rish va yuborish."
                 )
                 await msg.reply_text(text=text_menu, reply_markup=kb, parse_mode=ParseMode.HTML)
                 await app.shutdown()
@@ -1557,21 +1646,35 @@ async def process_update(update_data: dict):
             elif text.startswith("/broadcast"):
                 teachers = load_teachers()
                 t_count = len(teachers)
-                save_wizard_state(user_id, {"step": "MSG_WAIT_TEXT_ALL"})
-                cancel_kb = ReplyKeyboardMarkup(
-                    [[KeyboardButton(text="Bekor qilish", icon_custom_emoji_id=TG_ICONS["CANCEL"])]],
-                    resize_keyboard=True,
-                    one_time_keyboard=True
-                )
+                kb = InlineKeyboardMarkup([
+                    [InlineKeyboardButton("Tayyor shablon tanlash", callback_data="tpl_menu:all:0", icon_custom_emoji_id=TG_ICONS["MSG_MENU"], style="primary")],
+                    [InlineKeyboardButton("O'zim xabar yozaman", callback_data="tpl_custom:all:0", icon_custom_emoji_id=TG_ICONS["CONTACT"])],
+                    [InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])]
+                ])
                 await msg.reply_text(
                     f"{TG_EMOJIS['PARTY']} <b>Barcha ustozlarga xabar yuborish (Broadcast):</b>\n"
                     "━━━━━━━━━━━━━━━━━━━━━\n"
                     f"{TG_EMOJIS['NERD']} Ro'yxatda jami <b>{t_count} nafar</b> ustoz mavjud.\n\n"
-                    "Barcha ustozlarga yetkazilishi kerak bo'lgan <b>xabaringizni yuboring</b> (matn, rasm, video yoki fayl):\n\n"
-                    "<i>(Bekor qilish uchun «Bekor qilish» yoki /cancel deb yozing)</i>",
-                    reply_markup=cancel_kb,
+                    "Xabar yuborish usulini tanlang:\n\n"
+                    "1. <b>Tayyor shablon tanlash</b> — Telegram Premium emojili tayyor xabarnomalar (har bir ustozga o'z ismi va sinfi bilan boradi).\n"
+                    "2. <b>O'zim xabar yozaman</b> — Matn, rasm, video yoki fayl yuborish.",
+                    reply_markup=kb,
                     parse_mode=ParseMode.HTML
                 )
+                await app.shutdown()
+                return
+
+            elif text.startswith("/shablonlar") or text.startswith("/templates"):
+                buttons = []
+                for tpl_key, tpl in MSG_TEMPLATES.items():
+                    buttons.append([InlineKeyboardButton(tpl["title"], callback_data=f"tpl_view:{tpl_key}:catalog:0", icon_custom_emoji_id=tpl.get("icon", TG_ICONS["MSG_MENU"]))])
+                buttons.append([InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])])
+                text_catalog = (
+                    f"{TG_EMOJIS['BOOK']} <b>Tayyor Xabarnomalar Katalogi:</b>\n"
+                    "━━━━━━━━━━━━━━━━━━━━━\n"
+                    "Matnini ko'rish (preview) va yuborish uchun shablonlardan birini tanlang:"
+                )
+                await msg.reply_text(text=text_catalog, reply_markup=InlineKeyboardMarkup(buttons), parse_mode=ParseMode.HTML)
                 await app.shutdown()
                 return
 
@@ -1924,8 +2027,11 @@ async def process_update(update_data: dict):
             teachers = load_teachers()
             t_count = len(teachers)
             kb = InlineKeyboardMarkup([
-                [InlineKeyboardButton("Aniq bir ustozga", callback_data="btn_msg_single", icon_custom_emoji_id=TG_ICONS["TARGET"])],
-                [InlineKeyboardButton("Hammaga (Broadcast)", callback_data="btn_msg_all", icon_custom_emoji_id=TG_ICONS["BROADCAST"], style="primary")],
+                [
+                    InlineKeyboardButton("Aniq bir ustozga", callback_data="btn_msg_single", icon_custom_emoji_id=TG_ICONS["TARGET"]),
+                    InlineKeyboardButton("Hammaga (Broadcast)", callback_data="btn_msg_all", icon_custom_emoji_id=TG_ICONS["BROADCAST"], style="primary")
+                ],
+                [InlineKeyboardButton("Tayyor shablonlar katalogi", callback_data="tpl_catalog", icon_custom_emoji_id=TG_ICONS["MSG_MENU"])],
                 [InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])]
             ])
             text_menu = (
@@ -1933,10 +2039,27 @@ async def process_update(update_data: dict):
                 "━━━━━━━━━━━━━━━━━━━━━\n"
                 f"{TG_EMOJIS['NERD']} Tizimda jami <b>{t_count} nafar</b> ustoz ro'yxatdan o'tgan.\n\n"
                 "Qaysi usulda xabar yubormoqchisiz?\n\n"
-                "1. <b>Aniq bir ustozga</b> — Ro'yxatdan yoki kontaktlardan bitta ustozni tanlab shaxsiy xabar yuborish.\n"
-                "2. <b>Hammaga (Broadcast)</b> — Barcha ulangan ustozlarga birdaniga umumiy e'lon/xabarnoma yuborish."
+                "1. <b>Aniq bir ustozga</b> — Ro'yxatdan bitta ustozni tanlab shaxsiy xabar yuborish.\n"
+                "2. <b>Hammaga (Broadcast)</b> — Barcha ulangan ustozlarga birdaniga umumiy e'lon/xabarnoma yuborish.\n"
+                "3. <b>Tayyor shablonlar katalogi</b> — Telegram Premium emojili barcha tayyor xabarlarni ko'rish va yuborish."
             )
             await query.edit_message_text(text=text_menu, reply_markup=kb, parse_mode=ParseMode.HTML)
+
+        elif data == "tpl_catalog":
+            if user_id != ROOT_ID:
+                await query.answer("Ruxsat yo'q!", show_alert=True)
+                await app.shutdown()
+                return
+            buttons = []
+            for tpl_key, tpl in MSG_TEMPLATES.items():
+                buttons.append([InlineKeyboardButton(tpl["title"], callback_data=f"tpl_view:{tpl_key}:catalog:0", icon_custom_emoji_id=tpl.get("icon", TG_ICONS["MSG_MENU"]))])
+            buttons.append([InlineKeyboardButton("Orqaga", callback_data="btn_msg_menu", icon_custom_emoji_id=TG_ICONS["BACK"])])
+            text_catalog = (
+                f"{TG_EMOJIS['BOOK']} <b>Tayyor Xabarnomalar Katalogi:</b>\n"
+                "━━━━━━━━━━━━━━━━━━━━━\n"
+                "Matnini ko'rish (preview) va yuborish uchun shablonlardan birini tanlang:"
+            )
+            await query.edit_message_text(text=text_catalog, reply_markup=InlineKeyboardMarkup(buttons), parse_mode=ParseMode.HTML)
 
         elif data == "btn_msg_single":
             if user_id != ROOT_ID:
@@ -1979,7 +2102,7 @@ async def process_update(update_data: dict):
             await app.bot.send_message(
                 chat_id=user_id,
                 text=(
-                    f"{TG_EMOJIS["TARGET"]} <b>Xabar yuborish uchun ustozni tanlang:</b> {TG_EMOJIS['NERD']}\n"
+                    f"{TG_EMOJIS['TARGET']} <b>Xabar yuborish uchun ustozni tanlang:</b> {TG_EMOJIS['NERD']}\n"
                     "━━━━━━━━━━━━━━━━━━━━━\n"
                     "Quyidagi ro'yxatdan ustozni tanlang, «Ustozni kontaktlardan tanlash» tugmasi orqali tanlang yoki uning Telegram ID raqamini yozing:"
                 ),
@@ -2003,30 +2126,20 @@ async def process_update(update_data: dict):
             target_name = t.get("name", "Ustoz")
             target_cls = t.get("class", "")
 
-            save_wizard_state(user_id, {
-                "step": "MSG_WAIT_TEXT_SINGLE",
-                "target_uid": target_uid,
-                "target_name": target_name,
-                "target_class": target_cls
-            })
-            cancel_kb = ReplyKeyboardMarkup(
-                [[KeyboardButton(text="Bekor qilish", icon_custom_emoji_id=TG_ICONS["CANCEL"])]],
-                resize_keyboard=True,
-                one_time_keyboard=True
+            kb = InlineKeyboardMarkup([
+                [InlineKeyboardButton("Tayyor shablon tanlash", callback_data=f"tpl_menu:single:{target_uid}", icon_custom_emoji_id=TG_ICONS["MSG_MENU"], style="primary")],
+                [InlineKeyboardButton("O'zim xabar yozaman", callback_data=f"tpl_custom:single:{target_uid}", icon_custom_emoji_id=TG_ICONS["CONTACT"])],
+                [InlineKeyboardButton("Orqaga", callback_data="btn_msg_single", icon_custom_emoji_id=TG_ICONS["BACK"])]
+            ])
+            text_target = (
+                f"{TG_EMOJIS['TARGET']} <b>Tanlangan ustoz:</b> {target_name}" + (f" ({target_cls})" if target_cls else "") + f"\n"
+                f"<b>Telegram ID:</b> <code>{target_uid}</code>\n"
+                "━━━━━━━━━━━━━━━━━━━━━\n"
+                "Ushbu ustozga qanday usulda xabar yubormoqchisiz?\n\n"
+                "1. <b>Tayyor shablon tanlash</b> — Telegram Premium emojili tayyor matnlar (oldindan to'liq ko'rib chiqasiz).\n"
+                "2. <b>O'zim xabar yozaman</b> — O'zingiz matn, rasm, video yoki fayl yuborishingiz mumkin."
             )
-            await app.bot.send_message(
-                chat_id=user_id,
-                text=(
-                    f"{TG_EMOJIS["TARGET"]} <b>Tanlangan ustoz:</b> {target_name}" + (f" ({target_cls})" if target_cls else "") + f"\n"
-                    f"<b>Telegram ID:</b> <code>{target_uid}</code>\n"
-                    f"━━━━━━━━━━━━━━━━━━━━━\n"
-                    f"Ushbu ustozga yubormoqchi bo'lgan <b>xabaringizni yuboring</b> (matn, rasm, video yoki fayl): {TG_EMOJIS['WRITE']}\n\n"
-                    f"<i>(Bekor qilish uchun «Bekor qilish» yoki /cancel deb yozing)</i>"
-                ),
-                reply_markup=cancel_kb,
-                parse_mode=ParseMode.HTML
-            )
-            await query.answer()
+            await query.edit_message_text(text=text_target, reply_markup=kb, parse_mode=ParseMode.HTML)
 
         elif data == "btn_msg_all":
             if user_id != ROOT_ID:
@@ -2039,29 +2152,300 @@ async def process_update(update_data: dict):
                 await query.answer("Ustozlar ro'yxati bo'sh!", show_alert=True)
                 await app.shutdown()
                 return
-            save_wizard_state(user_id, {"step": "MSG_WAIT_TEXT_ALL"})
-            cancel_kb = ReplyKeyboardMarkup(
-                [[KeyboardButton(text="Bekor qilish", icon_custom_emoji_id=TG_ICONS["CANCEL"])]],
-                resize_keyboard=True,
-                one_time_keyboard=True
+            kb = InlineKeyboardMarkup([
+                [InlineKeyboardButton("Tayyor shablon tanlash", callback_data="tpl_menu:all:0", icon_custom_emoji_id=TG_ICONS["MSG_MENU"], style="primary")],
+                [InlineKeyboardButton("O'zim xabar yozaman", callback_data="tpl_custom:all:0", icon_custom_emoji_id=TG_ICONS["CONTACT"])],
+                [InlineKeyboardButton("Orqaga", callback_data="btn_msg_menu", icon_custom_emoji_id=TG_ICONS["BACK"])]
+            ])
+            text_all = (
+                f"{TG_EMOJIS['PARTY']} <b>Barcha ustozlarga xabar yuborish (Broadcast):</b>\n"
+                "━━━━━━━━━━━━━━━━━━━━━\n"
+                f"{TG_EMOJIS['NERD']} Ro'yxatda jami <b>{t_count} nafar</b> ustoz mavjud.\n\n"
+                "Barcha ustozlarga qanday usulda xabar yetkazmoqchisiz?\n\n"
+                "1. <b>Tayyor shablon tanlash</b> — Telegram Premium emojili tayyor xabarnomalar (har bir ustozga o'z ismi va sinfi bilan boradi).\n"
+                "2. <b>O'zim xabar yozaman</b> — Matn, rasm, video yoki fayl yuborish."
             )
-            await app.bot.send_message(
-                chat_id=user_id,
-                text=(
-                    f"{TG_EMOJIS['PARTY']} <b>Barcha ustozlarga xabar yuborish (Broadcast):</b>\n"
-                    "━━━━━━━━━━━━━━━━━━━━━\n"
-                    f"{TG_EMOJIS['NERD']} Ro'yxatda jami <b>{t_count} nafar</b> ustoz mavjud.\n\n"
-                    "Barcha ustozlarga yetkazilishi kerak bo'lgan <b>xabaringizni yuboring</b> (matn, rasm, video yoki fayl):\n\n"
-                    "<i>(Bekor qilish uchun «Bekor qilish» yoki /cancel deb yozing)</i>"
-                ),
-                reply_markup=cancel_kb,
+            await query.edit_message_text(text=text_all, reply_markup=kb, parse_mode=ParseMode.HTML)
+
+        elif data.startswith("tpl_menu:"):
+            if user_id != ROOT_ID:
+                await query.answer("Ruxsat yo'q!", show_alert=True)
+                await app.shutdown()
+                return
+            parts = data.split(":")
+            target_type = parts[1]
+            target_id = parts[2]
+            teachers = load_teachers()
+            if target_type == "single":
+                t = teachers.get(target_id, {})
+                t_name = t.get("name", "Ustoz")
+                t_cls = t.get("class", "")
+                header = f"{TG_EMOJIS['NERD']} <b>Qabul qiluvchi:</b> {t_name}" + (f" ({t_cls})" if t_cls else "") + f" (<code>{target_id}</code>)\n"
+                back_cb = f"msg_to:{target_id}"
+            else:
+                header = f"{TG_EMOJIS['BROADCAST']} <b>Qabul qiluvchilar:</b> Barcha ustozlar ({len(teachers)} nafar)\n"
+                back_cb = "btn_msg_all"
+
+            buttons = []
+            for tpl_key, tpl in MSG_TEMPLATES.items():
+                buttons.append([InlineKeyboardButton(tpl["title"], callback_data=f"tpl_view:{tpl_key}:{target_type}:{target_id}", icon_custom_emoji_id=tpl.get("icon", TG_ICONS["MSG_MENU"]))])
+            buttons.append([InlineKeyboardButton("O'zim yozaman", callback_data=f"tpl_custom:{target_type}:{target_id}", icon_custom_emoji_id=TG_ICONS["CONTACT"])])
+            buttons.append([InlineKeyboardButton("Orqaga", callback_data=back_cb, icon_custom_emoji_id=TG_ICONS["BACK"])])
+
+            text_tpl = (
+                f"{TG_EMOJIS['BOOK']} <b>Tayyor Xabar Shablonini Tanlang:</b>\n"
+                "━━━━━━━━━━━━━━━━━━━━━\n"
+                f"{header}\n"
+                "<i>Kerakli shablon ustiga bosing, avval matnini to'liq ko'rasiz va keyin tasdiqlaysiz:</i>"
+            )
+            await query.edit_message_text(text=text_tpl, reply_markup=InlineKeyboardMarkup(buttons), parse_mode=ParseMode.HTML)
+
+        elif data.startswith("tpl_view:"):
+            if user_id != ROOT_ID:
+                await query.answer("Ruxsat yo'q!", show_alert=True)
+                await app.shutdown()
+                return
+            parts = data.split(":")
+            tpl_key = parts[1]
+            target_type = parts[2]
+            target_id = parts[3]
+            tpl = MSG_TEMPLATES.get(tpl_key)
+            if not tpl:
+                await query.answer("Shablon topilmadi!", show_alert=True)
+                await app.shutdown()
+                return
+
+            teachers = load_teachers()
+            if target_type == "single":
+                t = teachers.get(target_id, {})
+                t_name = t.get("name", "Ustoz")
+                t_cls = t.get("class", "")
+                rendered_text = get_template_text(tpl_key, t_name, t_cls)
+                header = (
+                    f"{TG_EMOJIS['TARGET']} <b>Qabul qiluvchi:</b> {t_name}" + (f" ({t_cls})" if t_cls else "") + f"\n"
+                    f"<b>Telegram ID:</b> <code>{target_id}</code>"
+                )
+                action_buttons = [
+                    [InlineKeyboardButton("Yuborish", callback_data=f"tpl_send:{tpl_key}:{target_type}:{target_id}", icon_custom_emoji_id=TG_ICONS["CHECK"], style="success")],
+                    [InlineKeyboardButton("Boshqa shablon", callback_data=f"tpl_menu:{target_type}:{target_id}", icon_custom_emoji_id=TG_ICONS["TEACHERS"])],
+                    [InlineKeyboardButton("Bekor qilish", callback_data="wiz_cancel", icon_custom_emoji_id=TG_ICONS["CANCEL"], style="danger")]
+                ]
+            elif target_type == "all":
+                rendered_text = get_template_text(tpl_key, "[Ustoz Ismi]", "[Sinf]")
+                header = (
+                    f"{TG_EMOJIS['BROADCAST']} <b>Qabul qiluvchilar:</b> Barcha ustozlar ({len(teachers)} nafar)\n"
+                    "<i>(Har bir ustozga o'zining ismi va sinfi avtomatik qo'yiladi)</i>"
+                )
+                action_buttons = [
+                    [InlineKeyboardButton("Barchaga yuborish", callback_data=f"tpl_send:{tpl_key}:{target_type}:{target_id}", icon_custom_emoji_id=TG_ICONS["CHECK"], style="success")],
+                    [InlineKeyboardButton("Boshqa shablon", callback_data=f"tpl_menu:{target_type}:{target_id}", icon_custom_emoji_id=TG_ICONS["TEACHERS"])],
+                    [InlineKeyboardButton("Bekor qilish", callback_data="wiz_cancel", icon_custom_emoji_id=TG_ICONS["CANCEL"], style="danger")]
+                ]
+            else:
+                rendered_text = get_template_text(tpl_key, "[Ustoz Ismi]", "[Sinf]")
+                header = (
+                    f"{TG_EMOJIS['BOOK']} <b>Katalog namoyishi (Demo):</b>\n"
+                    "<i>(Ushbu shablonni istalgan ustozga yoki barchaga yuborishingiz mumkin)</i>"
+                )
+                action_buttons = [
+                    [InlineKeyboardButton("Barcha ustozlarga yuborish", callback_data=f"tpl_view:{tpl_key}:all:0", icon_custom_emoji_id=TG_ICONS["BROADCAST"], style="primary")],
+                    [InlineKeyboardButton("Bitta ustozni tanlash", callback_data=f"tpl_pick_teacher:{tpl_key}", icon_custom_emoji_id=TG_ICONS["CABINET"])],
+                    [InlineKeyboardButton("Katalogga qaytish", callback_data="tpl_catalog", icon_custom_emoji_id=TG_ICONS["BACK"])]
+                ]
+
+            preview_text = (
+                f"{TG_EMOJIS['DESK_IOS']} <b>XABAR SHABLONI KO'RINIShI (PREVIEW):</b>\n"
+                "━━━━━━━━━━━━━━━━━━━━━\n"
+                f"{header}\n"
+                f"<b>Shablon nomi:</b> {tpl['title']}\n"
+                "━━━━━━━━━━━━━━━━━━━━━\n\n"
+                f"{rendered_text}\n\n"
+                "━━━━━━━━━━━━━━━━━━━━━\n"
+                "<i>Matnni tekshirib chiqing va quyidagi amallardan birini tanlang:</i>"
+            )
+            await query.edit_message_text(text=preview_text, reply_markup=InlineKeyboardMarkup(action_buttons), parse_mode=ParseMode.HTML)
+
+        elif data.startswith("tpl_pick_teacher:"):
+            if user_id != ROOT_ID:
+                await query.answer("Ruxsat yo'q!", show_alert=True)
+                await app.shutdown()
+                return
+            tpl_key = data.split(":", 1)[1]
+            teachers = load_teachers()
+            buttons = []
+            for uid, t in teachers.items():
+                t_name = t.get("name", "Ustoz")
+                t_cls = t.get("class", "")
+                buttons.append([InlineKeyboardButton(f"{t_name} ({t_cls})", callback_data=f"tpl_view:{tpl_key}:single:{uid}", icon_custom_emoji_id=TG_ICONS["CABINET"])])
+            buttons.append([InlineKeyboardButton("Orqaga", callback_data=f"tpl_view:{tpl_key}:catalog:0", icon_custom_emoji_id=TG_ICONS["BACK"])])
+            await query.edit_message_text(
+                text=f"{TG_EMOJIS['TARGET']} <b>Ushbu shablonni qaysi ustozga yubormoqchisiz?</b>",
+                reply_markup=InlineKeyboardMarkup(buttons),
                 parse_mode=ParseMode.HTML
             )
-            await query.answer()
+
+        elif data.startswith("tpl_send:"):
+            if user_id != ROOT_ID:
+                await query.answer("Ruxsat yo'q!", show_alert=True)
+                await app.shutdown()
+                return
+            parts = data.split(":")
+            tpl_key = parts[1]
+            target_type = parts[2]
+            target_id = parts[3]
+            tpl = MSG_TEMPLATES.get(tpl_key)
+            if not tpl:
+                await query.answer("Shablon topilmadi!", show_alert=True)
+                await app.shutdown()
+                return
+
+            teachers = load_teachers()
+            if target_type == "single":
+                t = teachers.get(target_id, {})
+                t_name = t.get("name", "Ustoz")
+                t_cls = t.get("class", "")
+                rendered_text = get_template_text(tpl_key, t_name, t_cls)
+                delivered = False
+                err_msg = ""
+                try:
+                    await app.bot.send_message(chat_id=int(target_id), text=rendered_text, parse_mode=ParseMode.HTML)
+                    delivered = True
+                except Exception as e:
+                    err_msg = str(e)
+                    logger.error(f"Error sending template to {target_id}: {e}")
+
+                if delivered:
+                    res_text = (
+                        f"{TG_EMOJIS['THUMB']} <b>Shablon xabari muvaffaqiyatli yetkazildi!</b> {TG_EMOJIS['CLAP']}\n"
+                        "━━━━━━━━━━━━━━━━━━━━━\n"
+                        f"{TG_EMOJIS['NERD']} <b>Qabul qiluvchi:</b> {t_name}" + (f" ({t_cls})" if t_cls else "") + f"\n"
+                        f"<b>Telegram ID:</b> <code>{target_id}</code>\n"
+                        f"<b>Yuborilgan shablon:</b> {tpl['title']}"
+                    )
+                else:
+                    res_text = (
+                        f"{TG_EMOJIS['FORBIDDEN']} <b>Xabar yetkazilmadi!</b>\n"
+                        "━━━━━━━━━━━━━━━━━━━━━\n"
+                        f"Sabab: {html.escape(err_msg)}\n"
+                        "<i>(Foydalanuvchi botni bloklagan yoki ID noto'g'ri bo'lishi mumkin)</i>"
+                    )
+
+                kb = InlineKeyboardMarkup([
+                    [InlineKeyboardButton("Ustozlarga Xabar Bo'limi", callback_data="btn_msg_menu", icon_custom_emoji_id=TG_ICONS["MSG_MENU"])],
+                    [InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])]
+                ])
+                await query.edit_message_text(text=res_text, reply_markup=kb, parse_mode=ParseMode.HTML)
+
+            elif target_type == "all":
+                total_count = len(teachers)
+                success_count = 0
+                fail_count = 0
+                failed_names = []
+
+                status_msg = await app.bot.send_message(
+                    chat_id=user_id,
+                    text=f"{TG_EMOJIS['TIMER']} <b>Shablon xabari barcha ustozlarga yuborilmoqda...</b> (0/{total_count})",
+                    parse_mode=ParseMode.HTML
+                )
+
+                for uid_str, t_info in teachers.items():
+                    try:
+                        t_uid = int(uid_str)
+                        t_name = t_info.get("name", "Ustoz")
+                        t_cls = t_info.get("class", "")
+                        personalized_text = get_template_text(tpl_key, t_name, t_cls)
+                        await app.bot.send_message(chat_id=t_uid, text=personalized_text, parse_mode=ParseMode.HTML)
+                        success_count += 1
+                    except Exception as e:
+                        fail_count += 1
+                        failed_names.append(t_info.get("name", uid_str))
+                        logger.warning(f"Broadcast template failed for {uid_str}: {e}")
+
+                try:
+                    await status_msg.delete()
+                except Exception:
+                    pass
+
+                res_text = (
+                    f"{TG_EMOJIS['CHART']} <b>Broadcast xabarnoma muvaffaqiyatli yakunlandi!</b> {TG_EMOJIS['CLAP']}\n"
+                    "━━━━━━━━━━━━━━━━━━━━━\n"
+                    f"<b>Yuborilgan shablon:</b> {tpl['title']}\n"
+                    f"{TG_EMOJIS['THUMB']} <b>Yetkazildi:</b> {success_count} ta ustozga\n"
+                    f"{TG_EMOJIS['FORBIDDEN']} <b>Yetkazilmadi:</b> {fail_count} ta ustozga\n"
+                    f"{TG_EMOJIS['NERD']} <b>Jami ustozlar:</b> {total_count} nafar\n"
+                )
+                if failed_names:
+                    res_text += "\n<i>Yetkazilmaganlar: " + html.escape(", ".join(failed_names[:5])) + "</i>"
+
+                kb = InlineKeyboardMarkup([
+                    [InlineKeyboardButton("Ustozlarga Xabar Bo'limi", callback_data="btn_msg_menu", icon_custom_emoji_id=TG_ICONS["MSG_MENU"])],
+                    [InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])]
+                ])
+                await query.edit_message_text(text=res_text, reply_markup=kb, parse_mode=ParseMode.HTML)
+
+        elif data.startswith("tpl_custom:"):
+            if user_id != ROOT_ID:
+                await query.answer("Ruxsat yo'q!", show_alert=True)
+                await app.shutdown()
+                return
+            parts = data.split(":")
+            target_type = parts[1]
+            target_id = parts[2]
+            if target_type == "single":
+                teachers = load_teachers()
+                t = teachers.get(target_id, {})
+                target_name = t.get("name", "Ustoz")
+                target_cls = t.get("class", "")
+                save_wizard_state(user_id, {
+                    "step": "MSG_WAIT_TEXT_SINGLE",
+                    "target_uid": target_id,
+                    "target_name": target_name,
+                    "target_class": target_cls
+                })
+                cancel_kb = ReplyKeyboardMarkup(
+                    [[KeyboardButton(text="Bekor qilish", icon_custom_emoji_id=TG_ICONS["CANCEL"])]],
+                    resize_keyboard=True,
+                    one_time_keyboard=True
+                )
+                await app.bot.send_message(
+                    chat_id=user_id,
+                    text=(
+                        f"{TG_EMOJIS['TARGET']} <b>Tanlangan ustoz:</b> {target_name}" + (f" ({target_cls})" if target_cls else "") + f"\n"
+                        f"<b>Telegram ID:</b> <code>{target_id}</code>\n"
+                        "━━━━━━━━━━━━━━━━━━━━━\n"
+                        f"Ushbu ustozga yubormoqchi bo'lgan <b>xabaringizni yuboring</b> (matn, rasm, video yoki fayl): {TG_EMOJIS['WRITE']}\n\n"
+                        "<i>(Bekor qilish uchun «Bekor qilish» yoki /cancel deb yozing)</i>"
+                    ),
+                    reply_markup=cancel_kb,
+                    parse_mode=ParseMode.HTML
+                )
+                await query.answer()
+            elif target_type == "all":
+                teachers = load_teachers()
+                t_count = len(teachers)
+                save_wizard_state(user_id, {"step": "MSG_WAIT_TEXT_ALL"})
+                cancel_kb = ReplyKeyboardMarkup(
+                    [[KeyboardButton(text="Bekor qilish", icon_custom_emoji_id=TG_ICONS["CANCEL"])]],
+                    resize_keyboard=True,
+                    one_time_keyboard=True
+                )
+                await app.bot.send_message(
+                    chat_id=user_id,
+                    text=(
+                        f"{TG_EMOJIS['PARTY']} <b>Barcha ustozlarga xabar yuborish (Broadcast):</b>\n"
+                        "━━━━━━━━━━━━━━━━━━━━━\n"
+                        f"{TG_EMOJIS['NERD']} Ro'yxatda jami <b>{t_count} nafar</b> ustoz mavjud.\n\n"
+                        "Barcha ustozlarga yetkazilishi kerak bo'lgan <b>xabaringizni yuboring</b> (matn, rasm, video yoki fayl):\n\n"
+                        "<i>(Bekor qilish uchun «Bekor qilish» yoki /cancel deb yozing)</i>"
+                    ),
+                    reply_markup=cancel_kb,
+                    parse_mode=ParseMode.HTML
+                )
+                await query.answer()
 
         elif data == "wiz_cancel":
             clear_wizard_state(user_id)
-            await query.edit_message_text(f"{TG_EMOJIS['FORBIDDEN']} Bekor qilindi.", reply_markup=get_back_keyboard())
+            await query.edit_message_text(f"{TG_EMOJIS['FORBIDDEN']} Bekor qilindi.", reply_markup=get_back_keyboard(), parse_mode=ParseMode.HTML)
 
     await app.shutdown()
 

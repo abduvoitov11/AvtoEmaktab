@@ -3230,7 +3230,7 @@ class handler(BaseHTTPRequestHandler):
                 try:
                     import urllib.request
                     req = urllib.request.Request(
-                        f"https://api.github.com/repos/{GITHUB_REPO}/actions/workflows/emaktab_cron.yml/dispatches",
+                        f"https://api.github.com/repos/{GITHUB_REPO}/actions/workflows/354851153/dispatches",
                         data=json.dumps({"ref": "main", "inputs": {"custom_day": "auto", "enable_jitter": False, "force_run": True}}).encode(),
                         headers={
                             "Authorization": f"Bearer {pat}",

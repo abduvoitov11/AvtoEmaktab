@@ -770,9 +770,8 @@ MSG_TEMPLATES = {
             f"{TG_EMOJIS['ALERT']} O'zbekiston Respublikasi qonunchiligi (Fuqarolik Kodeksi va O'RQ-547 'Shaxsga doir ma'lumotlar to'g'risida'gi Qonun) talablariga muvofiq, xizmat ko'rsatish shartlarini rasman tasdiqlashingiz so'raladi.\n\n"
             f"{TG_EMOJIS['NUM_1']} <b>Tizim kafolati:</b> eMaktabdagi baholar, davomat va mavzular HECH QACHON o'zgartirilmaydi, faqat monitoring qilinadi.\n"
             f"{TG_EMOJIS['NUM_2']} <b>Maxfiylik:</b> Ma'lumotlaringiz uchinchi shaxslarga berilmaydi va qat'iy himoyalanadi.\n\n"
-            f"{TG_EMOJIS['PIN']} <b>Ofertani qabul qilish uchun quyidagi amallardan birini bajaring:</b>\n"
-            f"• Botda <b>/oferta</b> buyrug'ini yuboring va pastdagi <b>«Ofertani Qabul Qilaman va Roziman»</b> tugmasini bosing;\n"
-            f"• Yoki saytimizda o'qing: {WEB_APP_URL}oferta.html {TG_EMOJIS['WEB']}\n\n"
+            f"{TG_EMOJIS['PIN']} <b>Ofertani tasdiqlash uchun:</b>\n"
+            f"Pastdagi <b>«Ofertani Qabul Qilaman va Roziman»</b> tugmasini bir marta bosing yoki saytimizda o'qing: {WEB_APP_URL}oferta.html {TG_EMOJIS['WEB']}\n\n"
             f"<i>Xavfsiz va qonuniy hamkorligingiz uchun tashakkur!</i> {TG_EMOJIS['HANDSHAKE']}"
         )
     }
@@ -787,6 +786,26 @@ def get_template_text(tpl_key: str, teacher_name: str = "", teacher_class: str =
     cls_val = teacher_class or "Sizning"
     body = tpl["body"]
     return body.replace("{name}", name_val).replace("{class}", cls_val)
+
+
+def get_template_keyboard(tpl_key: str, user_id: int = 0) -> InlineKeyboardMarkup | None:
+    if tpl_key == "oferta_request":
+        teachers = load_teachers()
+        is_accepted = False
+        if str(user_id) in teachers and teachers[str(user_id)].get("terms_accepted"):
+            is_accepted = True
+        if is_accepted:
+            accept_btn = InlineKeyboardButton("Oferta Rasman Qabul Qilingan", callback_data="btn_oferta_already", icon_custom_emoji_id=TG_ICONS["CHECK"])
+        else:
+            accept_btn = InlineKeyboardButton("Ofertani Qabul Qilaman va Roziman", callback_data="btn_accept_oferta", icon_custom_emoji_id=TG_ICONS["CHECK"], style="success")
+        return InlineKeyboardMarkup([
+            [accept_btn],
+            [
+                InlineKeyboardButton("Saytda Ofertani O'qish", url=f"{WEB_APP_URL}oferta.html", icon_custom_emoji_id=TG_ICONS["WEB"]),
+                InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])
+            ]
+        ])
+    return None
 
 
 def get_main_keyboard(user_id: int) -> InlineKeyboardMarkup:
@@ -3144,13 +3163,23 @@ async def process_update(update_data: dict):
                     [InlineKeyboardButton("Katalogga qaytish", callback_data="tpl_catalog", icon_custom_emoji_id=TG_ICONS["BACK"])]
                 ]
 
+            preview_note = ""
+            if tpl_key == "oferta_request":
+                preview_note = (
+                    f"\n━━━━━━━━━━━━━━━━━━━━━\n"
+                    f"{TG_EMOJIS['PIN']} <b>Xabarga biriktirilgan tugmalar:</b>\n"
+                    f"• <b>[Ofertani Qabul Qilaman va Roziman]</b>\n"
+                    f"• <b>[Saytda Ofertani O'qish]</b> | <b>[Asosiy Menyu]</b>\n"
+                )
+
             preview_text = (
                 f"{TG_EMOJIS['DESK_IOS']} <b>XABAR SHABLONI KO'RINIShI (PREVIEW):</b>\n"
                 "━━━━━━━━━━━━━━━━━━━━━\n"
                 f"{header}\n"
                 f"<b>Shablon nomi:</b> {tpl['title']}\n"
                 "━━━━━━━━━━━━━━━━━━━━━\n\n"
-                f"{rendered_text}\n\n"
+                f"{rendered_text}\n"
+                f"{preview_note}"
                 "━━━━━━━━━━━━━━━━━━━━━\n"
                 "<i>Matnni tekshirib chiqing va quyidagi amallardan birini tanlang:</i>"
             )
@@ -3196,10 +3225,11 @@ async def process_update(update_data: dict):
                 t_name = t.get("name", "Ustoz")
                 t_cls = t.get("class", "")
                 rendered_text = get_template_text(tpl_key, t_name, t_cls)
+                tpl_markup = get_template_keyboard(tpl_key, int(target_id))
                 delivered = False
                 err_msg = ""
                 try:
-                    await app.bot.send_message(chat_id=int(target_id), text=rendered_text, parse_mode=ParseMode.HTML)
+                    await app.bot.send_message(chat_id=int(target_id), text=rendered_text, reply_markup=tpl_markup, parse_mode=ParseMode.HTML)
                     delivered = True
                 except Exception as e:
                     err_msg = str(e)
@@ -3246,7 +3276,8 @@ async def process_update(update_data: dict):
                         t_name = t_info.get("name", "Ustoz")
                         t_cls = t_info.get("class", "")
                         personalized_text = get_template_text(tpl_key, t_name, t_cls)
-                        await app.bot.send_message(chat_id=t_uid, text=personalized_text, parse_mode=ParseMode.HTML)
+                        tpl_markup = get_template_keyboard(tpl_key, t_uid)
+                        await app.bot.send_message(chat_id=t_uid, text=personalized_text, reply_markup=tpl_markup, parse_mode=ParseMode.HTML)
                         success_count += 1
                     except Exception as e:
                         fail_count += 1

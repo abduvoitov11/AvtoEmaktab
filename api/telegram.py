@@ -2057,6 +2057,8 @@ class handler(BaseHTTPRequestHandler):
                 return
             else:
                 self.wfile.write(json.dumps({"ok": False, "error": "Ruxsat yo'q"}).encode())
+                return
+
         if "action=get_students" in self.path:
             if "root_id=6291811673" in self.path:
                 students = load_students(force_remote=True, passed_pat=passed_pat)

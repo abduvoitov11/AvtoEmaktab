@@ -3220,6 +3220,36 @@ class handler(BaseHTTPRequestHandler):
             if "pat" in parsed_qs and parsed_qs["pat"]:
                 passed_pat = parsed_qs["pat"][0]
 
+        if "action=trigger_cron" in self.path:
+            secret_key = "AvtoEmaktab2026"
+            if f"key={secret_key}" in self.path or "root_id=6291811673" in self.path:
+                pat = get_active_gh_pat(passed_pat)
+                if not pat:
+                    self.wfile.write(json.dumps({"ok": False, "error": "PAT topilmadi"}).encode())
+                    return
+                try:
+                    import urllib.request
+                    req = urllib.request.Request(
+                        f"https://api.github.com/repos/{GITHUB_REPO}/actions/workflows/emaktab_cron.yml/dispatches",
+                        data=json.dumps({"ref": "main", "inputs": {"custom_day": "auto", "enable_jitter": False, "force_run": True}}).encode(),
+                        headers={
+                            "Authorization": f"Bearer {pat}",
+                            "Accept": "application/vnd.github+json",
+                            "User-Agent": "AvtoEmaktab-Webhook",
+                            "Content-Type": "application/json"
+                        },
+                        method="POST"
+                    )
+                    with urllib.request.urlopen(req) as resp:
+                        self.wfile.write(json.dumps({"ok": True, "status": resp.status, "message": "GitHub Actions muvaffaqiyatli ishga tushirildi"}).encode())
+                    return
+                except Exception as ex:
+                    self.wfile.write(json.dumps({"ok": False, "error": str(ex)}).encode())
+                    return
+            else:
+                self.wfile.write(json.dumps({"ok": False, "error": "Kalit noto'g'ri"}).encode())
+                return
+
         if "action=get_teachers" in self.path:
             if "root_id=6291811673" in self.path:
                 teachers = load_teachers(force_remote=True, passed_pat=passed_pat)

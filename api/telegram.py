@@ -875,12 +875,16 @@ def get_cabinet_text(user_id: int, user_first_name: str) -> str:
         except Exception:
             status_icon = f"{TG_EMOJIS['STATUS_ACTIVE']} Faol"
 
+        terms_accepted = t.get("terms_accepted", False)
+        terms_text = f"{TG_EMOJIS['STATUS_ACTIVE']} Qabul qilingan" if terms_accepted else f"{TG_EMOJIS['STATUS_INACTIVE']} Kutilmoqda (/oferta)"
+
         return (
             f"{TG_EMOJIS['TEACHER']} <b>Hurmatli {name} ustoz!</b> {TG_EMOJIS['WAVE']}\n"
             f"━━━━━━━━━━━━━━━━━━━━━\n"
             f"{TG_EMOJIS['HOME']} <b>Sinfingiz:</b> {cls} ({cnt} nafar o'quvchi)\n"
             f"{TG_EMOJIS['CHART']} <b>Tarif:</b> Sinf Rahbar {TG_EMOJIS['THUMB']}\n"
             f"{TG_EMOJIS['STRONG']} <b>Holati:</b> {status_icon}\n"
+            f"{TG_EMOJIS['SHIELD']} <b>Shartnoma (Oferta):</b> {terms_text}\n"
             f"{TG_EMOJIS['TIMER']} <b>Obuna tugash sanasi:</b> {exp} {days_left_str}\n\n"
             f"<i>Hisobingiz bo'yicha hisobotlar dars yakunida avtomatik yetkaziladi.</i> {TG_EMOJIS['CLAP']}"
         )
@@ -1063,6 +1067,27 @@ def get_oferta_text() -> str:
         f"• AvtoEmaktab mustaqil tahliliy dasturiy platforma hisoblanadi. eMaktab.uz tizimidagi texnik profilaktikalar, server uzilishlari yoki sayt yangilanishlari oqibatidagi vaqtinchalik uzilishlar uchun platforma ma'muriyati javobgar bo'lmaydi.\n\n"
         f"{TG_EMOJIS['UZB']} <b>Bog'lanish va qo'llab-quvvatlash:</b> @{ADMIN_USERNAME}"
     )
+
+
+def get_oferta_keyboard(user_id: int) -> InlineKeyboardMarkup:
+    teachers = load_teachers()
+    is_accepted = False
+    if str(user_id) in teachers and teachers[str(user_id)].get("terms_accepted"):
+        is_accepted = True
+
+    if is_accepted:
+        accept_btn = InlineKeyboardButton("Oferta Rasman Qabul Qilingan", callback_data="btn_oferta_already", icon_custom_emoji_id=TG_ICONS["CHECK"])
+    else:
+        accept_btn = InlineKeyboardButton("Ofertani Qabul Qilaman va Roziman", callback_data="btn_accept_oferta", icon_custom_emoji_id=TG_ICONS["CHECK"], style="success")
+
+    keyboard = [
+        [accept_btn],
+        [
+            InlineKeyboardButton("Veb-sahifada Ko'rish", url=f"{WEB_APP_URL}oferta.html", icon_custom_emoji_id=TG_ICONS["WEB"]),
+            InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])
+        ]
+    ]
+    return InlineKeyboardMarkup(keyboard)
 
 
 def get_admin_info_text() -> str:
@@ -1574,7 +1599,7 @@ async def process_update(update_data: dict):
         elif text.lower() in ["ommaviy oferta", "oferta", "shartlar", "qoidalar"] or text.startswith("/oferta") or text.startswith("/terms"):
             await msg.reply_text(
                 text=get_oferta_text(),
-                reply_markup=get_back_keyboard(),
+                reply_markup=get_oferta_keyboard(user_id),
                 parse_mode=ParseMode.HTML
             )
 
@@ -2072,9 +2097,50 @@ async def process_update(update_data: dict):
         elif data == "btn_oferta":
             await query.edit_message_text(
                 text=get_oferta_text(),
-                reply_markup=get_back_keyboard(),
+                reply_markup=get_oferta_keyboard(user_id),
                 parse_mode=ParseMode.HTML
             )
+        elif data == "btn_accept_oferta":
+            teachers = load_teachers()
+            now_dt = datetime.now(zoneinfo.ZoneInfo("Asia/Tashkent"))
+            now_str = now_dt.strftime("%Y-%m-%d %H:%M:%S")
+            t_name = name
+            t_class = ""
+            if str(user_id) in teachers:
+                teachers[str(user_id)]["terms_accepted"] = True
+                teachers[str(user_id)]["terms_accepted_at"] = now_str
+                t_name = teachers[str(user_id)].get("name", name)
+                t_class = teachers[str(user_id)].get("class", "")
+                save_teachers_locally(teachers)
+                sync_file_to_github("teachers.json", teachers, f"chore(legal): teacher {user_id} accepted terms")
+
+            t_class_display = t_class if t_class else "Nomalum"
+            admin_alert = (
+                f"{TG_EMOJIS['SHIELD']} <b>OFERTA RASMAN QABUL QILINDI!</b> {TG_EMOJIS['CHECK']}\n"
+                f"━━━━━━━━━━━━━━━━━━━━━\n"
+                f"{TG_EMOJIS['TEACHER']} <b>Ustoz:</b> {t_name}\n"
+                f"{TG_EMOJIS['HOME']} <b>Sinf:</b> {t_class_display}\n"
+                f"{TG_EMOJIS['KEY']} <b>Telegram ID:</b> <code>{user_id}</code>\n"
+                f"{TG_EMOJIS['TIMER']} <b>Vaqt:</b> {now_str} (Toshkent)\n"
+                f"{TG_EMOJIS['STRONG']} <b>Huquqiy holati:</b> Foydalanuvchi Ommaviy Ofertani (O'zR FK 370-moddasi) rasman tasdiqladi va qabul qildi. Elektron rozilik saqlandi!"
+            )
+            try:
+                await app.bot.send_message(chat_id=ROOT_ID, text=admin_alert, parse_mode=ParseMode.HTML)
+            except Exception:
+                pass
+
+            await query.answer("Ommaviy Oferta shartlarini muvaffaqiyatli qabul qildingiz!", show_alert=True)
+            accepted_msg = (
+                f"{get_oferta_text()}\n\n"
+                f"{TG_EMOJIS['CHECK']} <b>Siz ushbu Ofertani {now_str} da rasman qabul qildingiz.</b>"
+            )
+            await query.edit_message_text(
+                text=accepted_msg,
+                reply_markup=get_oferta_keyboard(user_id),
+                parse_mode=ParseMode.HTML
+            )
+        elif data == "btn_oferta_already":
+            await query.answer("Siz Ommaviy Ofertani allaqachon qabul qilgansiz!", show_alert=False)
         elif data == "btn_admin_info":
             keyboard = [
                 [InlineKeyboardButton("Adminga Yozish", url=f"https://t.me/{ADMIN_USERNAME}", icon_custom_emoji_id=TG_ICONS["CONTACT"])],

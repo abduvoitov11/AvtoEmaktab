@@ -1249,6 +1249,7 @@
                         ? `<button class="btn-action" onclick="modifySubscription('${uid}', 'resume')">▶️ Faollashtirish</button>`
                         : `<button class="btn-action pause" onclick="modifySubscription('${uid}', 'pause')">⏸️ Muzlatish</button>`
                     }
+                    <button class="btn-action" style="border-color: rgba(255, 56, 56, 0.4); color: #ff4757;" onclick="modifySubscription('${uid}', 'cancel')">🛑 Obunani bekor qilish</button>
                     <button class="btn-action delete" onclick="deleteTeacher('${uid}', '${t.name}')">🗑️ O'chirish</button>
                 </div>
             `;
@@ -1319,6 +1320,17 @@
                     badgeEl.innerText = "🟢 Faol";
                 }
                 showToast(`🟢 ${currentTeacher.name} obunasi qayta faollashtirildi!`, "success");
+            } else if (actionType === "cancel") {
+                if (!confirm(`${currentTeacher.name} ustozning obunasini bekor qilib, muddatini tugatmoqchimisiz?`)) return;
+                const yesterday = new Date();
+                yesterday.setDate(yesterday.getDate() - 1);
+                const expStr = yesterday.toISOString().split("T")[0];
+                if (expEl) expEl.innerText = expStr;
+                if (badgeEl) {
+                    badgeEl.className = "t-badge badge-expired";
+                    badgeEl.innerText = "🔴 Bekor qilingan";
+                }
+                showToast(`🛑 ${currentTeacher.name} obunasi bekor qilindi!`, "error");
             }
         }
 

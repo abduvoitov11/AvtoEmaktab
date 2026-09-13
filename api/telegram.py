@@ -1589,6 +1589,49 @@ async def process_update(update_data: dict):
                 else:
                     await msg.reply_text("Format: <code>/uzaytir &lt;TG_ID&gt; &lt;Kun&gt;</code>", parse_mode=ParseMode.HTML)
 
+            elif text.startswith("/bekor") or text.startswith("/cancel_sub"):
+                parts = text.split()
+                if len(parts) >= 2:
+                    target_id = parts[1]
+                    teachers = load_teachers()
+                    if target_id in teachers:
+                        t = teachers[target_id]
+                        today_tashkent = datetime.now(zoneinfo.ZoneInfo("Asia/Tashkent")).date()
+                        yesterday = (today_tashkent - timedelta(days=1)).strftime("%Y-%m-%d")
+                        t["status"] = "inactive"
+                        t["expires_at"] = yesterday
+                        save_teachers_locally(teachers)
+                        sync_file_to_github("teachers.json", teachers, f"chore(billing): cancel subscription for teacher {target_id}")
+
+                        await msg.reply_text(
+                            f"{TG_EMOJIS['FORBIDDEN']} <b>{t.get('name')} ustozning obunasi bekor qilindi!</b>\n"
+                            f"━━━━━━━━━━━━━━━━━━━━━\n"
+                            f"<b>Telegram ID:</b> <code>{target_id}</code>\n"
+                            f"{TG_EMOJIS['HOME']} <b>Sinf:</b> {t.get('class')}\n"
+                            f"<b>Holati:</b> Bekor qilingan (Nofaol)\n\n"
+                            f"Monitoring xizmati to'xtatildi.",
+                            parse_mode=ParseMode.HTML
+                        )
+                        try:
+                            cancel_msg = (
+                                f"{TG_EMOJIS['FORBIDDEN']} <b>Hurmatli {t.get('name')} ustoz!</b>\n"
+                                f"━━━━━━━━━━━━━━━━━━━━━\n"
+                                f"Sizning <b>{t.get('class')}</b> sinfingiz uchun AvtoEmaktab monitoring xizmati obunasi administrator tomonidan <b>bekor qilindi (to'xtatildi)</b>.\n\n"
+                                f"{TG_EMOJIS['TIMER']} Obunani qayta tiklash yoki savollar bo'yicha administrator bilan bog'laning:\n"
+                                f"@{ADMIN_USERNAME} {TG_EMOJIS['PHONE']}"
+                            )
+                            await app.bot.send_message(
+                                chat_id=int(target_id),
+                                text=cancel_msg,
+                                parse_mode=ParseMode.HTML
+                            )
+                        except Exception as ex:
+                            logger.warning(f"Could not notify teacher {target_id}: {ex}")
+                    else:
+                        await msg.reply_text(f"{TG_EMOJIS['FORBIDDEN']} Telegram ID: {target_id} topilmadi.")
+                else:
+                    await msg.reply_text("Format: <code>/bekor &lt;TG_ID&gt;</code>", parse_mode=ParseMode.HTML)
+
             elif text.startswith("/xavfsizlik_jurnali") or text.startswith("/audit"):
                 incidents = []
                 if os.path.exists(INCIDENTS_FILE):
@@ -1907,18 +1950,335 @@ async def process_update(update_data: dict):
                 return
 
             teachers = load_teachers()
-            lines = [f"{TG_EMOJIS['NERD']} <b>Ulangan Ustozlar Ro'yxati:</b>\n━━━━━━━━━━━━━━━━━━━━━"]
+            today = datetime.now(zoneinfo.ZoneInfo("Asia/Tashkent")).date()
+            lines = [
+                f"{TG_EMOJIS['NERD']} <b>Ulangan Ustozlar Ro'yxati:</b>\n━━━━━━━━━━━━━━━━━━━━━\n"
+                f"Obunani boshqarish, uzaytirish, muzlatish yoki bekor qilish uchun ustoz ustiga bosing:"
+            ]
+            tch_buttons = []
             for uid, t in teachers.items():
-                lines.append(
-                    f"{TG_EMOJIS['NERD']} <b>{t.get('name')}</b> ({t.get('class')}) — {t.get('students_count')} o'quvchi\n"
-                    f"ID: <code>{uid}</code> | {TG_EMOJIS['TIMER']} {t.get('expires_at')}"
-                )
-            lines.append("\n<i>Yangi qo'shish: /qosh\nObunani uzaytirish: /uzaytir</i>")
+                status = t.get("status", "active")
+                badge = "[Faol]"
+                if status == "paused":
+                    badge = "[Muzlatilgan]"
+                elif status == "inactive":
+                    badge = "[Nofaol]"
+                else:
+                    try:
+                        exp_d = datetime.strptime(t.get("expires_at", ""), "%Y-%m-%d").date()
+                        if exp_d < today:
+                            badge = "[Muddati tugagan]"
+                    except Exception:
+                        pass
+                btn_text = f"{t.get('name', 'Ustoz')} ({t.get('class', '')}) — {badge}"
+                tch_buttons.append([InlineKeyboardButton(btn_text, callback_data=f"tch_view:{uid}", icon_custom_emoji_id=TG_ICONS["ADD_TEACHER"])])
+
+            tch_buttons.append([InlineKeyboardButton("Yangi Ustoz Qo'shish", callback_data="btn_add_teacher", icon_custom_emoji_id=TG_ICONS["ADD_TEACHER"], style="success")])
+            tch_buttons.append([InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])])
+
             await query.edit_message_text(
-                text="\n\n".join(lines),
-                reply_markup=get_back_keyboard(),
+                text="\n".join(lines),
+                reply_markup=InlineKeyboardMarkup(tch_buttons),
                 parse_mode=ParseMode.HTML
             )
+
+        elif data.startswith("tch_view:"):
+            if user_id != ROOT_ID:
+                await query.answer("Ruxsat yo'q!", show_alert=True)
+                await app.shutdown()
+                return
+            t_uid = data.split(":")[1]
+            teachers = load_teachers()
+            if t_uid not in teachers:
+                await query.answer("Ustoz topilmadi!", show_alert=True)
+                await app.shutdown()
+                return
+            t = teachers[t_uid]
+            status = t.get("status", "active")
+            today = datetime.now(zoneinfo.ZoneInfo("Asia/Tashkent")).date()
+            is_active = True
+            if status == "paused":
+                st_text = f"{TG_EMOJIS['TIMER']} Muzlatilgan"
+                is_active = False
+            elif status == "inactive":
+                st_text = f"{TG_EMOJIS['FORBIDDEN']} Bekor qilingan (Nofaol)"
+                is_active = False
+            else:
+                try:
+                    exp_d = datetime.strptime(t.get("expires_at", ""), "%Y-%m-%d").date()
+                    if exp_d < today:
+                        st_text = f"{TG_EMOJIS['FORBIDDEN']} Muddati tugagan"
+                        is_active = False
+                    else:
+                        diff = (exp_d - today).days
+                        st_text = f"{TG_EMOJIS['STRONG']} Faol ({diff} kun qoldi)"
+                except Exception:
+                    st_text = f"{TG_EMOJIS['STRONG']} Faol"
+
+            t_card = (
+                f"{TG_EMOJIS['NERD']} <b>USTOZNI BOSHQARISH KARTASI</b>\n"
+                f"━━━━━━━━━━━━━━━━━━━━━\n"
+                f"<b>Ustoz:</b> {html.escape(t.get('name', ''))}\n"
+                f"<b>Telegram ID:</b> <code>{t_uid}</code>\n"
+                f"{TG_EMOJIS['HOME']} <b>Sinf:</b> {html.escape(t.get('class', ''))} ({t.get('students_count', 0)} o'quvchi)\n"
+                f"{TG_EMOJIS['TIMER']} <b>Obuna muddati:</b> {t.get('expires_at')}\n"
+                f"<b>Holati:</b> {st_text}\n"
+            )
+
+            tch_kb = [
+                [
+                    InlineKeyboardButton("+30 kun", callback_data=f"sub_ext:30:{t_uid}", icon_custom_emoji_id=TG_ICONS["TIMESAVER"]),
+                    InlineKeyboardButton("+90 kun", callback_data=f"sub_ext:90:{t_uid}", icon_custom_emoji_id=TG_ICONS["STAR"], style="primary")
+                ],
+                [
+                    InlineKeyboardButton(
+                        "Faollashtirish" if not is_active else "Muzlatish",
+                        callback_data=f"sub_toggle:{t_uid}",
+                        icon_custom_emoji_id=TG_ICONS["CHECK"] if not is_active else TG_ICONS["PIN"]
+                    ),
+                    InlineKeyboardButton("Obunani Bekor Qilish", callback_data=f"sub_cancel_req:{t_uid}", icon_custom_emoji_id=TG_ICONS["CANCEL"], style="danger")
+                ],
+                [
+                    InlineKeyboardButton("Ustozni O'chirish", callback_data=f"sub_del_req:{t_uid}", icon_custom_emoji_id=TG_ICONS["TRASH"], style="danger")
+                ],
+                [
+                    InlineKeyboardButton("Ustozlar Ro'yxati", callback_data="btn_admin_teachers", icon_custom_emoji_id=TG_ICONS["BACK"])
+                ]
+            ]
+            await query.edit_message_text(text=t_card, reply_markup=InlineKeyboardMarkup(tch_kb), parse_mode=ParseMode.HTML)
+
+        elif data.startswith("sub_ext:"):
+            if user_id != ROOT_ID:
+                await query.answer("Ruxsat yo'q!", show_alert=True)
+                await app.shutdown()
+                return
+            parts = data.split(":")
+            days = int(parts[1])
+            t_uid = parts[2]
+            teachers = load_teachers()
+            if t_uid not in teachers:
+                await query.answer("Ustoz topilmadi!", show_alert=True)
+                await app.shutdown()
+                return
+            t = teachers[t_uid]
+            curr_exp = t.get("expires_at", "")
+            try:
+                base_date = max(
+                    datetime.strptime(curr_exp, "%Y-%m-%d").date(),
+                    datetime.now(zoneinfo.ZoneInfo("Asia/Tashkent")).date()
+                )
+            except Exception:
+                base_date = datetime.now(zoneinfo.ZoneInfo("Asia/Tashkent")).date()
+            new_exp = (base_date + timedelta(days=days)).strftime("%Y-%m-%d")
+            t["expires_at"] = new_exp
+            t["status"] = "active"
+            save_teachers_locally(teachers)
+            sync_file_to_github("teachers.json", teachers, f"feat(billing): extend teacher {t_uid} by {days} days")
+            try:
+                await query.answer(f"Obuna +{days} kunga uzaytirildi!")
+            except Exception:
+                pass
+            try:
+                ext_msg = (
+                    f"{TG_EMOJIS['PARTY']} <b>Hurmatli {t.get('name')} ustoz!</b> {TG_EMOJIS['CLAP']}\n"
+                    f"━━━━━━━━━━━━━━━━━━━━━\n"
+                    f"Sizning <b>{t.get('class')}</b> sinfingiz uchun obuna <b>+{days} kunga</b> uzaytirildi!\n"
+                    f"{TG_EMOJIS['TIMER']} Yangi amal qilish muddati: <b>{new_exp}</b> gacha."
+                )
+                await app.bot.send_message(chat_id=int(t_uid), text=ext_msg, parse_mode=ParseMode.HTML)
+            except Exception as ex:
+                logger.warning(f"Could not notify teacher {t_uid}: {ex}")
+
+            card = (
+                f"{TG_EMOJIS['CHECK_ANIM']} <b>OBUNA MUVAFFAQIYATLI UZAYTIRILDI!</b>\n"
+                f"━━━━━━━━━━━━━━━━━━━━━\n"
+                f"<b>Ustoz:</b> {html.escape(t.get('name', ''))}\n"
+                f"<b>Telegram ID:</b> <code>{t_uid}</code>\n"
+                f"{TG_EMOJIS['HOME']} <b>Sinf:</b> {html.escape(t.get('class', ''))}\n"
+                f"{TG_EMOJIS['TIMER']} <b>Yangi muddat:</b> {new_exp} (+{days} kun)\n"
+                f"<b>Holati:</b> Faol {TG_EMOJIS['STRONG']}"
+            )
+            kb = [
+                [InlineKeyboardButton("Ustoz Kartasi", callback_data=f"tch_view:{t_uid}", icon_custom_emoji_id=TG_ICONS["ADD_TEACHER"])],
+                [InlineKeyboardButton("Ustozlar Ro'yxati", callback_data="btn_admin_teachers", icon_custom_emoji_id=TG_ICONS["BACK"])]
+            ]
+            await query.edit_message_text(text=card, reply_markup=InlineKeyboardMarkup(kb), parse_mode=ParseMode.HTML)
+
+        elif data.startswith("sub_toggle:"):
+            if user_id != ROOT_ID:
+                await query.answer("Ruxsat yo'q!", show_alert=True)
+                await app.shutdown()
+                return
+            t_uid = data.split(":")[1]
+            teachers = load_teachers()
+            if t_uid not in teachers:
+                await query.answer("Ustoz topilmadi!", show_alert=True)
+                await app.shutdown()
+                return
+            t = teachers[t_uid]
+            status = t.get("status", "active")
+            today = datetime.now(zoneinfo.ZoneInfo("Asia/Tashkent")).date()
+            if status == "active":
+                t["status"] = "paused"
+                new_status_str = f"Muzlatilgan {TG_EMOJIS['TIMER']}"
+                sync_msg = f"chore(billing): pause teacher {t_uid}"
+                notify_txt = (
+                    f"{TG_EMOJIS['TIMER']} <b>Hurmatli {t.get('name')} ustoz!</b>\n"
+                    f"━━━━━━━━━━━━━━━━━━━━━\n"
+                    f"Sizning <b>{t.get('class')}</b> sinfingiz uchun AvtoEmaktab monitoring xizmati vaqtincha <b>to'xtatildi (muzlatildi)</b>.\n\n"
+                    f"Qayta faollashtirish uchun administrator bilan bog'laning: @{ADMIN_USERNAME} {TG_EMOJIS['PHONE']}"
+                )
+            else:
+                t["status"] = "active"
+                try:
+                    exp_d = datetime.strptime(t.get("expires_at", ""), "%Y-%m-%d").date()
+                    if exp_d < today:
+                        t["expires_at"] = (today + timedelta(days=30)).strftime("%Y-%m-%d")
+                except Exception:
+                    t["expires_at"] = (today + timedelta(days=30)).strftime("%Y-%m-%d")
+                new_status_str = f"Faol {TG_EMOJIS['STRONG']}"
+                sync_msg = f"chore(billing): resume teacher {t_uid}"
+                notify_txt = (
+                    f"{TG_EMOJIS['THUMB']} <b>Hurmatli {t.get('name')} ustoz!</b> {TG_EMOJIS['WAVE']}\n"
+                    f"━━━━━━━━━━━━━━━━━━━━━\n"
+                    f"Sizning <b>{t.get('class')}</b> sinfingiz uchun AvtoEmaktab monitoring xizmati <b>qayta faollashtirildi</b>! {TG_EMOJIS['STRONG']}\n\n"
+                    f"{TG_EMOJIS['TIMER']} Amal qilish muddati: <b>{t.get('expires_at')}</b> gacha."
+                )
+
+            save_teachers_locally(teachers)
+            sync_file_to_github("teachers.json", teachers, sync_msg)
+            try:
+                await app.bot.send_message(chat_id=int(t_uid), text=notify_txt, parse_mode=ParseMode.HTML)
+            except Exception as ex:
+                logger.warning(f"Could not notify teacher {t_uid}: {ex}")
+
+            card = (
+                f"{TG_EMOJIS['CHECK_ANIM']} <b>HOLAT O'ZGARTIRILDI!</b>\n"
+                f"━━━━━━━━━━━━━━━━━━━━━\n"
+                f"<b>Ustoz:</b> {html.escape(t.get('name', ''))}\n"
+                f"<b>Telegram ID:</b> <code>{t_uid}</code>\n"
+                f"<b>Yangi holat:</b> {new_status_str}\n"
+                f"{TG_EMOJIS['TIMER']} <b>Obuna muddati:</b> {t.get('expires_at')}"
+            )
+            kb = [
+                [InlineKeyboardButton("Ustoz Kartasi", callback_data=f"tch_view:{t_uid}", icon_custom_emoji_id=TG_ICONS["ADD_TEACHER"])],
+                [InlineKeyboardButton("Ustozlar Ro'yxati", callback_data="btn_admin_teachers", icon_custom_emoji_id=TG_ICONS["BACK"])]
+            ]
+            await query.edit_message_text(text=card, reply_markup=InlineKeyboardMarkup(kb), parse_mode=ParseMode.HTML)
+
+        elif data.startswith("sub_cancel_req:"):
+            if user_id != ROOT_ID:
+                await query.answer("Ruxsat yo'q!", show_alert=True)
+                await app.shutdown()
+                return
+            t_uid = data.split(":")[1]
+            teachers = load_teachers()
+            t = teachers.get(t_uid, {})
+            t_name = t.get("name", "Ustoz")
+            t_cls = t.get("class", "")
+            card = (
+                f"{TG_EMOJIS['FORBIDDEN']} <b>OBUNANI BEKOR QILISHNI TASDIQLANG</b>\n"
+                f"━━━━━━━━━━━━━━━━━━━━━\n"
+                f"<b>Ustoz:</b> {html.escape(t_name)} ({html.escape(t_cls)})\n"
+                f"<b>Telegram ID:</b> <code>{t_uid}</code>\n\n"
+                f"Haqiqatan ham ushbu ustozning obunasini bekor qilib, muddatidan oldin to'xtatmoqchimisiz? {TG_EMOJIS['QUESTION']}\n\n"
+                f"<i>(Bekor qilingach, bot va cronjob bu sinf jurnallarini tekshirishni to'xtatadi).</i>"
+            )
+            kb = [
+                [InlineKeyboardButton("Ha, Obunani Bekor Qilish", callback_data=f"sub_cancel_do:{t_uid}", icon_custom_emoji_id=TG_ICONS["CANCEL"], style="danger")],
+                [InlineKeyboardButton("Ortga", callback_data=f"tch_view:{t_uid}", icon_custom_emoji_id=TG_ICONS["BACK"])]
+            ]
+            await query.edit_message_text(text=card, reply_markup=InlineKeyboardMarkup(kb), parse_mode=ParseMode.HTML)
+
+        elif data.startswith("sub_cancel_do:"):
+            if user_id != ROOT_ID:
+                await query.answer("Ruxsat yo'q!", show_alert=True)
+                await app.shutdown()
+                return
+            t_uid = data.split(":")[1]
+            teachers = load_teachers()
+            if t_uid not in teachers:
+                await query.answer("Ustoz topilmadi!", show_alert=True)
+                await app.shutdown()
+                return
+            t = teachers[t_uid]
+            today_tashkent = datetime.now(zoneinfo.ZoneInfo("Asia/Tashkent")).date()
+            yesterday = (today_tashkent - timedelta(days=1)).strftime("%Y-%m-%d")
+            t["status"] = "inactive"
+            t["expires_at"] = yesterday
+            save_teachers_locally(teachers)
+            sync_file_to_github("teachers.json", teachers, f"chore(billing): cancel subscription for teacher {t_uid}")
+
+            try:
+                cancel_msg = (
+                    f"{TG_EMOJIS['FORBIDDEN']} <b>Hurmatli {t.get('name')} ustoz!</b>\n"
+                    f"━━━━━━━━━━━━━━━━━━━━━\n"
+                    f"Sizning <b>{t.get('class')}</b> sinfingiz uchun AvtoEmaktab monitoring xizmati obunasi administrator tomonidan <b>bekor qilindi (to'xtatildi)</b>.\n\n"
+                    f"{TG_EMOJIS['TIMER']} Obunani qayta tiklash yoki savollar bo'yicha administrator bilan bog'laning:\n"
+                    f"@{ADMIN_USERNAME} {TG_EMOJIS['PHONE']}"
+                )
+                await app.bot.send_message(chat_id=int(t_uid), text=cancel_msg, parse_mode=ParseMode.HTML)
+            except Exception as ex:
+                logger.warning(f"Could not notify teacher {t_uid}: {ex}")
+
+            card = (
+                f"{TG_EMOJIS['FORBIDDEN']} <b>OBUNA MUVAFFAQIYATLI BEKOR QILINDI!</b>\n"
+                f"━━━━━━━━━━━━━━━━━━━━━\n"
+                f"<b>Ustoz:</b> {html.escape(t.get('name', ''))} ({html.escape(t.get('class', ''))})\n"
+                f"<b>Telegram ID:</b> <code>{t_uid}</code>\n"
+                f"<b>Holati:</b> Bekor qilingan (Nofaol)\n\n"
+                f"Ushbu sinf uchun monitoring xizmati to'xtatildi."
+            )
+            kb = [
+                [InlineKeyboardButton("Ustoz Kartasi", callback_data=f"tch_view:{t_uid}", icon_custom_emoji_id=TG_ICONS["ADD_TEACHER"])],
+                [InlineKeyboardButton("Ustozlar Ro'yxati", callback_data="btn_admin_teachers", icon_custom_emoji_id=TG_ICONS["BACK"])]
+            ]
+            await query.edit_message_text(text=card, reply_markup=InlineKeyboardMarkup(kb), parse_mode=ParseMode.HTML)
+
+        elif data.startswith("sub_del_req:"):
+            if user_id != ROOT_ID:
+                await query.answer("Ruxsat yo'q!", show_alert=True)
+                await app.shutdown()
+                return
+            t_uid = data.split(":")[1]
+            teachers = load_teachers()
+            t = teachers.get(t_uid, {})
+            card = (
+                f"{TG_EMOJIS['TRASH']} <b>USTOZNI O'CHIRISHNI TASDIQLANG</b>\n"
+                f"━━━━━━━━━━━━━━━━━━━━━\n"
+                f"<b>Ustoz:</b> {html.escape(t.get('name', ''))} ({html.escape(t.get('class', ''))})\n"
+                f"<b>Telegram ID:</b> <code>{t_uid}</code>\n\n"
+                f"Haqiqatan ham ushbu ustozni tizimdan butunlay o'chirmoqchimisiz? {TG_EMOJIS['QUESTION']}"
+            )
+            kb = [
+                [InlineKeyboardButton("Ha, Butunlay O'chirish", callback_data=f"sub_del_do:{t_uid}", icon_custom_emoji_id=TG_ICONS["TRASH"], style="danger")],
+                [InlineKeyboardButton("Ortga", callback_data=f"tch_view:{t_uid}", icon_custom_emoji_id=TG_ICONS["BACK"])]
+            ]
+            await query.edit_message_text(text=card, reply_markup=InlineKeyboardMarkup(kb), parse_mode=ParseMode.HTML)
+
+        elif data.startswith("sub_del_do:"):
+            if user_id != ROOT_ID:
+                await query.answer("Ruxsat yo'q!", show_alert=True)
+                await app.shutdown()
+                return
+            t_uid = data.split(":")[1]
+            teachers = load_teachers()
+            t_name = teachers.get(t_uid, {}).get("name", t_uid)
+            if t_uid in teachers:
+                del teachers[t_uid]
+                save_teachers_locally(teachers)
+                sync_file_to_github("teachers.json", teachers, f"chore(billing): delete teacher {t_uid}")
+
+            card = (
+                f"{TG_EMOJIS['TRASH']} <b>USTOZ TIZIMDAN O'CHIRILDI!</b>\n"
+                f"━━━━━━━━━━━━━━━━━━━━━\n"
+                f"<b>Ustoz:</b> {html.escape(t_name)}\n"
+                f"<b>Telegram ID:</b> <code>{t_uid}</code>"
+            )
+            kb = [
+                [InlineKeyboardButton("Ustozlar Ro'yxati", callback_data="btn_admin_teachers", icon_custom_emoji_id=TG_ICONS["BACK"])]
+            ]
+            await query.edit_message_text(text=card, reply_markup=InlineKeyboardMarkup(kb), parse_mode=ParseMode.HTML)
 
         elif data == "btn_add_teacher":
             if user_id != ROOT_ID:
@@ -3234,6 +3594,36 @@ class handler(BaseHTTPRequestHandler):
                         loop.close()
                     except Exception as ex:
                         logger.warning(f"Could not notify resume to {t_id}: {ex}")
+
+                elif sub_action == "cancel":
+                    today_tashkent = datetime.now(zoneinfo.ZoneInfo("Asia/Tashkent")).date()
+                    yesterday = (today_tashkent - timedelta(days=1)).strftime("%Y-%m-%d")
+                    t["status"] = "inactive"
+                    t["expires_at"] = yesterday
+                    save_teachers_locally(teachers)
+                    synced = sync_file_to_github("teachers.json", teachers, f"chore(billing): cancel subscription for teacher {t_id}", passed_pat=passed_pat)
+                    try:
+                        loop = asyncio.new_event_loop()
+                        async def notify_cancel():
+                            app = Application.builder().token(config.BOT_TOKEN).build()
+                            await app.initialize()
+                            cancel_msg = (
+                                f"{TG_EMOJIS['FORBIDDEN']} <b>Hurmatli {t.get('name')} ustoz!</b>\n"
+                                f"━━━━━━━━━━━━━━━━━━━━━\n"
+                                f"Sizning <b>{t.get('class')}</b> sinfingiz uchun AvtoEmaktab monitoring xizmati obunasi administrator tomonidan <b>bekor qilindi (to'xtatildi)</b>.\n\n"
+                                f"{TG_EMOJIS['TIMER']} Obunani qayta tiklash yoki savollar bo'yicha administrator bilan bog'laning:\n"
+                                f"@{ADMIN_USERNAME} {TG_EMOJIS['PHONE']}"
+                            )
+                            await app.bot.send_message(
+                                chat_id=int(t_id),
+                                text=cancel_msg,
+                                parse_mode=ParseMode.HTML
+                            )
+                            await app.shutdown()
+                        loop.run_until_complete(notify_cancel())
+                        loop.close()
+                    except Exception as ex:
+                        logger.warning(f"Could not notify cancel to {t_id}: {ex}")
 
                 self.wfile.write(json.dumps({"ok": True, "teachers": teachers, "synced": synced}).encode())
                 return

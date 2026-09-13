@@ -728,6 +728,34 @@ MSG_TEMPLATES = {
             f"{TG_EMOJIS['NUM_3']} Kundalik hisobotlar dars jadvali yakunlangach avtomatik yetkaziladi {TG_EMOJIS['DESK_IOS']}\n\n"
             f"{TG_EMOJIS['STRONG']} Har qanday savollaringiz bo'lsa adminga murojaat qiling: @{ADMIN_USERNAME}"
         )
+    },
+    "maint_start": {
+        "title": "Texnik ishlar boshlandi (Vaqtincha to'xtash)",
+        "icon": TG_ICONS["ALERT"],
+        "body": (
+            f"{TG_EMOJIS['ALERT']} <b>DIQQAT: TEXNIK PROFILAKTIKA BOSHLANDI!</b> {TG_EMOJIS['GEAR_IOS']}\n"
+            "━━━━━━━━━━━━━━━━━━━━━\n"
+            f"Hurmatli <b>{{name}}</b> ustoz! {TG_EMOJIS['WAVE']}\n\n"
+            f"{TG_EMOJIS['SYNC']} AvtoEmaktab tizimi serverlarida sifatni oshirish va yangi xavfsizlik himoyalarini o'rnatish maqsadida <b>rejaviy texnik ishlar</b> olib borilmoqda.\n\n"
+            f"{TG_EMOJIS['TIMER']} Profilaktika davomida bot xizmatlarida vaqtincha tanaffus yoki sekinlashish kuzatilishi mumkin.\n"
+            f"{TG_EMOJIS['SHIELD']} Sizning <b>{{class}}</b> sinfingiz ma'lumotlari, jurnallar va shaxsiy hisoblaringiz 100% to'liq xavfsiz holatda saqlanmoqda.\n\n"
+            f"Ishlar yakunlanishi bilan tizim yana odatdagi tartibda to'liq ishga tushadi. Keltirilgan noqulaylik uchun uzr so'raymiz! {TG_EMOJIS['PRAY']}\n\n"
+            f"Savollar yoki favqulodda holatlar uchun: @{ADMIN_USERNAME} {TG_EMOJIS['PHONE']}"
+        )
+    },
+    "maint_end": {
+        "title": "Texnik ishlar yakunlandi (Tizim yana faol)",
+        "icon": TG_ICONS["CHECK"],
+        "body": (
+            f"{TG_EMOJIS['CHECK_ANIM']} <b>TEXNIK ISHLAR MUVAFFAQIYATLI YAKUNLANDI!</b> {TG_EMOJIS['ROCKET']}\n"
+            "━━━━━━━━━━━━━━━━━━━━━\n"
+            f"Hurmatli <b>{{name}}</b> ustoz! {TG_EMOJIS['WAVE']}\n\n"
+            f"{TG_EMOJIS['PARTY']} AvtoEmaktab serverlaridagi barcha modernizatsiya va profilaktika jarayonlari muvaffaqiyatli yakunlandi.\n\n"
+            f"{TG_EMOJIS['STATUS_ACTIVE']} Barcha xizmatlar, bot va avtomatik monitoring tizimi to'liq quvvat bilan odatiy rejimda ishlamoqda!\n"
+            f"{TG_EMOJIS['HOME']} Sizning <b>{{class}}</b> sinfingiz bo'yicha jurnallar haftalik jadval asosida uzluksiz nazorat qilib boriladi.\n\n"
+            f"Sabringiz va bizga bo'lgan ishonchingiz uchun minnatdormiz! {TG_EMOJIS['HANDSHAKE']}\n\n"
+            f"Shaxsiy hisobingiz: /kabinet {TG_EMOJIS['NERD']}"
+        )
     }
 }
 

@@ -1,19 +1,20 @@
 Foydalanuvchilar_Royxati.xlsx
 excel_base64.txt
 students_base64.txt
-index.html
 bot.py
 
 *.xlsx
 *.xls
 *.csv
 *.html
+!index.html
+!admin.html
+!oferta.html
 *.py
 *.json
 students.json
 !teachers.json
 !schedule_config.json
-!oferta.html
 
 media/
 screenshots/

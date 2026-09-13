@@ -33,8 +33,8 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-WEB_APP_URL = "https://abduvoitov11.github.io/Emaktab/"
-ADMIN_PANEL_URL = "https://abduvoitov11.github.io/Emaktab/admin.html"
+WEB_APP_URL = "https://avtoemaktab.vercel.app/"
+ADMIN_PANEL_URL = "https://avtoemaktab.vercel.app/admin.html"
 ADMIN_USERNAME = "Torabek_Abduvoitov"
 ADMIN_PHONE = "+998 94 091 12 19"
 ROOT_ID = int(config.ROOT_ID)

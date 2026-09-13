@@ -7,6 +7,14 @@
       "config": {
         "maxLambdaSize": "15mb"
       }
+    },
+    {
+      "src": "*.html",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "*.png",
+      "use": "@vercel/static"
     }
   ],
   "routes": [
@@ -16,7 +24,19 @@
     },
     {
       "src": "/",
-      "dest": "/api/telegram.py"
+      "dest": "/index.html"
+    },
+    {
+      "src": "/oferta",
+      "dest": "/oferta.html"
+    },
+    {
+      "src": "/admin",
+      "dest": "/admin.html"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/$1"
     }
   ]
 }

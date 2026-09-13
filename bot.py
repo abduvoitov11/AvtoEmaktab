@@ -23,7 +23,7 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-WEB_APP_URL = "https://abduvoitov11.github.io/Emaktab/"
+WEB_APP_URL = "https://avtoemaktab.vercel.app/"
 ADMIN_USERNAME = "Torabek_Abduvoitov"
 ADMIN_PHONE = "+998 94 091 12 19"
 

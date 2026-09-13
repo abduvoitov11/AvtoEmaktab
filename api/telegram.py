@@ -661,12 +661,15 @@ MSG_TEMPLATES = {
         "title": "Texnik xabarnoma (Tizim yangilandi)",
         "icon": TG_ICONS["SYNC"],
         "body": (
-            f"{TG_EMOJIS['SYNC']} <b>Hurmatli {{name}} ustoz!</b> {TG_EMOJIS['WAVE']}\n"
+            f"{TG_EMOJIS['PARTY']} <b>Hurmatli {{name}} ustoz!</b> {TG_EMOJIS['WAVE']}\n"
             "━━━━━━━━━━━━━━━━━━━━━\n"
-            f"{TG_EMOJIS['ROCKET']} <b>AvtoEmaktab tizimi yangilandi va yanada tezkorlashtirildi!</b> {TG_EMOJIS['STRONG']}\n\n"
-            f"{TG_EMOJIS['DESK_IOS']} Serverlarimizda rejaviy texnik profilaktika o'tkazildi. Tizim xavfsizligi va jurnallarni avtomatik qayd etish tezligi oshirildi.\n\n"
-            f"{TG_EMOJIS['STAR_IOS']} Siz tomondan hech qanday qo'shimcha harakat talab etilmaydi, monitoring odatdagidek to'liq avtomatik rejimda ishlamoqda.\n\n"
-            f"Savollar yoki murojaatlar uchun: @{ADMIN_USERNAME} {TG_EMOJIS['PHONE']}"
+            f"{TG_EMOJIS['SYNC']} <b>AvtoEmaktab tizimida yangilanish:</b> Bot dizayni va xabarnomalar Telegram Premium animatsiyali zamonaviy emojilar bilan boyitildi! {TG_EMOJIS['STAR_IOS']}\n\n"
+            f"{TG_EMOJIS['DIAMOND']} Endi kunlik monitoring hisobotlari va xabarlar yanada chiroyli, ko'rkam va tushunarli ko'rinishda yetkaziladi.\n"
+            f"{TG_EMOJIS['HOME']} Sinfingiz: <b>{{class}}</b> jurnallari to'liq avtomatik rejimda tekshirilmoqda.\n"
+            f"{TG_EMOJIS['CHECK_ANIM']} Siz tomondan qo'shimcha harakat talab etilmaydi.\n\n"
+            f"{TG_EMOJIS['TIMER']} <b>Har oyda 26 soat</b> vaqtingizni tejashda davom etamiz! {TG_EMOJIS['STRONG']}\n"
+            f"Murojaatlar uchun: @{ADMIN_USERNAME} {TG_EMOJIS['PHONE']}\n\n"
+            f"<i>Hamkorligingiz uchun tashakkur!</i> {TG_EMOJIS['HANDSHAKE']}"
         )
     },
     "congrats": {

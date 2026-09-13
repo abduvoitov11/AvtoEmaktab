@@ -542,7 +542,9 @@ def record_security_incident(user_id: int, name: str, username: str, command_tex
 
 
 TG_EMOJIS = {
-    "GRAD": '<tg-emoji emoji-id="5204128352629169390">👨‍🎓</tg-emoji>',
+    "GRAD": '<tg-emoji emoji-id="5335041554266481048">👨‍🎓</tg-emoji>',
+    "STUDENT": '<tg-emoji emoji-id="5335041554266481048">👨‍🎓</tg-emoji>',
+    "TEACHER": '<tg-emoji emoji-id="5334943040601598580">🧑‍🏫</tg-emoji>',
     "WAVE": '<tg-emoji emoji-id="5195448447062251797">👋</tg-emoji>',
     "TIMER": '<tg-emoji emoji-id="5384611567125928766">⏱</tg-emoji>',
     "CHART": '<tg-emoji emoji-id="5256246913182735967">📈</tg-emoji>',
@@ -575,20 +577,41 @@ TG_EMOJIS = {
     "ALERT": '<tg-emoji emoji-id="5992531108036614018">🚨</tg-emoji>',
     "BOOK": '<tg-emoji emoji-id="5309848534533579411">📚</tg-emoji>',
     "CHECK_ANIM": '<tg-emoji emoji-id="5309745068771415716">✅</tg-emoji>',
-    "ARROW_R": '<tg-emoji emoji-id="5992424562782903277">➡️</tg-emoji>'
+    "ARROW_R": '<tg-emoji emoji-id="5992424562782903277">➡️</tg-emoji>',
+    "SHIELD": '<tg-emoji emoji-id="5294108772178895423">🛡</tg-emoji>',
+    "BELL": '<tg-emoji emoji-id="5294085892888111584">🔔</tg-emoji>',
+    "BROADCAST_SPEAKER": '<tg-emoji emoji-id="5294493566888876080">📣</tg-emoji>',
+    "CROWN": '<tg-emoji emoji-id="6219549292458150316">👑</tg-emoji>',
+    "DIAMOND": '<tg-emoji emoji-id="6244241334320762892">💎</tg-emoji>',
+    "STATUS_ACTIVE": '<tg-emoji emoji-id="5334863583706622360">🟢</tg-emoji>',
+    "STATUS_INACTIVE": '<tg-emoji emoji-id="5332524905294473798">🔴</tg-emoji>',
+    "LIGHTNING": '<tg-emoji emoji-id="5334827944067999533">⚡</tg-emoji>',
+    "ROCKET": '<tg-emoji emoji-id="5334949873894565190">🚀</tg-emoji>',
+    "LOCK": '<tg-emoji emoji-id="5332785648464047760">🔒</tg-emoji>',
+    "KEY": '<tg-emoji emoji-id="5334761857406215819">🔑</tg-emoji>',
+    "SYNC": '<tg-emoji emoji-id="5334804600920747400">🔄</tg-emoji>',
+    "TRASH": '<tg-emoji emoji-id="5334644244021781742">🗑</tg-emoji>',
+    "PIN": '<tg-emoji emoji-id="5334798811304831817">📌</tg-emoji>',
+    "SEARCH": '<tg-emoji emoji-id="5334599176929945382">🔍</tg-emoji>',
+    "DEV": '<tg-emoji emoji-id="5334826861736241078">🧑‍💻</tg-emoji>',
+    "NUM_1": '<tg-emoji emoji-id="6219525412439984045">1️⃣</tg-emoji>',
+    "NUM_2": '<tg-emoji emoji-id="6222029992553875665">2️⃣</tg-emoji>',
+    "NUM_3": '<tg-emoji emoji-id="6219618059179526172">3️⃣</tg-emoji>',
+    "NUM_4": '<tg-emoji emoji-id="6219826747345471627">4️⃣</tg-emoji>',
+    "NUM_5": '<tg-emoji emoji-id="6219909202127620214">5️⃣</tg-emoji>'
 }
 
 TG_ICONS = {
     "WEB": "5942734685976138521",
     "CABINET": "5116582462276764538",
-    "TARIFFS": "5310079857177173730",
-    "SECURITY": "5992531108036614018",
-    "STATUS": "5256246913182735967",
+    "TARIFFS": "6244241334320762892",
+    "SECURITY": "5294108772178895423",
+    "STATUS": "5334863583706622360",
     "TIMESAVER": "5384611567125928766",
     "CONTACT": "5310177340049890783",
-    "ROOT_PANEL": "5904258298764334001",
-    "ADD_TEACHER": "5204128352629169390",
-    "ADD_STUDENT": "5309848534533579411",
+    "ROOT_PANEL": "6219549292458150316",
+    "ADD_TEACHER": "5334943040601598580",
+    "ADD_STUDENT": "5335041554266481048",
     "TEACHERS": "5766994197705921104",
     "STUDENTS": "5766994197705921104",
     "MSG_MENU": "5307598774829356439",
@@ -597,15 +620,20 @@ TG_ICONS = {
     "CANCEL": "6030757850274336631",
     "STAR": "6028338546736107668",
     "TARGET": "5992424562782903277",
-    "BROADCAST": "5307598774829356439"
+    "BROADCAST": "5294493566888876080",
+    "SHIELD": "5294108772178895423",
+    "BELL": "5294085892888111584",
+    "SYNC": "5334804600920747400",
+    "PIN": "5334798811304831817",
+    "TRASH": "5334644244021781742"
 }
 
 MSG_TEMPLATES = {
     "remind_sub": {
         "title": "Obuna eslatmasi (Tugash arafasida)",
-        "icon": TG_ICONS["TIMESAVER"],
+        "icon": TG_ICONS["BELL"],
         "body": (
-            f"{TG_EMOJIS['TIMER']} <b>Hurmatli {{name}} ustoz!</b> {TG_EMOJIS['WAVE']}\n"
+            f"{TG_EMOJIS['BELL']} <b>Hurmatli {{name}} ustoz!</b> {TG_EMOJIS['WAVE']}\n"
             "━━━━━━━━━━━━━━━━━━━━━\n"
             f"Sizning <b>{{class}}</b> sinfingiz uchun AvtoEmaktab monitoring xizmati obuna muddati tez kunda yakuniga yetmoqda.\n\n"
             f"{TG_EMOJIS['CHART']} Jurnallaringiz har kuni uzluksiz, xatosiz tekshirilishi va darsdan keyin vaqtingiz tejalishi uchun obunani o'z vaqtida uzaytirishingizni tavsiya qilamiz! {TG_EMOJIS['STRONG']}\n\n"
@@ -618,10 +646,10 @@ MSG_TEMPLATES = {
         "title": "Monitoring muvaffaqiyati (Kunlik hisobot)",
         "icon": TG_ICONS["CHECK"],
         "body": (
-            f"{TG_EMOJIS['CHART']} <b>Hurmatli {{name}} ustoz!</b> {TG_EMOJIS['WAVE']}\n"
+            f"{TG_EMOJIS['STATUS_ACTIVE']} <b>Hurmatli {{name}} ustoz!</b> {TG_EMOJIS['WAVE']}\n"
             "━━━━━━━━━━━━━━━━━━━━━\n"
             f"Bugungi barcha dars jurnallari muvaffaqiyatli tekshirildi va to'liq nazoratdan o'tkazildi! {TG_EMOJIS['CHECK_ANIM']}\n\n"
-            f"{TG_EMOJIS['UNLOCK']} <b>Anti-BAN himoyasi</b> to'liq ishladi va profillar xavfsiz holatda saqlandi.\n"
+            f"{TG_EMOJIS['SHIELD']} <b>Anti-BAN himoyasi</b> to'liq ishladi va profillar xavfsiz holatda saqlandi.\n"
             f"{TG_EMOJIS['HOME']} Sinfingiz: <b>{{class}}</b>\n"
             f"{TG_EMOJIS['THUMB']} O'quvchilar ko'rsatkichi a'lo darajada.\n\n"
             f"<i>Batafsil ma'lumot va hisobotni /kabinet bo'limida ko'rishingiz mumkin.</i> {TG_EMOJIS['NERD']}"
@@ -629,11 +657,11 @@ MSG_TEMPLATES = {
     },
     "tech_works": {
         "title": "Texnik xabarnoma (Tizim yangilandi)",
-        "icon": TG_ICONS["ROOT_PANEL"],
+        "icon": TG_ICONS["SYNC"],
         "body": (
-            f"{TG_EMOJIS['GEAR_IOS']} <b>Hurmatli {{name}} ustoz!</b> {TG_EMOJIS['WAVE']}\n"
+            f"{TG_EMOJIS['SYNC']} <b>Hurmatli {{name}} ustoz!</b> {TG_EMOJIS['WAVE']}\n"
             "━━━━━━━━━━━━━━━━━━━━━\n"
-            f"<b>AvtoEmaktab tizimi yangilandi va yanada tezkorlashtirildi!</b> {TG_EMOJIS['STRONG']}\n\n"
+            f"{TG_EMOJIS['ROCKET']} <b>AvtoEmaktab tizimi yangilandi va yanada tezkorlashtirildi!</b> {TG_EMOJIS['STRONG']}\n\n"
             f"{TG_EMOJIS['DESK_IOS']} Serverlarimizda rejaviy texnik profilaktika o'tkazildi. Tizim xavfsizligi va jurnallarni avtomatik qayd etish tezligi oshirildi.\n\n"
             f"{TG_EMOJIS['STAR_IOS']} Siz tomondan hech qanday qo'shimcha harakat talab etilmaydi, monitoring odatdagidek to'liq avtomatik rejimda ishlamoqda.\n\n"
             f"Savollar yoki murojaatlar uchun: @{ADMIN_USERNAME} {TG_EMOJIS['PHONE']}"
@@ -653,14 +681,14 @@ MSG_TEMPLATES = {
     },
     "instruction": {
         "title": "Botdan foydalanish yo'riqnomasi",
-        "icon": TG_ICONS["SECURITY"],
+        "icon": TG_ICONS["PIN"],
         "body": (
-            f"{TG_EMOJIS['BOOK']} <b>Hurmatli {{name}} ustoz!</b> {TG_EMOJIS['NERD']}\n"
+            f"{TG_EMOJIS['PIN']} <b>Hurmatli {{name}} ustoz!</b> {TG_EMOJIS['TEACHER']}\n"
             "━━━━━━━━━━━━━━━━━━━━━\n"
             "<b>AvtoEmaktab botidan unumli foydalanish bo'yicha eslatma:</b>\n\n"
-            f"1. Shaxsiy hisob va obunani tekshirish uchun: /kabinet {TG_EMOJIS['TIMER']}\n"
-            f"2. Yangi o'quvchi qo'shish yoki login-parollarni o'zgartirish zarur bo'lsa adminga yozing {TG_EMOJIS['PHONE']}\n"
-            f"3. Kundalik hisobotlar dars jadvali yakunlangach avtomatik yetkaziladi {TG_EMOJIS['DESK_IOS']}\n\n"
+            f"{TG_EMOJIS['NUM_1']} Shaxsiy hisob va obunani tekshirish uchun: /kabinet {TG_EMOJIS['TIMER']}\n"
+            f"{TG_EMOJIS['NUM_2']} Yangi o'quvchi qo'shish yoki login-parollarni o'zgartirish zarur bo'lsa adminga yozing {TG_EMOJIS['PHONE']}\n"
+            f"{TG_EMOJIS['NUM_3']} Kundalik hisobotlar dars jadvali yakunlangach avtomatik yetkaziladi {TG_EMOJIS['DESK_IOS']}\n\n"
             f"{TG_EMOJIS['STRONG']} Har qanday savollaringiz bo'lsa adminga murojaat qiling: @{ADMIN_USERNAME}"
         )
     }
@@ -728,12 +756,12 @@ def get_back_keyboard() -> InlineKeyboardMarkup:
 
 def get_welcome_text(user_first_name: str) -> str:
     return (
-        f"{TG_EMOJIS['GRAD']} <b>Assalomu alaykum, {user_first_name}!</b> {TG_EMOJIS['WAVE']}\n"
+        f"{TG_EMOJIS['STUDENT']} <b>Assalomu alaykum, {user_first_name}!</b> {TG_EMOJIS['WAVE']}\n"
         f"━━━━━━━━━━━━━━━━━━━━━\n"
         f"<b>AvtoEmaktab</b> — eMaktab.uz tizimi uchun aqlli avtomatlashtirish va monitoring rasmiy botiga xush kelibsiz! {TG_EMOJIS['STRONG']}\n\n"
-        f"{TG_EMOJIS['CHART']} <b>Xizmatimiz nima qiladi?</b>\n"
+        f"{TG_EMOJIS['LIGHTNING']} <b>Xizmatimiz nima qiladi?</b>\n"
         f"Har kuni dars jadvalingiz tugashi bilanoq o'quvchilar profilingizga insoniy usulda kirilib, jurnallar tekshiriladi hamda shaxsiy Telegramingizga <b>1080p HD video va foto hisoboti</b> yetkaziladi.\n\n"
-        f"{TG_EMOJIS['UNLOCK']} <b>Ishonchli Anti-BAN Himoyasi</b> (Tungi taqiq xavfsizligi)\n"
+        f"{TG_EMOJIS['SHIELD']} <b>Ishonchli Anti-BAN Himoyasi</b> (Tungi taqiq xavfsizligi)\n"
         f"{TG_EMOJIS['TIMER']} <b>Har oyda 26 soat</b> qimmatli vaqtingizni va asabingizni tejang!\n\n"
         f"<i>Quyidagi menyu orqali xizmat bilan to'liq tanishing:</i>"
     )
@@ -757,18 +785,18 @@ def get_cabinet_text(user_id: int, user_first_name: str) -> str:
             delta = (exp_date - today).days
             if delta > 0:
                 days_left_str = f"({delta} kun qoldi)"
-                status_icon = "Faol"
+                status_icon = f"{TG_EMOJIS['STATUS_ACTIVE']} Faol"
             elif delta == 0:
                 days_left_str = "(Bugun tugaydi)"
-                status_icon = "Oxirgi kun"
+                status_icon = f"{TG_EMOJIS['BELL']} Oxirgi kun"
             else:
                 days_left_str = f"({abs(delta)} kun oldin tugagan)"
-                status_icon = "To'xtatilgan"
+                status_icon = f"{TG_EMOJIS['STATUS_INACTIVE']} To'xtatilgan"
         except Exception:
-            status_icon = "Faol"
+            status_icon = f"{TG_EMOJIS['STATUS_ACTIVE']} Faol"
 
         return (
-            f"{TG_EMOJIS['NERD']} <b>Hurmatli {name} ustoz!</b> {TG_EMOJIS['WAVE']}\n"
+            f"{TG_EMOJIS['TEACHER']} <b>Hurmatli {name} ustoz!</b> {TG_EMOJIS['WAVE']}\n"
             f"━━━━━━━━━━━━━━━━━━━━━\n"
             f"{TG_EMOJIS['HOME']} <b>Sinfingiz:</b> {cls} ({cnt} nafar o'quvchi)\n"
             f"{TG_EMOJIS['CHART']} <b>Tarif:</b> Sinf Rahbar {TG_EMOJIS['THUMB']}\n"
@@ -778,12 +806,12 @@ def get_cabinet_text(user_id: int, user_first_name: str) -> str:
         )
     elif user_id == ROOT_ID:
         return (
-            f"{TG_EMOJIS['STRONG']} <b>Hurmatli Bosh Administrator (Root)!</b> {TG_EMOJIS['WAVE']}\n"
+            f"{TG_EMOJIS['CROWN']} <b>Hurmatli Bosh Administrator (Root)!</b> {TG_EMOJIS['WAVE']}\n"
             f"━━━━━━━━━━━━━━━━━━━━━\n"
             f"Siz tizimning mutlaq boshqaruvchisisiz. {TG_EMOJIS['UNLOCK']}\n\n"
-            f"{TG_EMOJIS['NERD']} Ustozlar ro'yxatini ko'rish uchun: /ustozlar\n"
+            f"{TG_EMOJIS['TEACHER']} Ustozlar ro'yxatini ko'rish uchun: /ustozlar\n"
             f"{TG_EMOJIS['WRITE']} Yangi ustoz qo'shish uchun: /qosh\n"
-            f"{TG_EMOJIS['FORBIDDEN']} Xavfsizlik audit jurnali: /xavfsizlik_jurnali"
+            f"{TG_EMOJIS['SHIELD']} Xavfsizlik audit jurnali: /xavfsizlik_jurnali"
         )
     else:
         return (
@@ -798,20 +826,20 @@ def get_cabinet_text(user_id: int, user_first_name: str) -> str:
 
 def get_tariffs_text() -> str:
     return (
-        f"{TG_EMOJIS['MONEY']} <b>AvtoEmaktab Shaffof Tariflari:</b>\n"
+        f"{TG_EMOJIS['DIAMOND']} <b>AvtoEmaktab Shaffof Tariflari:</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━\n\n"
-        f"{TG_EMOJIS['BAG']} <b>1. SINF RAHBAR (Eng Ommabop):</b>\n"
+        f"{TG_EMOJIS['NUM_1']} <b>SINF RAHBAR (Eng Ommabop):</b>\n"
         f"• Narxi: <b>1 000 so'm / 1 o'quvchiga</b>\n"
         f"• O'quvchilar soni 50 tadan oshmasligi kerak\n"
         f"• Masalan: 30 ta o'quvchi = <b>30 000 so'm / oyiga</b>\n"
         f"• Kunlik 1080p HD Video + Rasm hisoboti {TG_EMOJIS['CLAP']}\n"
-        f"• Ishonchli Anti-BAN va Tungi Taqiq himoyasi {TG_EMOJIS['STRONG']}\n"
+        f"• {TG_EMOJIS['SHIELD']} Ishonchli Anti-BAN va Tungi Taqiq himoyasi {TG_EMOJIS['STRONG']}\n"
         f"• <i>26 soat qimmatli vaqtingiz tejaladi!</i> {TG_EMOJIS['TIMER']}\n\n"
-        f"{TG_EMOJIS['GRAD']} <b>2. KATTA PAKET (2 - 5 ta sinf):</b>\n"
+        f"{TG_EMOJIS['NUM_2']} <b>KATTA PAKET (2 - 5 ta sinf):</b>\n"
         f"• Narxi: Kelishilgan narxda (Chegirma bilan) {TG_EMOJIS['HANDSHAKE']}\n"
         f"• Har bir ustozga faqat o'z sinfi hisoboti\n"
         f"• Alohida guruhlangan Telegram albom\n\n"
-        f"{TG_EMOJIS['HOME']} <b>3. BUTUN MAKTAB:</b>\n"
+        f"{TG_EMOJIS['NUM_3']} <b>BUTUN MAKTAB:</b>\n"
         f"• Narxi: <b>$240 / oyiga</b> (To'lov O'zR MB kursi bo'yicha so'mda)\n"
         f"• 30 tagacha sinflar va ulardagi barcha ota-onalar\n"
         f"• To'liq maktab monitoringi va nazorati {TG_EMOJIS['CHART']}"
@@ -820,14 +848,14 @@ def get_tariffs_text() -> str:
 
 def get_security_text() -> str:
     return (
-        f"{TG_EMOJIS['STRONG']} <b>Anti-BAN va Tungi Taqiq Xavfsizlik Tizimi:</b>\n"
+        f"{TG_EMOJIS['SHIELD']} <b>Anti-BAN va Tungi Taqiq Xavfsizlik Tizimi:</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━\n\n"
-        f"1. {TG_EMOJIS['SLEEP']} <b>21:45 - 07:00 Tungi Taqiq Himoyasi:</b>\n"
+        f"{TG_EMOJIS['NUM_1']} {TG_EMOJIS['SLEEP']} <b>21:45 - 07:00 Tungi Taqiq Himoyasi:</b>\n"
         f"eMaktab.uz tizimi o'qituvchi va o'quvchilar tungi soatlarda kirmasligini nazorat qiladi. "
         f"Shu sababli botimiz soat 21:45 dan 07:00 gacha har qanday kirishni avtomatik to'xtatadi.\n\n"
-        f"2. {TG_EMOJIS['WRITE']} <b>Insoniy Klaviatura Simulyatsiyasi (Playwright):</b>\n"
+        f"{TG_EMOJIS['NUM_2']} {TG_EMOJIS['WRITE']} <b>Insoniy Klaviatura Simulyatsiyasi (Playwright):</b>\n"
         f"Tizim harflarni robotdek bir zumda emas, inson barmoqlari tezligida (60-110ms tasodifiy kechikish bilan) kiritadi.\n\n"
-        f"3. {TG_EMOJIS['UNLOCK']} <b>Maxfiylik va Shifrlash:</b>\n"
+        f"{TG_EMOJIS['NUM_3']} {TG_EMOJIS['LOCK']} <b>Maxfiylik va Shifrlash:</b>\n"
         f"Sizning hisobingiz faqat o'zingizga tegishli bo'lib, uchinchi shaxslarga berilmaydi va "
         f"faqat server lokal xotirasida xavfsiz ishlatiladi. {TG_EMOJIS['THUMB']}"
     )
@@ -857,7 +885,7 @@ def get_status_text() -> str:
         status_badge = f"{TG_EMOJIS['SLEEP']} <b>TUNGI TAQIQ FAOL</b> (Dam olish rejimi)"
         status_desc = "21:45 - 07:00 oralig'ida login qilish xavfsizlik yuzasidan to'xtatilgan."
     else:
-        status_badge = f"{TG_EMOJIS['CHART']} <b>KUNDUZI MONITORING FAOL</b>"
+        status_badge = f"{TG_EMOJIS['STATUS_ACTIVE']} <b>KUNDUZI MONITORING FAOL</b>"
         status_desc = "Jadvallar bo'yicha hisobotlar qabul qilinmoqda."
     return (
         f"{TG_EMOJIS['CHART']} <b>AvtoEmaktab Tizim Monitoringi:</b>\n"

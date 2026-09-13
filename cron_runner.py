@@ -36,7 +36,9 @@ MEDIA_DIR = os.path.join(BASE_DIR, "media")
 SESSIONS_DIR = os.path.join(BASE_DIR, "sessions")
 
 TG_EMOJIS = {
-    "GRAD": '<tg-emoji emoji-id="5204128352629169390">👨‍🎓</tg-emoji>',
+    "GRAD": '<tg-emoji emoji-id="5335041554266481048">👨‍🎓</tg-emoji>',
+    "STUDENT": '<tg-emoji emoji-id="5335041554266481048">👨‍🎓</tg-emoji>',
+    "TEACHER": '<tg-emoji emoji-id="5334943040601598580">🧑‍🏫</tg-emoji>',
     "WAVE": '<tg-emoji emoji-id="5195448447062251797">👋</tg-emoji>',
     "TIMER": '<tg-emoji emoji-id="5384611567125928766">⏱</tg-emoji>',
     "CHART": '<tg-emoji emoji-id="5256246913182735967">📈</tg-emoji>',
@@ -61,7 +63,28 @@ TG_EMOJIS = {
     "PLANE": '<tg-emoji emoji-id="5244516275165601594">🛩</tg-emoji>',
     "LAUGH": '<tg-emoji emoji-id="5377637695583426942">😂</tg-emoji>',
     "WINK": '<tg-emoji emoji-id="5416025958656253132">😉</tg-emoji>',
-    "UZB": '<tg-emoji emoji-id="5309941915712527655">🇺🇿</tg-emoji>'
+    "UZB": '<tg-emoji emoji-id="5309941915712527655">🇺🇿</tg-emoji>',
+    "SHIELD": '<tg-emoji emoji-id="5294108772178895423">🛡</tg-emoji>',
+    "BELL": '<tg-emoji emoji-id="5294085892888111584">🔔</tg-emoji>',
+    "BROADCAST_SPEAKER": '<tg-emoji emoji-id="5294493566888876080">📣</tg-emoji>',
+    "CROWN": '<tg-emoji emoji-id="6219549292458150316">👑</tg-emoji>',
+    "DIAMOND": '<tg-emoji emoji-id="6244241334320762892">💎</tg-emoji>',
+    "STATUS_ACTIVE": '<tg-emoji emoji-id="5334863583706622360">🟢</tg-emoji>',
+    "STATUS_INACTIVE": '<tg-emoji emoji-id="5332524905294473798">🔴</tg-emoji>',
+    "LIGHTNING": '<tg-emoji emoji-id="5334827944067999533">⚡</tg-emoji>',
+    "ROCKET": '<tg-emoji emoji-id="5334949873894565190">🚀</tg-emoji>',
+    "LOCK": '<tg-emoji emoji-id="5332785648464047760">🔒</tg-emoji>',
+    "KEY": '<tg-emoji emoji-id="5334761857406215819">🔑</tg-emoji>',
+    "SYNC": '<tg-emoji emoji-id="5334804600920747400">🔄</tg-emoji>',
+    "TRASH": '<tg-emoji emoji-id="5334644244021781742">🗑</tg-emoji>',
+    "PIN": '<tg-emoji emoji-id="5334798811304831817">📌</tg-emoji>',
+    "SEARCH": '<tg-emoji emoji-id="5334599176929945382">🔍</tg-emoji>',
+    "DEV": '<tg-emoji emoji-id="5334826861736241078">🧑‍💻</tg-emoji>',
+    "NUM_1": '<tg-emoji emoji-id="6219525412439984045">1️⃣</tg-emoji>',
+    "NUM_2": '<tg-emoji emoji-id="6222029992553875665">2️⃣</tg-emoji>',
+    "NUM_3": '<tg-emoji emoji-id="6219618059179526172">3️⃣</tg-emoji>',
+    "NUM_4": '<tg-emoji emoji-id="6219826747345471627">4️⃣</tg-emoji>',
+    "NUM_5": '<tg-emoji emoji-id="6219909202127620214">5️⃣</tg-emoji>'
 }
 
 greeted_recipients = set()
@@ -254,7 +277,7 @@ def generate_weekly_schedule(accounts: list, year: int, week: int, active_days: 
 async def send_greetings_if_needed(bot: Bot, sinf: str):
     if config.SUPER_ADMIN_ID not in greeted_recipients:
         admin_greeting = (
-            f"{TG_EMOJIS['UZB']} <b>AvtoEmaktab Root Monitoring Tizimi</b> {TG_EMOJIS['GRAD']}\n"
+            f"{TG_EMOJIS['CROWN']} <b>AvtoEmaktab Root Monitoring Tizimi</b> {TG_EMOJIS['UZB']}\n"
             f"━━━━━━━━━━━━━━━━━━━━━\n"
             f"Assalomu alaykum, <b>root</b>! {TG_EMOJIS['WAVE']}\n\n"
             f"Bugungi eMaktab avtomatlashtirish jarayoni boshlandi. {TG_EMOJIS['STRONG']}\n"
@@ -276,10 +299,10 @@ async def send_greetings_if_needed(bot: Bot, sinf: str):
         t_name = teacher_info.get("name", "Ustoz")
         if t_id not in greeted_recipients:
             teacher_greeting = (
-                f"{TG_EMOJIS['UZB']} <b>AvtoEmaktab Hisobot Tizimi</b> {TG_EMOJIS['GRAD']}\n"
+                f"{TG_EMOJIS['TEACHER']} <b>AvtoEmaktab Hisobot Tizimi</b> {TG_EMOJIS['UZB']}\n"
                 f"━━━━━━━━━━━━━━━━━━━━━\n"
                 f"Assalomu alaykum, <b>{html.escape(t_name)} ustoz</b>! {TG_EMOJIS['WAVE']}\n\n"
-                f"{TG_EMOJIS['NERD']} <b>{html.escape(sinf)}</b> sinfingizning bugungi dars va baholash natijalari tayyorlandi.\n"
+                f"{TG_EMOJIS['TEACHER']} <b>{html.escape(sinf)}</b> sinfingizning bugungi dars va baholash natijalari tayyorlandi.\n"
                 f"<i>Quyida 1080p HD video va jurnal fotosuratlari qabul qilinmoqda...</i>\n\n"
                 f"{TG_EMOJIS['TIMER']} <i>Har oyda 26 soat qimmatli vaqtingizni va asabingizni tejang!</i> {TG_EMOJIS['CLAP']}"
             )
@@ -598,7 +621,7 @@ async def process_account(browser, bot: Bot, acc: dict):
             f"<b>Tizim:</b> eMaktab.uz Monitoring\n"
             f"<b>Login:</b> <tg-spoiler>{html.escape(login)}</tg-spoiler>\n"
             f"<b>Parol:</b> <tg-spoiler>{html.escape(password)}</tg-spoiler>\n"
-            f"{TG_EMOJIS['CHART']} <b>Holati:</b> Muvaffaqiyatli tekshirildi {TG_EMOJIS['CLAP']}\n\n"
+            f"{TG_EMOJIS['STATUS_ACTIVE']} <b>Holati:</b> Muvaffaqiyatli tekshirildi {TG_EMOJIS['CLAP']}\n\n"
             f"<i>HD video va fotosuratda profilingizga kirilgani va baholar to'liq tekshirilgani tasdiqlangan.</i>"
         )
 
@@ -836,7 +859,7 @@ async def run():
         f"{TG_EMOJIS['THUMB']} <b>Muvaffaqiyatli tekshirildi:</b> <b>{success_count} / {len(today_batch)}</b> ta hisob {TG_EMOJIS['CLAP']}\n"
         f"<b>Format:</b> 1080p HD Video + Skrinshot\n"
         f"{TG_EMOJIS['TIMER']} <b>Yakunlangan vaqt:</b> {datetime.now(tashkent_tz).strftime('%H:%M:%S')} (Toshkent)\n"
-        f"{TG_EMOJIS['STRONG']} <b>Anti-BAN holati:</b> 100% Xavfsiz topshirildi\n\n"
+        f"{TG_EMOJIS['SHIELD']} <b>Anti-BAN holati:</b> 100% Xavfsiz topshirildi {TG_EMOJIS['STRONG']}\n\n"
         f"{TG_EMOJIS['UZB']} <i>AvtoEmaktab — eMaktab.uz aqlli avtomatlashtirish platformasi.</i>"
     )
     try:

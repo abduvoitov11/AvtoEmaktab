@@ -60,7 +60,8 @@ TG_EMOJIS = {
     "CAR": '<tg-emoji emoji-id="5244482516722655121">🚗</tg-emoji>',
     "PLANE": '<tg-emoji emoji-id="5244516275165601594">🛩</tg-emoji>',
     "LAUGH": '<tg-emoji emoji-id="5377637695583426942">😂</tg-emoji>',
-    "WINK": '<tg-emoji emoji-id="5416025958656253132">😉</tg-emoji>'
+    "WINK": '<tg-emoji emoji-id="5416025958656253132">😉</tg-emoji>',
+    "UZB": '<tg-emoji emoji-id="5309941915712527655">🇺🇿</tg-emoji>'
 }
 
 greeted_recipients = set()
@@ -253,7 +254,7 @@ def generate_weekly_schedule(accounts: list, year: int, week: int, active_days: 
 async def send_greetings_if_needed(bot: Bot, sinf: str):
     if config.SUPER_ADMIN_ID not in greeted_recipients:
         admin_greeting = (
-            f"{TG_EMOJIS['STRONG']} <b>AvtoEmaktab Root Monitoring Tizimi</b> {TG_EMOJIS['GRAD']}\n"
+            f"{TG_EMOJIS['UZB']} <b>AvtoEmaktab Root Monitoring Tizimi</b> {TG_EMOJIS['GRAD']}\n"
             f"━━━━━━━━━━━━━━━━━━━━━\n"
             f"Assalomu alaykum, <b>root</b>! {TG_EMOJIS['WAVE']}\n\n"
             f"Bugungi eMaktab avtomatlashtirish jarayoni boshlandi. {TG_EMOJIS['STRONG']}\n"
@@ -275,7 +276,7 @@ async def send_greetings_if_needed(bot: Bot, sinf: str):
         t_name = teacher_info.get("name", "Ustoz")
         if t_id not in greeted_recipients:
             teacher_greeting = (
-                f"{TG_EMOJIS['PARTY']} <b>AvtoEmaktab Hisobot Tizimi</b> {TG_EMOJIS['GRAD']}\n"
+                f"{TG_EMOJIS['UZB']} <b>AvtoEmaktab Hisobot Tizimi</b> {TG_EMOJIS['GRAD']}\n"
                 f"━━━━━━━━━━━━━━━━━━━━━\n"
                 f"Assalomu alaykum, <b>{html.escape(t_name)} ustoz</b>! {TG_EMOJIS['WAVE']}\n\n"
                 f"{TG_EMOJIS['NERD']} <b>{html.escape(sinf)}</b> sinfingizning bugungi dars va baholash natijalari tayyorlandi.\n"
@@ -836,7 +837,7 @@ async def run():
         f"📹 <b>Format:</b> 1080p HD Video + Skrinshot\n"
         f"{TG_EMOJIS['TIMER']} <b>Yakunlangan vaqt:</b> {datetime.now(tashkent_tz).strftime('%H:%M:%S')} (Toshkent)\n"
         f"{TG_EMOJIS['STRONG']} <b>Anti-BAN holati:</b> 100% Xavfsiz topshirildi\n\n"
-        f"{TG_EMOJIS['GRAD']} <i>AvtoEmaktab — eMaktab.uz aqlli avtomatlashtirish platformasi.</i>"
+        f"{TG_EMOJIS['UZB']} <i>AvtoEmaktab — eMaktab.uz aqlli avtomatlashtirish platformasi.</i>"
     )
     try:
         await bot.send_message(

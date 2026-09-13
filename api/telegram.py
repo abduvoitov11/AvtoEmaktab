@@ -566,38 +566,69 @@ TG_EMOJIS = {
     "CAR": '<tg-emoji emoji-id="5244482516722655121">🚗</tg-emoji>',
     "PLANE": '<tg-emoji emoji-id="5244516275165601594">🛩</tg-emoji>',
     "LAUGH": '<tg-emoji emoji-id="5377637695583426942">😂</tg-emoji>',
-    "WINK": '<tg-emoji emoji-id="5416025958656253132">😉</tg-emoji>'
+    "WINK": '<tg-emoji emoji-id="5416025958656253132">😉</tg-emoji>',
+    "UZB": '<tg-emoji emoji-id="5309941915712527655">🇺🇿</tg-emoji>',
+    "STAR_IOS": '<tg-emoji emoji-id="6028338546736107668">⭐️</tg-emoji>',
+    "GEAR_IOS": '<tg-emoji emoji-id="5904258298764334001">⚙️</tg-emoji>',
+    "DESK_IOS": '<tg-emoji emoji-id="5942734685976138521">🖥</tg-emoji>',
+    "CARD": '<tg-emoji emoji-id="5310079857177173730">💳</tg-emoji>',
+    "ALERT": '<tg-emoji emoji-id="5992531108036614018">🚨</tg-emoji>',
+    "BOOK": '<tg-emoji emoji-id="5309848534533579411">📚</tg-emoji>',
+    "CHECK_ANIM": '<tg-emoji emoji-id="5309745068771415716">✅</tg-emoji>',
+    "ARROW_R": '<tg-emoji emoji-id="5992424562782903277">➡️</tg-emoji>'
+}
+
+TG_ICONS = {
+    "WEB": "5942734685976138521",
+    "CABINET": "5116582462276764538",
+    "TARIFFS": "5310079857177173730",
+    "SECURITY": "5992531108036614018",
+    "STATUS": "5256246913182735967",
+    "TIMESAVER": "5384611567125928766",
+    "CONTACT": "5310177340049890783",
+    "ROOT_PANEL": "5904258298764334001",
+    "ADD_TEACHER": "5204128352629169390",
+    "ADD_STUDENT": "5309848534533579411",
+    "TEACHERS": "5766994197705921104",
+    "STUDENTS": "5766994197705921104",
+    "MSG_MENU": "5307598774829356439",
+    "BACK": "5994729066140276639",
+    "CHECK": "5309745068771415716",
+    "CANCEL": "6030757850274336631",
+    "STAR": "6028338546736107668",
+    "TARGET": "5992424562782903277",
+    "BROADCAST": "5307598774829356439"
 }
 
 
 def get_main_keyboard(user_id: int) -> InlineKeyboardMarkup:
     keyboard = [
-        [InlineKeyboardButton("🌐 Rasmiy Sayt (Web App)", web_app=WebAppInfo(url=WEB_APP_URL))],
+        [InlineKeyboardButton("Rasmiy Sayt (Web App)", web_app=WebAppInfo(url=WEB_APP_URL), icon_custom_emoji_id=TG_ICONS["WEB"])],
         [
-            InlineKeyboardButton("👤 Mening Hisobim", callback_data="btn_cabinet"),
-            InlineKeyboardButton("💰 Tariflar", callback_data="btn_tariffs")
+            InlineKeyboardButton("Mening Hisobim", callback_data="btn_cabinet", icon_custom_emoji_id=TG_ICONS["CABINET"]),
+            InlineKeyboardButton("Tariflar", callback_data="btn_tariffs", icon_custom_emoji_id=TG_ICONS["TARIFFS"])
         ],
         [
-            InlineKeyboardButton("🛡️ Anti-BAN Xavfsizligi", callback_data="btn_security"),
-            InlineKeyboardButton("📊 Tizim Holati", callback_data="btn_status")
+            InlineKeyboardButton("Anti-BAN Xavfsizligi", callback_data="btn_security", icon_custom_emoji_id=TG_ICONS["SECURITY"]),
+            InlineKeyboardButton("Tizim Holati", callback_data="btn_status", icon_custom_emoji_id=TG_ICONS["STATUS"])
         ],
         [
-            InlineKeyboardButton("⏱️ 26 Soat Tejamkorlik", callback_data="btn_timesaver"),
-            InlineKeyboardButton("👨‍💻 Bog'lanish", callback_data="btn_admin_info")
+            InlineKeyboardButton("26 Soat Tejamkorlik", callback_data="btn_timesaver", icon_custom_emoji_id=TG_ICONS["TIMESAVER"]),
+            InlineKeyboardButton("Bog'lanish", callback_data="btn_admin_info", icon_custom_emoji_id=TG_ICONS["CONTACT"])
         ]
     ]
     if user_id == ROOT_ID:
-        keyboard.append([InlineKeyboardButton("👑 Root Boshqaruv Paneli (Sayt)", web_app=WebAppInfo(url=ADMIN_PANEL_URL))])
+        keyboard.append([InlineKeyboardButton("Root Boshqaruv Paneli (Sayt)", web_app=WebAppInfo(url=ADMIN_PANEL_URL), icon_custom_emoji_id=TG_ICONS["ROOT_PANEL"], style="primary")])
         keyboard.append([
-            InlineKeyboardButton("➕ Yangi Ustoz Qo'shish", callback_data="btn_add_teacher"),
-            InlineKeyboardButton("➕ Yangi O'quvchi Qo'shish", callback_data="btn_add_student")
+            InlineKeyboardButton("Yangi Ustoz Qo'shish", callback_data="btn_add_teacher", icon_custom_emoji_id=TG_ICONS["ADD_TEACHER"], style="success"),
+            InlineKeyboardButton("Yangi O'quvchi Qo'shish", callback_data="btn_add_student", icon_custom_emoji_id=TG_ICONS["ADD_STUDENT"], style="success")
         ])
         keyboard.append([
-            InlineKeyboardButton("⚙️ Ustozlar Ro'yxati", callback_data="btn_admin_teachers"),
-            InlineKeyboardButton("👥 O'quvchilar Ro'yxati", callback_data="btn_admin_students")
+            InlineKeyboardButton("Ustozlar Ro'yxati", callback_data="btn_admin_teachers", icon_custom_emoji_id=TG_ICONS["TEACHERS"]),
+            InlineKeyboardButton("O'quvchilar Ro'yxati", callback_data="btn_admin_students", icon_custom_emoji_id=TG_ICONS["STUDENTS"])
         ])
         keyboard.append([
-            InlineKeyboardButton("📢 Ustozlarga Xabar Yuborish", callback_data="btn_msg_menu")
+            InlineKeyboardButton("Ustozlarga Xabar Yuborish", callback_data="btn_msg_menu", icon_custom_emoji_id=TG_ICONS["MSG_MENU"])
         ])
 
     return InlineKeyboardMarkup(keyboard)
@@ -606,13 +637,14 @@ def get_main_keyboard(user_id: int) -> InlineKeyboardMarkup:
 def get_back_keyboard() -> InlineKeyboardMarkup:
     keyboard = [
         [
-            InlineKeyboardButton("🌐 Rasmiy Sayt", web_app=WebAppInfo(url=WEB_APP_URL)),
+            InlineKeyboardButton("Rasmiy Sayt", web_app=WebAppInfo(url=WEB_APP_URL), icon_custom_emoji_id=TG_ICONS["WEB"]),
             InlineKeyboardButton(
-                "✍️ Bog'lanish",
-                url=f"https://t.me/{ADMIN_USERNAME}"
+                "Bog'lanish",
+                url=f"https://t.me/{ADMIN_USERNAME}",
+                icon_custom_emoji_id=TG_ICONS["CONTACT"]
             )
         ],
-        [InlineKeyboardButton("◀️ Asosiy Menyu", callback_data="btn_main_menu")]
+        [InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])]
     ]
     return InlineKeyboardMarkup(keyboard)
 
@@ -800,7 +832,7 @@ async def process_update(update_data: dict):
                 f"🆔 <b>Sizning Telegram ID:</b> <code>{user_id}</code>"
             )
             keyboard = [
-                [InlineKeyboardButton("💬 @Torabek_Abduvoitov bilan bog'lanish", url=f"https://t.me/{ADMIN_USERNAME}")]
+                [InlineKeyboardButton("@Torabek_Abduvoitov bilan bog'lanish", url=f"https://t.me/{ADMIN_USERNAME}", icon_custom_emoji_id=TG_ICONS["CONTACT"])]
             ]
             await msg.reply_text(
                 text=blocked_text,
@@ -906,14 +938,14 @@ async def process_update(update_data: dict):
 
                     sub_kb = InlineKeyboardMarkup([
                         [
-                            InlineKeyboardButton("📅 1 oy (30 kun)", callback_data="wiz_d:30"),
-                            InlineKeyboardButton("📅 2 oy (60 kun)", callback_data="wiz_d:60")
+                            InlineKeyboardButton("1 oy (30 kun)", callback_data="wiz_d:30", icon_custom_emoji_id=TG_ICONS["TIMESAVER"]),
+                            InlineKeyboardButton("2 oy (60 kun)", callback_data="wiz_d:60", icon_custom_emoji_id=TG_ICONS["TIMESAVER"])
                         ],
                         [
-                            InlineKeyboardButton("📅 3 oy (90 kun)", callback_data="wiz_d:90"),
-                            InlineKeyboardButton("📅 1 yil (365 kun)", callback_data="wiz_d:365")
+                            InlineKeyboardButton("3 oy (90 kun)", callback_data="wiz_d:90", icon_custom_emoji_id=TG_ICONS["TIMESAVER"]),
+                            InlineKeyboardButton("1 yil (365 kun)", callback_data="wiz_d:365", icon_custom_emoji_id=TG_ICONS["STAR"], style="primary")
                         ],
-                        [InlineKeyboardButton("❌ Bekor qilish", callback_data="wiz_cancel")]
+                        [InlineKeyboardButton("Bekor qilish", callback_data="wiz_cancel", icon_custom_emoji_id=TG_ICONS["CANCEL"], style="danger")]
                     ])
                     await msg.reply_text(
                         f"{TG_EMOJIS['GRAD']} O'quvchilar soni: <b>{wiz['students_count']} ta</b>\n\n"
@@ -936,8 +968,8 @@ async def process_update(update_data: dict):
 
                     confirm_kb = InlineKeyboardMarkup([
                         [
-                            InlineKeyboardButton("✅ Tasdiqlash va Saqlash", callback_data="wiz_confirm"),
-                            InlineKeyboardButton("❌ Bekor qilish", callback_data="wiz_cancel")
+                            InlineKeyboardButton("Tasdiqlash va Saqlash", callback_data="wiz_confirm", icon_custom_emoji_id=TG_ICONS["CHECK"], style="success"),
+                            InlineKeyboardButton("Bekor qilish", callback_data="wiz_cancel", icon_custom_emoji_id=TG_ICONS["CANCEL"], style="danger")
                         ]
                     ])
                     card = (
@@ -963,7 +995,7 @@ async def process_update(update_data: dict):
                     wiz["login"] = login
                     wiz["step"] = "STU_WAIT_PASSWORD"
                     save_wizard_state(user_id, wiz)
-                    cancel_kb = InlineKeyboardMarkup([[InlineKeyboardButton("❌ Bekor qilish", callback_data="wiz_cancel")]])
+                    cancel_kb = InlineKeyboardMarkup([[InlineKeyboardButton("Bekor qilish", callback_data="wiz_cancel", icon_custom_emoji_id=TG_ICONS["CANCEL"], style="danger")]])
                     await msg.reply_text(
                         f"{TG_EMOJIS['GRAD']} <b>O'quvchi logini:</b> <code>{login}</code>\n\n"
                         f"2️⃣ Endi <b>eMaktab parolini</b> kiriting: {TG_EMOJIS['UNLOCK']}\n"
@@ -989,8 +1021,8 @@ async def process_update(update_data: dict):
                     for tid, t in teachers.items():
                         name = t.get("name", "Ustoz")
                         s_class = t.get("class", "Sinf")
-                        buttons.append([InlineKeyboardButton(f"👩‍🏫 {name} ({s_class})", callback_data=f"stu_t:{tid}")])
-                    buttons.append([InlineKeyboardButton("❌ Bekor qilish", callback_data="wiz_cancel")])
+                        buttons.append([InlineKeyboardButton(f"{name} ({s_class})", callback_data=f"stu_t:{tid}", icon_custom_emoji_id=TG_ICONS["TEACHERS"])])
+                    buttons.append([InlineKeyboardButton("Bekor qilish", callback_data="wiz_cancel", icon_custom_emoji_id=TG_ICONS["CANCEL"], style="danger")])
                     t_kb = InlineKeyboardMarkup(buttons)
 
                     await msg.reply_text(
@@ -1035,7 +1067,7 @@ async def process_update(update_data: dict):
                             "target_class": t_cls
                         })
                         cancel_kb = ReplyKeyboardMarkup(
-                            [[KeyboardButton(text="❌ Bekor qilish")]],
+                            [[KeyboardButton(text="Bekor qilish", icon_custom_emoji_id=TG_ICONS["CANCEL"])]],
                             resize_keyboard=True,
                             one_time_keyboard=True
                         )
@@ -1225,8 +1257,8 @@ async def process_update(update_data: dict):
 
         elif text.startswith("/admin"):
             keyboard = [
-                [InlineKeyboardButton("💬 Adminga Yozish", url=f"https://t.me/{ADMIN_USERNAME}")],
-                [InlineKeyboardButton("◀️ Asosiy Menyu", callback_data="btn_main_menu")]
+                [InlineKeyboardButton("Adminga Yozish", url=f"https://t.me/{ADMIN_USERNAME}", icon_custom_emoji_id=TG_ICONS["CONTACT"])],
+                [InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])]
             ]
             await msg.reply_text(
                 text=get_admin_info_text(),
@@ -1321,7 +1353,8 @@ async def process_update(update_data: dict):
                         [
                             [
                                 KeyboardButton(
-                                    text="👤 Ustozni kontaktlardan tanlash",
+                                    text="Ustozni kontaktlardan tanlash",
+                                    icon_custom_emoji_id=TG_ICONS["CABINET"],
                                     request_users=KeyboardButtonRequestUsers(
                                         request_id=1,
                                         max_quantity=1,
@@ -1330,7 +1363,7 @@ async def process_update(update_data: dict):
                                     )
                                 )
                             ],
-                            [KeyboardButton(text="❌ Bekor qilish")]
+                            [KeyboardButton(text="Bekor qilish", icon_custom_emoji_id=TG_ICONS["CANCEL"])]
                         ],
                         resize_keyboard=True,
                         one_time_keyboard=True
@@ -1440,7 +1473,7 @@ async def process_update(update_data: dict):
                     await app.shutdown()
                     return
                 save_wizard_state(user_id, {"step": "STU_WAIT_LOGIN"})
-                cancel_kb = InlineKeyboardMarkup([[InlineKeyboardButton("❌ Bekor qilish", callback_data="wiz_cancel")]])
+                cancel_kb = InlineKeyboardMarkup([[InlineKeyboardButton("Bekor qilish", callback_data="wiz_cancel", icon_custom_emoji_id=TG_ICONS["CANCEL"], style="danger")]])
                 await msg.reply_text(
                     f"{TG_EMOJIS['GRAD']} <b>Yangi o'quvchi qo'shish ustaxonasi:</b>\n"
                     "━━━━━━━━━━━━━━━━━━━━━\n"
@@ -1466,8 +1499,8 @@ async def process_update(update_data: dict):
                 for sf, cnt in sorted(by_sinf.items()):
                     lines.append(f"{TG_EMOJIS['HOME']} <b>{sf} sinfi:</b> {cnt} ta o'quvchi")
                 kb = InlineKeyboardMarkup([
-                    [InlineKeyboardButton("➕ Yangi O'quvchi Qo'shish", callback_data="btn_add_student")],
-                    [InlineKeyboardButton("◀️ Asosiy Menyu", callback_data="btn_main_menu")]
+                    [InlineKeyboardButton("Yangi O'quvchi Qo'shish", callback_data="btn_add_student", icon_custom_emoji_id=TG_ICONS["ADD_STUDENT"], style="success")],
+                    [InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])]
                 ])
                 await msg.reply_text("\n".join(lines), reply_markup=kb, parse_mode=ParseMode.HTML)
                 await app.shutdown()
@@ -1503,9 +1536,9 @@ async def process_update(update_data: dict):
 
             elif text.startswith("/xabar"):
                 kb = InlineKeyboardMarkup([
-                    [InlineKeyboardButton("🎯 Aniq bir ustozga", callback_data="btn_msg_single")],
-                    [InlineKeyboardButton("📢 Hammaga (Broadcast)", callback_data="btn_msg_all")],
-                    [InlineKeyboardButton("◀️ Asosiy Menyu", callback_data="btn_main_menu")]
+                    [InlineKeyboardButton("Aniq bir ustozga", callback_data="btn_msg_single", icon_custom_emoji_id=TG_ICONS["TARGET"])],
+                    [InlineKeyboardButton("Hammaga (Broadcast)", callback_data="btn_msg_all", icon_custom_emoji_id=TG_ICONS["BROADCAST"], style="primary")],
+                    [InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])]
                 ])
                 teachers = load_teachers()
                 t_count = len(teachers)
@@ -1526,7 +1559,7 @@ async def process_update(update_data: dict):
                 t_count = len(teachers)
                 save_wizard_state(user_id, {"step": "MSG_WAIT_TEXT_ALL"})
                 cancel_kb = ReplyKeyboardMarkup(
-                    [[KeyboardButton(text="❌ Bekor qilish")]],
+                    [[KeyboardButton(text="Bekor qilish", icon_custom_emoji_id=TG_ICONS["CANCEL"])]],
                     resize_keyboard=True,
                     one_time_keyboard=True
                 )
@@ -1595,8 +1628,8 @@ async def process_update(update_data: dict):
             )
         elif data == "btn_admin_info":
             keyboard = [
-                [InlineKeyboardButton("💬 Adminga Yozish", url=f"https://t.me/{ADMIN_USERNAME}")],
-                [InlineKeyboardButton("◀️ Asosiy Menyu", callback_data="btn_main_menu")]
+                [InlineKeyboardButton("Adminga Yozish", url=f"https://t.me/{ADMIN_USERNAME}", icon_custom_emoji_id=TG_ICONS["CONTACT"])],
+                [InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])]
             ]
             await query.edit_message_text(
                 text=get_admin_info_text(),
@@ -1643,7 +1676,8 @@ async def process_update(update_data: dict):
                 [
                     [
                         KeyboardButton(
-                            text="👤 Ustozni kontaktlardan tanlash",
+                            text="Ustozni kontaktlardan tanlash",
+                            icon_custom_emoji_id=TG_ICONS["CABINET"],
                             request_users=KeyboardButtonRequestUsers(
                                 request_id=1,
                                 max_quantity=1,
@@ -1652,7 +1686,7 @@ async def process_update(update_data: dict):
                             )
                         )
                     ],
-                    [KeyboardButton(text="❌ Bekor qilish")]
+                    [KeyboardButton(text="Bekor qilish", icon_custom_emoji_id=TG_ICONS["CANCEL"])]
                 ],
                 resize_keyboard=True,
                 one_time_keyboard=True
@@ -1690,8 +1724,8 @@ async def process_update(update_data: dict):
 
             confirm_kb = InlineKeyboardMarkup([
                 [
-                    InlineKeyboardButton("✅ Tasdiqlash va Saqlash", callback_data="wiz_confirm"),
-                    InlineKeyboardButton("❌ Bekor qilish", callback_data="wiz_cancel")
+                    InlineKeyboardButton("Tasdiqlash va Saqlash", callback_data="wiz_confirm", icon_custom_emoji_id=TG_ICONS["CHECK"], style="success"),
+                    InlineKeyboardButton("Bekor qilish", callback_data="wiz_cancel", icon_custom_emoji_id=TG_ICONS["CANCEL"], style="danger")
                 ]
             ])
             card = (
@@ -1773,7 +1807,7 @@ async def process_update(update_data: dict):
                 await app.shutdown()
                 return
             save_wizard_state(user_id, {"step": "STU_WAIT_LOGIN"})
-            cancel_kb = InlineKeyboardMarkup([[InlineKeyboardButton("❌ Bekor qilish", callback_data="wiz_cancel")]])
+            cancel_kb = InlineKeyboardMarkup([[InlineKeyboardButton("Bekor qilish", callback_data="wiz_cancel", icon_custom_emoji_id=TG_ICONS["CANCEL"], style="danger")]])
             await query.message.reply_text(
                 f"{TG_EMOJIS['GRAD']} <b>Yangi o'quvchi qo'shish ustaxonasi:</b>\n"
                 "━━━━━━━━━━━━━━━━━━━━━\n"
@@ -1803,8 +1837,8 @@ async def process_update(update_data: dict):
                 lines.append(f"{TG_EMOJIS['HOME']} <b>{sf} sinfi:</b> {cnt} ta o'quvchi")
             lines.append("\n<i>Yangi o'quvchi qo'shish uchun quyidagi tugmani bosing:</i>")
             kb = InlineKeyboardMarkup([
-                [InlineKeyboardButton("➕ Yangi O'quvchi Qo'shish", callback_data="btn_add_student")],
-                [InlineKeyboardButton("◀️ Asosiy Menyu", callback_data="btn_main_menu")]
+                [InlineKeyboardButton("Yangi O'quvchi Qo'shish", callback_data="btn_add_student", icon_custom_emoji_id=TG_ICONS["ADD_STUDENT"], style="success")],
+                [InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])]
             ])
             await query.edit_message_text(
                 text="\n".join(lines),
@@ -1865,9 +1899,9 @@ async def process_update(update_data: dict):
             clear_wizard_state(user_id)
 
             post_kb = InlineKeyboardMarkup([
-                [InlineKeyboardButton("➕ Yana O'quvchi Qo'shish", callback_data="btn_add_student")],
-                [InlineKeyboardButton("👥 O'quvchilar Ro'yxati", callback_data="btn_admin_students")],
-                [InlineKeyboardButton("◀️ Asosiy Menyu", callback_data="btn_main_menu")]
+                [InlineKeyboardButton("Yana O'quvchi Qo'shish", callback_data="btn_add_student", icon_custom_emoji_id=TG_ICONS["ADD_STUDENT"], style="success")],
+                [InlineKeyboardButton("O'quvchilar Ro'yxati", callback_data="btn_admin_students", icon_custom_emoji_id=TG_ICONS["STUDENTS"])],
+                [InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])]
             ])
 
             res_msg = (
@@ -1890,9 +1924,9 @@ async def process_update(update_data: dict):
             teachers = load_teachers()
             t_count = len(teachers)
             kb = InlineKeyboardMarkup([
-                [InlineKeyboardButton("🎯 Aniq bir ustozga", callback_data="btn_msg_single")],
-                [InlineKeyboardButton("📢 Hammaga (Broadcast)", callback_data="btn_msg_all")],
-                [InlineKeyboardButton("◀️ Asosiy Menyu", callback_data="btn_main_menu")]
+                [InlineKeyboardButton("Aniq bir ustozga", callback_data="btn_msg_single", icon_custom_emoji_id=TG_ICONS["TARGET"])],
+                [InlineKeyboardButton("Hammaga (Broadcast)", callback_data="btn_msg_all", icon_custom_emoji_id=TG_ICONS["BROADCAST"], style="primary")],
+                [InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])]
             ])
             text_menu = (
                 f"{TG_EMOJIS['PARTY']} <b>Ustozlarga Xabar Yuborish Bo'limi:</b>\n"
@@ -1919,14 +1953,15 @@ async def process_update(update_data: dict):
             for uid, t in teachers.items():
                 t_name = t.get("name", "Ustoz")
                 t_cls = t.get("class", "")
-                buttons.append([InlineKeyboardButton(f"👤 {t_name} ({t_cls})", callback_data=f"msg_to:{uid}")])
-            buttons.append([InlineKeyboardButton("◀️ Orqaga", callback_data="btn_msg_menu")])
+                buttons.append([InlineKeyboardButton(f"{t_name} ({t_cls})", callback_data=f"msg_to:{uid}", icon_custom_emoji_id=TG_ICONS["CABINET"])])
+            buttons.append([InlineKeyboardButton("Orqaga", callback_data="btn_msg_menu", icon_custom_emoji_id=TG_ICONS["BACK"])])
 
             req_kb = ReplyKeyboardMarkup(
                 [
                     [
                         KeyboardButton(
-                            text="👤 Ustozni kontaktlardan tanlash",
+                            text="Ustozni kontaktlardan tanlash",
+                            icon_custom_emoji_id=TG_ICONS["CABINET"],
                             request_users=KeyboardButtonRequestUsers(
                                 request_id=2,
                                 max_quantity=1,
@@ -1935,7 +1970,7 @@ async def process_update(update_data: dict):
                             )
                         )
                     ],
-                    [KeyboardButton(text="❌ Bekor qilish")]
+                    [KeyboardButton(text="Bekor qilish", icon_custom_emoji_id=TG_ICONS["CANCEL"])]
                 ],
                 resize_keyboard=True,
                 one_time_keyboard=True
@@ -1975,7 +2010,7 @@ async def process_update(update_data: dict):
                 "target_class": target_cls
             })
             cancel_kb = ReplyKeyboardMarkup(
-                [[KeyboardButton(text="❌ Bekor qilish")]],
+                [[KeyboardButton(text="Bekor qilish", icon_custom_emoji_id=TG_ICONS["CANCEL"])]],
                 resize_keyboard=True,
                 one_time_keyboard=True
             )
@@ -2006,7 +2041,7 @@ async def process_update(update_data: dict):
                 return
             save_wizard_state(user_id, {"step": "MSG_WAIT_TEXT_ALL"})
             cancel_kb = ReplyKeyboardMarkup(
-                [[KeyboardButton(text="❌ Bekor qilish")]],
+                [[KeyboardButton(text="Bekor qilish", icon_custom_emoji_id=TG_ICONS["CANCEL"])]],
                 resize_keyboard=True,
                 one_time_keyboard=True
             )
@@ -2026,7 +2061,7 @@ async def process_update(update_data: dict):
 
         elif data == "wiz_cancel":
             clear_wizard_state(user_id)
-            await query.edit_message_text("❌ Bekor qilindi.", reply_markup=get_back_keyboard())
+            await query.edit_message_text(f"{TG_EMOJIS['FORBIDDEN']} Bekor qilindi.", reply_markup=get_back_keyboard())
 
     await app.shutdown()
 

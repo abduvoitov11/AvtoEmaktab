@@ -482,6 +482,8 @@ async def process_account(browser, bot: Bot, acc: dict):
     try:
         logger.info(f"[BROWSER] {login} — Aqlli browsing sessiyasi boshlanmoqda...")
 
+        logger.info(f"[WAIT] {login} — Rasm olishdan oldin sahifa to'liq yuklanishi uchun 3 soniya kutilmoqda...")
+        await asyncio.sleep(random.uniform(3.0, 3.8))
         photo_path = os.path.join(MEDIA_DIR, f"{login}.png")
         await page.screenshot(path=photo_path, full_page=False)
         logger.info(f"[SCREENSHOT] Bosh sahifa skrinshoti olindi.")
@@ -490,88 +492,122 @@ async def process_account(browser, bot: Bot, acc: dict):
         await smooth_scroll_up(page, steps=2)
         await asyncio.sleep(random.uniform(0.5, 1.0))
 
-        nav_selectors = [
-            'a:has-text("Kundalik")',
-            'a:has-text("Дневник")',
-            'a:has-text("Dnevnik")',
-            'a:has-text("Dars jadvali")',
-            'a:has-text("Расписание")',
-            'a:has-text("Jadval")',
-            'a:has-text("Yangiliklar")',
-            'a:has-text("Лента")',
-            'a:has-text("Novosti")',
-            'a:has-text("Baholar")',
-            'a:has-text("Оценки")',
-            'a:has-text("Baholar tasmasi")',
-            'a:has-text("Reyting")',
-            'a:has-text("Рейтинг")',
+        buttons_eval_script = (
+            "() => {\n"
+            "    const blacklist = ['chiqish', 'выход', 'logout', 'log out', 'signout', 'exit', 'delete', 'o\\'chirish', 'sozlamalar', 'settings', 'parol'];\n"
+            "    const candidates = [];\n"
+            "    const seen = new Set();\n"
+            "    const elements = Array.from(document.querySelectorAll('nav a, header a, .menu a, .navigation a, .tabs a, .userfeed a, .important-links a, .quick-links a, a'));\n"
+            "    for (let el of elements) {\n"
+            "        const text = (el.innerText || el.textContent || '').trim();\n"
+            "        const href = (el.getAttribute('href') || '').trim();\n"
+            "        if (!text || text.length < 3 || text.length > 35) continue;\n"
+            "        if (seen.has(text)) continue;\n"
+            "        const lower = text.toLowerCase();\n"
+            "        if (blacklist.some(b => lower.includes(b))) continue;\n"
+            "        if (href.startsWith('http') && !href.includes('emaktab.uz')) continue;\n"
+            "        if (href.includes('logout') || href.includes('exit') || href.startsWith('javascript:')) continue;\n"
+            "        const rect = el.getBoundingClientRect();\n"
+            "        if (rect.width > 0 && rect.height > 0) {\n"
+            "            seen.add(text);\n"
+            "            candidates.push(text);\n"
+            "        }\n"
+            "    }\n"
+            "    return candidates;\n"
+            "}"
+        )
+
+        discovered_texts = []
+        try:
+            discovered_texts = await page.evaluate(buttons_eval_script)
+        except Exception as eval_err:
+            logger.debug(f"[~] Tugmalarni skan qilishda xato: {eval_err}")
+
+        fallback_candidates = [
+            "Kundalik", "Dnevnik", "Dars jadvali", "Расписание",
+            "Yangiliklar", "Baholar", "Оценки", "Reyting", "Рейтинг",
+            "Uy vazifasi", "Profil", "Fanlar", "Jadval", "Lenta"
         ]
 
-        visited_texts = set()
-        for selector in nav_selectors:
-            try:
-                btn = await page.query_selector(selector)
-                if not btn:
-                    continue
-                btn_text = (await btn.inner_text()).strip()
-                if btn_text in visited_texts:
-                    continue
-                visited_texts.add(btn_text)
+        if not discovered_texts or len(discovered_texts) < 2:
+            discovered_texts = list(fallback_candidates)
 
-                logger.info(f"[CLICK] '{btn_text}' sahifasiga o'tilmoqda...")
-                await btn.click()
-                await page.wait_for_load_state("domcontentloaded", timeout=12000)
-                await asyncio.sleep(random.uniform(1.2, 2.0))
+        random.shuffle(discovered_texts)
+        chosen_count = min(len(discovered_texts), random.randint(3, 5))
+        selected_targets = discovered_texts[:chosen_count]
+        logger.info(f"[SMART] {login} — {len(discovered_texts)} ta tugma aniqlandi, {len(selected_targets)} tasi tanlab olindi: {', '.join(selected_targets)}")
 
-                await smooth_scroll_down(page, steps=random.randint(2, 4))
-                await asyncio.sleep(random.uniform(0.8, 1.5))
-                await smooth_scroll_up(page, steps=random.randint(1, 3))
-                await asyncio.sleep(random.uniform(0.5, 1.0))
-
-            except Exception as ex:
-                logger.debug(f"[~] '{selector}' bosilmadi: {ex}")
+        visited_targets = set()
+        for target_text in selected_targets:
+            if target_text in visited_targets:
                 continue
+            visited_targets.add(target_text)
 
-        sidebar_selectors = [
-            '.user-info, .profile-link, a:has-text("Profil"), a:has-text("Профиль")',
-            'a:has-text("Xabar"), a:has-text("Bildirishnoma"), .notification-link',
-        ]
-        for selector in sidebar_selectors:
+            clicked_successfully = False
             try:
-                btn = await page.query_selector(selector)
-                if btn:
-                    btn_text = (await btn.inner_text()).strip()[:30]
-                    if btn_text not in visited_texts:
-                        visited_texts.add(btn_text)
-                        logger.info(f"[CLICK] Panel: '{btn_text}' bosilmoqda...")
-                        await btn.click()
-                        await page.wait_for_load_state("domcontentloaded", timeout=10000)
-                        await asyncio.sleep(random.uniform(1.0, 1.8))
-                        await smooth_scroll_down(page, steps=2)
-                        await asyncio.sleep(random.uniform(0.6, 1.0))
-                        await smooth_scroll_up(page, steps=2)
-                        await asyncio.sleep(random.uniform(0.4, 0.8))
+                locator = page.get_by_text(target_text, exact=False).first
+                if await locator.is_visible():
+                    logger.info(f"[CLICK] '{target_text}' tugmasi bosilmoqda...")
+                    await locator.scroll_into_view_if_needed(timeout=4000)
+                    await asyncio.sleep(random.uniform(0.5, 0.9))
+                    await locator.click(timeout=8000)
+                    clicked_successfully = True
             except Exception:
+                try:
+                    btn = await page.query_selector(f'a:has-text("{target_text}")')
+                    if btn and await btn.is_visible():
+                        logger.info(f"[CLICK] '{target_text}' selektor orqali bosilmoqda...")
+                        await btn.click(timeout=8000)
+                        clicked_successfully = True
+                except Exception as ex_sel:
+                    logger.debug(f"[~] '{target_text}' bosilmadi: {ex_sel}")
+
+            if not clicked_successfully:
                 continue
 
-        logger.info(f"[HOME] {login} — Bosh sahifani qidirib qaytilmoqda...")
-        home_found = False
+            try:
+                await page.wait_for_load_state("domcontentloaded", timeout=12000)
+            except Exception:
+                pass
 
+            await asyncio.sleep(random.uniform(1.8, 2.6))
+            await smooth_scroll_down(page, steps=random.randint(2, 4))
+            await asyncio.sleep(random.uniform(0.8, 1.4))
+            await smooth_scroll_up(page, steps=random.randint(1, 2))
+            await asyncio.sleep(random.uniform(0.6, 1.2))
+
+            logger.info(f"[BACK] '{target_text}' sahifasidan ortga qaytilmoqda...")
+            went_back = False
+            try:
+                await page.go_back(wait_until="domcontentloaded", timeout=10000)
+                await asyncio.sleep(random.uniform(1.2, 2.0))
+                went_back = True
+            except Exception:
+                pass
+
+            if not went_back or "login" in page.url:
+                try:
+                    await page.goto("https://emaktab.uz/userfeed", wait_until="domcontentloaded", timeout=12000)
+                    await asyncio.sleep(random.uniform(1.0, 1.5))
+                except Exception:
+                    pass
+
+        logger.info(f"[HOME] {login} — Bosh sahifaga yakuniy qaytish...")
+        home_found = False
         home_selectors = [
             'a.header__logo',
             'a[href="/"], a[href="/userfeed"], a[href="/home"]',
             'a:has-text("Bosh sahifa")',
             'a:has-text("Главная")',
-            'a:has-text("Главная страница")',
             '.logo a, .header-logo a',
-            'nav a:first-child',
+            'nav a:first-child'
         ]
         for selector in home_selectors:
             try:
                 btn = await page.query_selector(selector)
-                if btn:
+                if btn and await btn.is_visible():
                     logger.info(f"[OK] Bosh sahifa tugmasi topildi: '{selector}'")
-                    await btn.click()
+                    await btn.click(timeout=6000)
                     await page.wait_for_load_state("domcontentloaded", timeout=12000)
                     home_found = True
                     break
@@ -579,14 +615,22 @@ async def process_account(browser, bot: Bot, acc: dict):
                 continue
 
         if not home_found:
-            logger.info("[HOME] Bosh sahifa topilmadi — URL orqali o'tilmoqda...")
+            logger.info("[HOME] Bosh sahifa URL orqali ochilmoqda...")
             try:
                 await page.goto("https://emaktab.uz/userfeed", wait_until="domcontentloaded", timeout=15000)
                 home_found = True
             except Exception:
-                await page.go_back()
+                try:
+                    await page.go_back()
+                except Exception:
+                    pass
 
-        logger.info(f"[WAIT] {login} — Bosh sahifada 2 soniya kutilmoqda (video yakunlanmoqda)...")
+        await smooth_scroll_down(page, steps=2)
+        await asyncio.sleep(random.uniform(0.8, 1.3))
+        await smooth_scroll_up(page, steps=2)
+        await asyncio.sleep(random.uniform(1.2, 2.0))
+
+        logger.info(f"[WAIT] {login} — Bosh sahifada video yakunlanmoqda...")
         await asyncio.sleep(2.0)
 
         await page.close()

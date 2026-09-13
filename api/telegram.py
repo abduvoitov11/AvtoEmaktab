@@ -676,6 +676,7 @@ TG_ICONS = {
     "PIN": "5334798811304831817",
     "TRASH": "5334644244021781742",
     "KEY": "5334761857406215819",
+    "WRITE": "5435884367014536083",
     "ALERT": "5992531108036614018"
 }
 
@@ -1202,7 +1203,9 @@ async def process_update(update_data: dict):
             await app.shutdown()
             return
 
-        if user_id == ROOT_ID:
+        teachers = load_teachers()
+        uid_str = str(user_id)
+        if user_id == ROOT_ID or uid_str in teachers:
             wiz = load_wizard_state(user_id)
             if wiz and wiz.get("step"):
                 step = wiz.get("step")
@@ -1385,6 +1388,125 @@ async def process_update(update_data: dict):
                         reply_markup=t_kb,
                         parse_mode=ParseMode.HTML
                     )
+                    await app.shutdown()
+                    return
+
+                elif step == "STU_EDIT_PWD" and text:
+                    target_login = wiz.get("login", "")
+                    new_pwd = text.strip()
+                    if not new_pwd:
+                        await msg.reply_text(f"{TG_EMOJIS['FORBIDDEN']} Parol bo'sh bo'lishi mumkin emas!")
+                        await app.shutdown()
+                        return
+                    students = load_students()
+                    found_stu = None
+                    for s in students:
+                        if s.get("login") == target_login:
+                            s["password"] = new_pwd
+                            found_stu = s
+                            break
+                    if found_stu:
+                        save_students_locally(students)
+                        sync_file_to_github("students.json", students, f"feat(student): update password for {target_login}")
+                    clear_wizard_state(user_id)
+                    try:
+                        await msg.delete()
+                    except Exception:
+                        pass
+                    orig_mid = wiz.get("msg_id")
+                    s_sinf = found_stu.get("sinf", "") if found_stu else ""
+                    res_text = (
+                        f"{TG_EMOJIS['CHECK']} <b>Parol muvaffaqiyatli yangilandi!</b> {TG_EMOJIS['THUMB']}\n"
+                        f"━━━━━━━━━━━━━━━━━━━━━\n"
+                        f"{TG_EMOJIS['NERD']} <b>Login:</b> <code>{html.escape(target_login)}</code>\n"
+                        f"{TG_EMOJIS['UNLOCK']} <b>Yangi Parol:</b> <tg-spoiler>{html.escape(new_pwd)}</tg-spoiler>\n"
+                        f"{TG_EMOJIS['HOME']} <b>Sinf:</b> <b>{html.escape(s_sinf)}</b>\n\n"
+                        f"<i>O'zgarishlar darhol saqlandi va GitHub bilan sinxronlandi!</i>"
+                    )
+                    res_kb = InlineKeyboardMarkup([
+                        [InlineKeyboardButton("O'quvchi kartasiga qaytish", callback_data=f"stu_v:{target_login}", icon_custom_emoji_id=TG_ICONS["BACK"])],
+                        [InlineKeyboardButton("Sinf o'quvchilari", callback_data=f"stu_cls:{s_sinf}:0", icon_custom_emoji_id=TG_ICONS["STUDENTS"])],
+                        [InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])]
+                    ])
+                    if orig_mid:
+                        try:
+                            await app.bot.edit_message_text(
+                                chat_id=user_id,
+                                message_id=orig_mid,
+                                text=res_text,
+                                reply_markup=res_kb,
+                                parse_mode=ParseMode.HTML
+                            )
+                            await app.shutdown()
+                            return
+                        except Exception:
+                            pass
+                    await msg.reply_text(res_text, reply_markup=res_kb, parse_mode=ParseMode.HTML)
+                    await app.shutdown()
+                    return
+
+                elif step == "STU_EDIT_LOGIN" and text:
+                    old_login = wiz.get("login", "")
+                    new_login = text.strip().replace(" ", "")
+                    if not new_login:
+                        await msg.reply_text(f"{TG_EMOJIS['FORBIDDEN']} Login bo'sh bo'lishi mumkin emas!")
+                        await app.shutdown()
+                        return
+                    students = load_students()
+                    if any(s.get("login") == new_login and s.get("login") != old_login for s in students):
+                        await msg.reply_text(f"{TG_EMOJIS['FORBIDDEN']} Ushbu login boshqa o'quvchida mavjud! Boshqa login kiriting:")
+                        await app.shutdown()
+                        return
+                    found_stu = None
+                    for s in students:
+                        if s.get("login") == old_login:
+                            s["login"] = new_login
+                            found_stu = s
+                            break
+                    if found_stu:
+                        save_students_locally(students)
+                        sync_file_to_github("students.json", students, f"feat(student): rename {old_login} to {new_login}")
+                        old_sess = os.path.join(os.path.dirname(__file__), "..", "sessions", f"{old_login}.json")
+                        new_sess = os.path.join(os.path.dirname(__file__), "..", "sessions", f"{new_login}.json")
+                        if os.path.exists(old_sess):
+                            try:
+                                os.rename(old_sess, new_sess)
+                            except Exception:
+                                pass
+                    clear_wizard_state(user_id)
+                    try:
+                        await msg.delete()
+                    except Exception:
+                        pass
+                    orig_mid = wiz.get("msg_id")
+                    s_sinf = found_stu.get("sinf", "") if found_stu else ""
+                    res_text = (
+                        f"{TG_EMOJIS['CHECK']} <b>Login muvaffaqiyatli yangilandi!</b> {TG_EMOJIS['THUMB']}\n"
+                        f"━━━━━━━━━━━━━━━━━━━━━\n"
+                        f"{TG_EMOJIS['NERD']} <b>Eski Login:</b> <code>{html.escape(old_login)}</code>\n"
+                        f"{TG_EMOJIS['UNLOCK']} <b>Yangi Login:</b> <code>{html.escape(new_login)}</code>\n"
+                        f"{TG_EMOJIS['HOME']} <b>Sinf:</b> <b>{html.escape(s_sinf)}</b>\n\n"
+                        f"<i>O'zgarishlar darhol saqlandi va GitHub bilan sinxronlandi!</i>"
+                    )
+                    res_kb = InlineKeyboardMarkup([
+                        [InlineKeyboardButton("O'quvchi kartasiga qaytish", callback_data=f"stu_v:{new_login}", icon_custom_emoji_id=TG_ICONS["BACK"])],
+                        [InlineKeyboardButton("Sinf o'quvchilari", callback_data=f"stu_cls:{s_sinf}:0", icon_custom_emoji_id=TG_ICONS["STUDENTS"])],
+                        [InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])]
+                    ])
+                    if orig_mid:
+                        try:
+                            await app.bot.edit_message_text(
+                                chat_id=user_id,
+                                message_id=orig_mid,
+                                text=res_text,
+                                reply_markup=res_kb,
+                                parse_mode=ParseMode.HTML
+                            )
+                            await app.shutdown()
+                            return
+                        except Exception:
+                            pass
+                    await msg.reply_text(res_text, reply_markup=res_kb, parse_mode=ParseMode.HTML)
                     await app.shutdown()
                     return
 
@@ -1935,15 +2057,16 @@ async def process_update(update_data: dict):
                 lines = [
                     f"{TG_EMOJIS['GRAD']} <b>TIZIMDAGI O'QUVCHILAR:</b>",
                     "━━━━━━━━━━━━━━━━━━━━━",
-                    f"{TG_EMOJIS['CHART']} <b>Jami:</b> <b>{len(students)} ta o'quvchi</b>\n"
+                    f"{TG_EMOJIS['CHART']} <b>Jami:</b> <b>{len(students)} ta o'quvchi</b>\n",
+                    "<i>O'quvchilarni ko'rish va tahrirlash uchun sinfni tanlang:</i>"
                 ]
+                cls_btns = []
                 for sf, cnt in sorted(by_sinf.items()):
-                    lines.append(f"{TG_EMOJIS['HOME']} <b>{sf} sinfi:</b> {cnt} ta o'quvchi")
-                kb = InlineKeyboardMarkup([
-                    [InlineKeyboardButton("Yangi O'quvchi Qo'shish", callback_data="btn_add_student", icon_custom_emoji_id=TG_ICONS["ADD_STUDENT"], style="success")],
-                    [InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])]
-                ])
-                await msg.reply_text("\n".join(lines), reply_markup=kb, parse_mode=ParseMode.HTML)
+                    cls_btns.append([InlineKeyboardButton(f"{sf} sinfi ({cnt} ta o'quvchi)", callback_data=f"stu_cls:{sf}:0", icon_custom_emoji_id=TG_ICONS["STUDENTS"])])
+                if user_id == ROOT_ID:
+                    cls_btns.append([InlineKeyboardButton("Yangi O'quvchi Qo'shish", callback_data="btn_add_student", icon_custom_emoji_id=TG_ICONS["ADD_STUDENT"], style="success")])
+                cls_btns.append([InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])])
+                await msg.reply_text("\n".join(lines), reply_markup=InlineKeyboardMarkup(cls_btns), parse_mode=ParseMode.HTML)
                 await app.shutdown()
                 return
 
@@ -2120,11 +2243,48 @@ async def process_update(update_data: dict):
                 parse_mode=ParseMode.HTML
             )
         elif data == "btn_cabinet":
-            await query.edit_message_text(
-                text=get_cabinet_text(user_id, name),
-                reply_markup=get_back_keyboard(),
-                parse_mode=ParseMode.HTML
-            )
+            teachers = load_teachers()
+            uid_str = str(user_id)
+            if uid_str in teachers:
+                t_cls = teachers[uid_str].get("class", "")
+                kb = InlineKeyboardMarkup([
+                    [InlineKeyboardButton("Mening O'quvchilarim", callback_data=f"stu_cls:{t_cls}:0", icon_custom_emoji_id=TG_ICONS["STUDENTS"])],
+                    [
+                        InlineKeyboardButton("Haftalik Rejalar", callback_data="btn_schedule", icon_custom_emoji_id=TG_ICONS["SYNC"]),
+                        InlineKeyboardButton("Rasmiy Sayt", web_app=WebAppInfo(url=WEB_APP_URL), icon_custom_emoji_id=TG_ICONS["WEB"])
+                    ],
+                    [
+                        InlineKeyboardButton("Bog'lanish", url=f"https://t.me/{ADMIN_USERNAME}", icon_custom_emoji_id=TG_ICONS["CONTACT"]),
+                        InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])
+                    ]
+                ])
+                await query.edit_message_text(
+                    text=get_cabinet_text(user_id, name),
+                    reply_markup=kb,
+                    parse_mode=ParseMode.HTML
+                )
+            elif user_id == ROOT_ID:
+                kb = InlineKeyboardMarkup([
+                    [InlineKeyboardButton("O'quvchilar Ro'yxati", callback_data="btn_admin_students", icon_custom_emoji_id=TG_ICONS["STUDENTS"])],
+                    [
+                        InlineKeyboardButton("Ustozlar Ro'yxati", callback_data="btn_admin_teachers", icon_custom_emoji_id=TG_ICONS["TEACHERS"]),
+                        InlineKeyboardButton("Haftalik Rejalar", callback_data="btn_schedule", icon_custom_emoji_id=TG_ICONS["SYNC"])
+                    ],
+                    [
+                        InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])
+                    ]
+                ])
+                await query.edit_message_text(
+                    text=get_cabinet_text(user_id, name),
+                    reply_markup=kb,
+                    parse_mode=ParseMode.HTML
+                )
+            else:
+                await query.edit_message_text(
+                    text=get_cabinet_text(user_id, name),
+                    reply_markup=get_back_keyboard(),
+                    parse_mode=ParseMode.HTML
+                )
         elif data == "btn_tariffs":
             await query.edit_message_text(
                 text=get_tariffs_text(),
@@ -2866,20 +3026,340 @@ async def process_update(update_data: dict):
             lines = [
                 f"{TG_EMOJIS['GRAD']} <b>TIZIMDAGI O'QUVCHILAR RO'YXATI:</b>",
                 "━━━━━━━━━━━━━━━━━━━━━",
-                f"{TG_EMOJIS['CHART']} <b>Jami o'quvchilar:</b> <b>{len(students)} ta</b>\n"
+                f"{TG_EMOJIS['CHART']} <b>Jami o'quvchilar:</b> <b>{len(students)} ta</b>\n",
+                "<i>O'quvchilarni ko'rish va tahrirlash uchun sinfni tanlang:</i>"
             ]
+            cls_btns = []
             for sf, cnt in sorted(by_sinf.items()):
-                lines.append(f"{TG_EMOJIS['HOME']} <b>{sf} sinfi:</b> {cnt} ta o'quvchi")
-            lines.append("\n<i>Yangi o'quvchi qo'shish uchun quyidagi tugmani bosing:</i>")
-            kb = InlineKeyboardMarkup([
-                [InlineKeyboardButton("Yangi O'quvchi Qo'shish", callback_data="btn_add_student", icon_custom_emoji_id=TG_ICONS["ADD_STUDENT"], style="success")],
-                [InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])]
+                cls_btns.append([InlineKeyboardButton(f"{sf} sinfi ({cnt} ta o'quvchi)", callback_data=f"stu_cls:{sf}:0", icon_custom_emoji_id=TG_ICONS["STUDENTS"])])
+            cls_btns.append([InlineKeyboardButton("Yangi O'quvchi Qo'shish", callback_data="btn_add_student", icon_custom_emoji_id=TG_ICONS["ADD_STUDENT"], style="success")])
+            cls_btns.append([InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])])
+            await query.edit_message_text(
+                text="\n".join(lines),
+                reply_markup=InlineKeyboardMarkup(cls_btns),
+                parse_mode=ParseMode.HTML
+            )
+
+        elif data.startswith("stu_cls:"):
+            parts = data.split(":")
+            sinf = parts[1]
+            page = int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else 0
+            teachers = load_teachers()
+            uid_str = str(user_id)
+            if user_id != ROOT_ID:
+                if uid_str not in teachers or teachers[uid_str].get("class", "").upper() != sinf.upper():
+                    await query.answer("Ruxsat yo'q!", show_alert=True)
+                    await app.shutdown()
+                    return
+            students = load_students()
+            class_students = [s for s in students if s.get("sinf", "").upper() == sinf.upper()]
+            class_students.sort(key=lambda x: str(x.get("login", "")).lower())
+            PAGE_SIZE = 8
+            total_count = len(class_students)
+            total_pages = max(1, (total_count + PAGE_SIZE - 1) // PAGE_SIZE)
+            page = max(0, min(page, total_pages - 1))
+            start_idx = page * PAGE_SIZE
+            end_idx = start_idx + PAGE_SIZE
+            page_items = class_students[start_idx:end_idx]
+
+            lines = [
+                f"{TG_EMOJIS['GRAD']} <b>{html.escape(sinf)} SINFI O'QUVCHILARI:</b>",
+                "━━━━━━━━━━━━━━━━━━━━━",
+                f"{TG_EMOJIS['CHART']} <b>Jami o'quvchilar:</b> {total_count} ta",
+                f"{TG_EMOJIS['SEARCH']} <b>Sahifa:</b> {page + 1} / {total_pages}\n",
+                "<i>Tahrirlash yoki ko'rish uchun o'quvchini bosing:</i>"
+            ]
+            stu_btns = []
+            row = []
+            for s in page_items:
+                s_log = str(s.get("login", ""))
+                disp = s_log if len(s_log) <= 14 else s_log[:12] + ".."
+                row.append(InlineKeyboardButton(f"👤 {disp}", callback_data=f"stu_v:{s_log}"))
+                if len(row) == 2:
+                    stu_btns.append(row)
+                    row = []
+            if row:
+                stu_btns.append(row)
+
+            nav_row = []
+            if page > 0:
+                nav_row.append(InlineKeyboardButton("◀️ Oldingi", callback_data=f"stu_cls:{sinf}:{page - 1}"))
+            nav_row.append(InlineKeyboardButton(f"📄 {page + 1}/{total_pages}", callback_data=f"stu_cls:{sinf}:{page}"))
+            if page < total_pages - 1:
+                nav_row.append(InlineKeyboardButton("Keyingi ▶️", callback_data=f"stu_cls:{sinf}:{page + 1}"))
+            if len(nav_row) > 1:
+                stu_btns.append(nav_row)
+
+            back_cb = "btn_admin_students" if user_id == ROOT_ID else "btn_cabinet"
+            stu_btns.append([
+                InlineKeyboardButton("Orqaga", callback_data=back_cb, icon_custom_emoji_id=TG_ICONS["BACK"]),
+                InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])
             ])
             await query.edit_message_text(
                 text="\n".join(lines),
-                reply_markup=kb,
+                reply_markup=InlineKeyboardMarkup(stu_btns),
                 parse_mode=ParseMode.HTML
             )
+
+        elif data.startswith("stu_v:"):
+            target_login = data.split(":", 1)[1]
+            students = load_students()
+            student = next((s for s in students if s.get("login") == target_login), None)
+            if not student:
+                await query.answer("O'quvchi topilmadi!", show_alert=True)
+                await app.shutdown()
+                return
+            sinf = student.get("sinf", "")
+            teachers = load_teachers()
+            uid_str = str(user_id)
+            if user_id != ROOT_ID:
+                if uid_str not in teachers or teachers[uid_str].get("class", "").upper() != sinf.upper():
+                    await query.answer("Ruxsat yo'q!", show_alert=True)
+                    await app.shutdown()
+                    return
+            text = (
+                f"{TG_EMOJIS['GRAD']} <b>O'QUVCHI KARTASI:</b>\n"
+                f"━━━━━━━━━━━━━━━━━━━━━\n"
+                f"{TG_EMOJIS['NERD']} <b>Login:</b> <code>{html.escape(student.get('login', ''))}</code>\n"
+                f"{TG_EMOJIS['UNLOCK']} <b>Parol:</b> <tg-spoiler>{html.escape(student.get('password', ''))}</tg-spoiler>\n"
+                f"{TG_EMOJIS['HOME']} <b>Sinf:</b> <b>{html.escape(sinf)}</b>\n"
+                f"{TG_EMOJIS['TEACHER']} <b>Ustoz:</b> <b>{html.escape(student.get('teacher_name', ''))}</b> (<code>{student.get('chat_id', '')}</code>)\n"
+                f"{TG_EMOJIS['TIMER']} <b>Qo'shilgan sana:</b> {html.escape(student.get('added_at', 'Aniqlanmagan'))}\n\n"
+                f"<i>Quyidagi tugmalar orqali ma'lumotlarni tahrirlashingiz mumkin:</i>"
+            )
+            v_btns = [
+                [
+                    InlineKeyboardButton("Parolni o'zgartirish", callback_data=f"stu_ep:{target_login}", icon_custom_emoji_id=TG_ICONS["KEY"]),
+                    InlineKeyboardButton("Logini o'zgartirish", callback_data=f"stu_el:{target_login}", icon_custom_emoji_id=TG_ICONS["WRITE"])
+                ]
+            ]
+            if user_id == ROOT_ID:
+                v_btns.append([
+                    InlineKeyboardButton("Sinf / Ustozni o'zgartirish", callback_data=f"stu_es:{target_login}", icon_custom_emoji_id=TG_ICONS["SYNC"])
+                ])
+                v_btns.append([
+                    InlineKeyboardButton("O'quvchini o'chirish", callback_data=f"stu_dq:{target_login}", icon_custom_emoji_id=TG_ICONS["CANCEL"], style="danger")
+                ])
+            v_btns.append([
+                InlineKeyboardButton("Orqaga", callback_data=f"stu_cls:{sinf}:0", icon_custom_emoji_id=TG_ICONS["BACK"]),
+                InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])
+            ])
+            await query.edit_message_text(
+                text=text,
+                reply_markup=InlineKeyboardMarkup(v_btns),
+                parse_mode=ParseMode.HTML
+            )
+
+        elif data.startswith("stu_ep:"):
+            target_login = data.split(":", 1)[1]
+            students = load_students()
+            student = next((s for s in students if s.get("login") == target_login), None)
+            if not student:
+                await query.answer("O'quvchi topilmadi!", show_alert=True)
+                await app.shutdown()
+                return
+            sinf = student.get("sinf", "")
+            save_wizard_state(user_id, {
+                "step": "STU_EDIT_PWD",
+                "login": target_login,
+                "msg_id": query.message.message_id
+            })
+            text = (
+                f"{TG_EMOJIS['KEY']} <b>PAROLNI O'ZGARTIRISH:</b>\n"
+                f"━━━━━━━━━━━━━━━━━━━━━\n"
+                f"{TG_EMOJIS['NERD']} <b>O'quvchi:</b> <code>{html.escape(target_login)}</code> ({html.escape(sinf)})\n"
+                f"{TG_EMOJIS['UNLOCK']} <b>Hozirgi parol:</b> <code>{html.escape(student.get('password', ''))}</code>\n\n"
+                f"Yangi parolni xabar sifatida yozib yuboring:\n"
+                f"<i>(Masalan: <code>yangi_parol123</code>)</i>"
+            )
+            cancel_kb = InlineKeyboardMarkup([
+                [InlineKeyboardButton("Bekor qilish", callback_data=f"stu_v:{target_login}", icon_custom_emoji_id=TG_ICONS["CANCEL"], style="danger")]
+            ])
+            await query.edit_message_text(text=text, reply_markup=cancel_kb, parse_mode=ParseMode.HTML)
+
+        elif data.startswith("stu_el:"):
+            target_login = data.split(":", 1)[1]
+            students = load_students()
+            student = next((s for s in students if s.get("login") == target_login), None)
+            if not student:
+                await query.answer("O'quvchi topilmadi!", show_alert=True)
+                await app.shutdown()
+                return
+            sinf = student.get("sinf", "")
+            save_wizard_state(user_id, {
+                "step": "STU_EDIT_LOGIN",
+                "login": target_login,
+                "msg_id": query.message.message_id
+            })
+            text = (
+                f"{TG_EMOJIS['WRITE']} <b>LOGINNI O'ZGARTIRISH:</b>\n"
+                f"━━━━━━━━━━━━━━━━━━━━━\n"
+                f"{TG_EMOJIS['NERD']} <b>Hozirgi login:</b> <code>{html.escape(target_login)}</code> ({html.escape(sinf)})\n\n"
+                f"Yangi eMaktab loginini xabar sifatida yozib yuboring:\n"
+                f"<i>(Bo'sh joylarsiz, masalan: <code>yangi_login12</code>)</i>"
+            )
+            cancel_kb = InlineKeyboardMarkup([
+                [InlineKeyboardButton("Bekor qilish", callback_data=f"stu_v:{target_login}", icon_custom_emoji_id=TG_ICONS["CANCEL"], style="danger")]
+            ])
+            await query.edit_message_text(text=text, reply_markup=cancel_kb, parse_mode=ParseMode.HTML)
+
+        elif data.startswith("stu_es:"):
+            if user_id != ROOT_ID:
+                await query.answer("Ruxsat yo'q!", show_alert=True)
+                await app.shutdown()
+                return
+            target_login = data.split(":", 1)[1]
+            students = load_students()
+            student = next((s for s in students if s.get("login") == target_login), None)
+            if not student:
+                await query.answer("O'quvchi topilmadi!", show_alert=True)
+                await app.shutdown()
+                return
+            teachers = load_teachers()
+            buttons = []
+            for tid, t in teachers.items():
+                t_name = t.get("name", "Ustoz")
+                t_cls = t.get("class", "Sinf")
+                buttons.append([InlineKeyboardButton(f"👩‍🏫 {t_name} ({t_cls})", callback_data=f"stu_mv:{target_login}:{tid}", icon_custom_emoji_id=TG_ICONS["TEACHERS"])])
+            buttons.append([InlineKeyboardButton("Bekor qilish", callback_data=f"stu_v:{target_login}", icon_custom_emoji_id=TG_ICONS["CANCEL"], style="danger")])
+            text = (
+                f"{TG_EMOJIS['SYNC']} <b>SINF VA USTOZNI O'ZGARTIRISH:</b>\n"
+                f"━━━━━━━━━━━━━━━━━━━━━\n"
+                f"<b>O'quvchi:</b> <code>{html.escape(target_login)}</code>\n"
+                f"<b>Hozirgi sinfi:</b> {html.escape(student.get('sinf', ''))} (Ustoz: {html.escape(student.get('teacher_name', ''))})\n\n"
+                f"Ushbu o'quvchini qaysi ustoz va sinfga o'tkazmoqchisiz? Tanlang:"
+            )
+            await query.edit_message_text(text=text, reply_markup=InlineKeyboardMarkup(buttons), parse_mode=ParseMode.HTML)
+
+        elif data.startswith("stu_mv:"):
+            if user_id != ROOT_ID:
+                await query.answer("Ruxsat yo'q!", show_alert=True)
+                await app.shutdown()
+                return
+            parts = data.split(":")
+            target_login = parts[1]
+            new_tid = parts[2]
+            teachers = load_teachers()
+            new_t = teachers.get(new_tid)
+            if not new_t:
+                await query.answer("Ustoz topilmadi!", show_alert=True)
+                await app.shutdown()
+                return
+            students = load_students()
+            found_stu = None
+            old_tid = None
+            for s in students:
+                if s.get("login") == target_login:
+                    old_tid = str(s.get("chat_id", ""))
+                    s["chat_id"] = int(new_tid)
+                    s["sinf"] = new_t.get("class", "Aniqlanmagan")
+                    s["teacher_name"] = new_t.get("name", "Ustoz")
+                    found_stu = s
+                    break
+            if found_stu:
+                save_students_locally(students)
+                sync_file_to_github("students.json", students, f"chore(student): move {target_login} to {new_t.get('name')}")
+                if old_tid and old_tid != new_tid and old_tid in teachers:
+                    teachers[old_tid]["students_count"] = max(0, int(teachers[old_tid].get("students_count", 1)) - 1)
+                    teachers[new_tid]["students_count"] = int(teachers[new_tid].get("students_count", 0)) + 1
+                    save_teachers_locally(teachers)
+                    sync_file_to_github("teachers.json", teachers, f"chore(teachers): update counts after moving {target_login}")
+            await query.answer("O'quvchi yangi ustozga o'tkazildi!", show_alert=False)
+            sinf = found_stu.get("sinf", "") if found_stu else ""
+            text = (
+                f"{TG_EMOJIS['CHECK']} <b>O'quvchi muvaffaqiyatli o'tkazildi!</b> {TG_EMOJIS['THUMB']}\n"
+                f"━━━━━━━━━━━━━━━━━━━━━\n"
+                f"{TG_EMOJIS['NERD']} <b>Login:</b> <code>{html.escape(target_login)}</code>\n"
+                f"{TG_EMOJIS['UNLOCK']} <b>Parol:</b> <tg-spoiler>{html.escape(found_stu.get('password', '')) if found_stu else ''}</tg-spoiler>\n"
+                f"{TG_EMOJIS['HOME']} <b>Yangi Sinf:</b> <b>{html.escape(sinf)}</b>\n"
+                f"{TG_EMOJIS['TEACHER']} <b>Yangi Ustoz:</b> <b>{html.escape(found_stu.get('teacher_name', '')) if found_stu else ''}</b>\n\n"
+                f"<i>Tizim va GitHub bilan real-time sinxronlandi.</i>"
+            )
+            v_btns = [
+                [
+                    InlineKeyboardButton("Parolni o'zgartirish", callback_data=f"stu_ep:{target_login}", icon_custom_emoji_id=TG_ICONS["KEY"]),
+                    InlineKeyboardButton("Logini o'zgartirish", callback_data=f"stu_el:{target_login}", icon_custom_emoji_id=TG_ICONS["WRITE"])
+                ],
+                [
+                    InlineKeyboardButton("Sinf / Ustozni o'zgartirish", callback_data=f"stu_es:{target_login}", icon_custom_emoji_id=TG_ICONS["SYNC"])
+                ],
+                [
+                    InlineKeyboardButton("O'quvchini o'chirish", callback_data=f"stu_dq:{target_login}", icon_custom_emoji_id=TG_ICONS["CANCEL"], style="danger")
+                ],
+                [
+                    InlineKeyboardButton("Orqaga", callback_data=f"stu_cls:{sinf}:0", icon_custom_emoji_id=TG_ICONS["BACK"]),
+                    InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])
+                ]
+            ]
+            await query.edit_message_text(text=text, reply_markup=InlineKeyboardMarkup(v_btns), parse_mode=ParseMode.HTML)
+
+        elif data.startswith("stu_dq:"):
+            if user_id != ROOT_ID:
+                await query.answer("Ruxsat yo'q!", show_alert=True)
+                await app.shutdown()
+                return
+            target_login = data.split(":", 1)[1]
+            students = load_students()
+            student = next((s for s in students if s.get("login") == target_login), None)
+            if not student:
+                await query.answer("O'quvchi topilmadi!", show_alert=True)
+                await app.shutdown()
+                return
+            sinf = student.get("sinf", "")
+            text = (
+                f"{TG_EMOJIS['ALERT']} <b>O'QUVCHINI O'CHIRISHNI TASDIQLAYSIZMI?</b>\n"
+                f"━━━━━━━━━━━━━━━━━━━━━\n"
+                f"{TG_EMOJIS['NERD']} <b>Login:</b> <code>{html.escape(target_login)}</code>\n"
+                f"{TG_EMOJIS['HOME']} <b>Sinf:</b> <b>{html.escape(sinf)}</b>\n"
+                f"{TG_EMOJIS['TEACHER']} <b>Ustoz:</b> {html.escape(student.get('teacher_name', ''))}\n\n"
+                f"{TG_EMOJIS['FORBIDDEN']} <i>Ushbu o'quvchi monitoring ro'yxatidan butunlay o'chiriladi!</i>"
+            )
+            d_btns = [
+                [InlineKeyboardButton("Ha, butunlay o'chirilsin", callback_data=f"stu_dy:{target_login}", icon_custom_emoji_id=TG_ICONS["CANCEL"], style="danger")],
+                [InlineKeyboardButton("Bekor qilish", callback_data=f"stu_v:{target_login}", icon_custom_emoji_id=TG_ICONS["BACK"])]
+            ]
+            await query.edit_message_text(text=text, reply_markup=InlineKeyboardMarkup(d_btns), parse_mode=ParseMode.HTML)
+
+        elif data.startswith("stu_dy:"):
+            if user_id != ROOT_ID:
+                await query.answer("Ruxsat yo'q!", show_alert=True)
+                await app.shutdown()
+                return
+            target_login = data.split(":", 1)[1]
+            students = load_students()
+            student = next((s for s in students if s.get("login") == target_login), None)
+            if not student:
+                await query.answer("O'quvchi topilmadi!", show_alert=True)
+                await app.shutdown()
+                return
+            sinf = student.get("sinf", "")
+            t_id = str(student.get("chat_id", ""))
+            students = [s for s in students if s.get("login") != target_login]
+            save_students_locally(students)
+            sync_file_to_github("students.json", students, f"chore(student): remove {target_login}")
+            teachers = load_teachers()
+            if t_id and t_id in teachers:
+                teachers[t_id]["students_count"] = max(0, int(teachers[t_id].get("students_count", 1)) - 1)
+                save_teachers_locally(teachers)
+                sync_file_to_github("teachers.json", teachers, f"chore(teachers): decrement count after removing {target_login}")
+            sess_f = os.path.join(os.path.dirname(__file__), "..", "sessions", f"{target_login}.json")
+            if os.path.exists(sess_f):
+                try:
+                    os.remove(sess_f)
+                except Exception:
+                    pass
+            text = (
+                f"{TG_EMOJIS['CHECK']} <b>O'quvchi muvaffaqiyatli o'chirildi!</b> {TG_EMOJIS['THUMB']}\n"
+                f"━━━━━━━━━━━━━━━━━━━━━\n"
+                f"<b>Login:</b> <code>{html.escape(target_login)}</code>\n"
+                f"<b>Sinf:</b> {html.escape(sinf)}\n\n"
+                f"<i>Monitoring bazasi va GitHub bilan real-time yangilandi.</i>"
+            )
+            p_btns = [
+                [InlineKeyboardButton(f"{sinf} sinfi o'quvchilari", callback_data=f"stu_cls:{sinf}:0", icon_custom_emoji_id=TG_ICONS["STUDENTS"])],
+                [InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])]
+            ]
+            await query.edit_message_text(text=text, reply_markup=InlineKeyboardMarkup(p_btns), parse_mode=ParseMode.HTML)
 
         elif data.startswith("stu_t:"):
             if user_id != ROOT_ID:

@@ -9,6 +9,9 @@ bot.py
 *.html
 *.py
 *.json
+!teachers.json
+!students.json
+!schedule_config.json
 
 media/
 screenshots/

@@ -107,6 +107,30 @@ def load_accounts_by_class(file_paths=None):
     classes = {}
     seen_logins = set()
 
+    students_json_path = os.path.join(BASE_DIR, "students.json")
+    if os.path.exists(students_json_path):
+        try:
+            import json
+            with open(students_json_path, "r", encoding="utf-8") as f:
+                s_list = json.load(f)
+                if isinstance(s_list, list):
+                    for item in s_list:
+                        l_str = str(item.get("login", "")).strip()
+                        p_str = str(item.get("password", "")).strip()
+                        if l_str and p_str and l_str not in seen_logins:
+                            seen_logins.add(l_str)
+                            sinf_name = str(item.get("sinf", "9-B")).strip().upper()
+                            if sinf_name not in classes:
+                                classes[sinf_name] = []
+                            classes[sinf_name].append({
+                                "login": l_str,
+                                "password": p_str,
+                                "chat_id": int(item.get("chat_id", 0)) if item.get("chat_id") else config.SUPER_ADMIN_ID,
+                                "sinf": sinf_name
+                            })
+        except Exception as e:
+            logger.error(f"students.json ni o'qishda xato: {e}")
+
     for fp in file_paths:
         if not os.path.exists(fp):
             logger.warning(f"Excel fayl topilmadi: {fp}")
@@ -147,7 +171,7 @@ def load_accounts_by_class(file_paths=None):
             logger.error(f"{fp} ni o'qishda xato: {e}")
 
     total = sum(len(v) for v in classes.values())
-    logger.info(f"Excel fayllardan {len(classes)} ta sinf bo'yicha jami {total} ta hisob yuklandi.")
+    logger.info(f"Jami {len(classes)} ta sinf bo'yicha {total} ta hisob yuklandi.")
     return classes
 
 

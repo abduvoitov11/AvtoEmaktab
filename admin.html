@@ -417,6 +417,57 @@
         .btn-action.delete { border-color: rgba(218, 54, 51, 0.4); color: #f85149; }
         .btn-refresh { background: none; border: none; color: var(--accent); font-size: 12px; cursor: pointer; }
 
+        .student-item {
+            background: #090d13;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 10px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            transition: border-color 0.2s;
+        }
+        .student-item:hover {
+            border-color: #388bfd;
+        }
+        .stu-badge {
+            background: rgba(56, 139, 253, 0.15);
+            color: #58a6ff;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 4px;
+        }
+        .copy-chip {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 4px;
+            padding: 2px 6px;
+            font-family: monospace;
+            cursor: pointer;
+            color: #f0f6fc;
+        }
+        .copy-chip:hover {
+            border-color: #58a6ff;
+            color: #58a6ff;
+        }
+        .btn-del-stu {
+            background: rgba(218, 54, 51, 0.15);
+            border: 1px solid rgba(218, 54, 51, 0.4);
+            color: #f85149;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-del-stu:hover {
+            background: #da3633;
+            color: #fff;
+        }
+
         .live-sync-indicator {
             display: inline-flex;
             align-items: center;
@@ -713,6 +764,63 @@
                 <p style="font-size:12px; color:#8b949e; text-align:center;">Yuklanmoqda...</p>
             </div>
         </div>
+
+        <div class="card">
+            <h2>
+                <span>👥 O'quvchilar Boshqaruv Markazi</span>
+                <button class="btn-refresh" onclick="loadStudents(false)">🔄 Yangilash</button>
+            </h2>
+
+            <div class="stats-row" style="display:flex; justify-content:space-around; margin:10px 0; font-size:12px; color:#8b949e; background:#090d13; padding:10px; border-radius:8px; border:1px solid rgba(48,54,61,0.6);">
+                <span>🎒 Jami O'quvchilar: <b id="stuTotalCount" style="color:#58a6ff;">0 ta</b></span>
+                <span>🏫 Faol Sinflar: <b id="stuClassCount" style="color:#3fb950;">0 sinf</b></span>
+                <span>👩‍🏫 Ustozlar: <b id="stuTeacherCount" style="color:#f0f6fc;">0 ta</b></span>
+            </div>
+
+            <div style="background:#0d1117; border:1px solid var(--border-color); border-radius:8px; padding:12px; margin-bottom:14px;">
+                <h3 style="font-size:13px; color:#f0f6fc; margin-bottom:10px; display:flex; align-items:center; gap:6px;">
+                    <span>➕</span>
+                    <span>Yangi O'quvchi Qo'shish</span>
+                </h3>
+                <form id="addStudentForm" onsubmit="event.preventDefault(); submitNewStudent();">
+                    <div class="form-group">
+                        <label>Biriktiriladigan Ustozni tanlang (Sinfi avtomatik ulanadi):</label>
+                        <select id="newStuTeacher" class="time-select" style="width:100%; text-align:left; font-size:13px;" required></select>
+                    </div>
+
+                    <div class="row">
+                        <div class="form-group">
+                            <label>O'quvchi eMaktab Logini:</label>
+                            <input type="text" id="newStuLogin" placeholder="Masalan: azizbek_rustamov" required>
+                        </div>
+                        <div class="form-group">
+                            <label>eMaktab Paroli:</label>
+                            <div style="display:flex; gap:6px;">
+                                <input type="text" id="newStuPassword" placeholder="Masalan: 12345678" required style="flex:1;">
+                                <button type="button" class="btn-preset" onclick="generateRandomStudentPassword()">🎲 Tasodifiy</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-primary" id="submitStuBtn" style="margin-top:6px;">
+                        <span>⚡ O'quvchini Saqlash va Tizimga Qo'shish</span>
+                    </button>
+                </form>
+            </div>
+
+            <div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:8px; flex-wrap:wrap;">
+                    <label style="margin:0; font-size:12px; color:#8b949e;">Mavjud O'quvchilar Ro'yxati:</label>
+                    <input type="text" id="stuSearchInput" placeholder="🔍 Login yoki sinf bo'yicha qidirish..." oninput="filterStudents()" style="padding:6px 10px; font-size:12px; background:#0d1117; border:1px solid var(--border-color); border-radius:6px; color:#fff; width:220px;">
+                </div>
+                <div class="preset-row" id="stuFilterChips" style="margin-bottom:10px;">
+                    <button type="button" class="btn-preset" onclick="setStudentFilter('ALL', this)" id="stuFilterAll">Barcha sinflar</button>
+                </div>
+                <div id="studentsListContainer" style="max-height:420px; overflow-y:auto; display:flex; flex-direction:column; gap:8px;">
+                    <p style="font-size:12px; color:#8b949e; text-align:center;">O'quvchilar yuklanmoqda...</p>
+                </div>
+            </div>
+        </div>
     </div>
 
 <script>
@@ -867,9 +975,11 @@
             populateTimeSelectors();
             loadSchedule();
             loadTeachers(false);
+            loadStudents(false);
 
             setInterval(() => loadTeachers(true), 5000);
             setInterval(() => loadSchedule(true), 15000);
+            setInterval(() => loadStudents(true), 6000);
         } else {
             loadingEl.style.display = "none";
             deniedEl.style.display = "block";
@@ -1145,6 +1255,7 @@
             listEl.appendChild(item);
         }
         updateStats(teachers);
+        populateStudentTeacherDropdown();
     }
 
     async function loadTeachers(silent = false) {
@@ -1165,6 +1276,7 @@
                 if (newStr !== oldStr) {
                     teachersState = data.teachers;
                     renderTeachers(data.teachers);
+                    populateStudentTeacherDropdown();
                 }
                 if (data.gh_pat) localStorage.setItem("admin_gh_pat", data.gh_pat);
                 if (data.pat_configured) updatePatButton(true);
@@ -1373,6 +1485,265 @@
             btn.innerText = "⚡ Yangi Hisob Ochish va Faollashtirish";
         }
     });
+
+    function escapeHtml(str) {
+        if (!str) return "";
+        return String(str)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+    }
+
+    let studentsState = [];
+    let currentStudentFilter = "ALL";
+
+    async function loadStudents(silent = false) {
+        try {
+            const pat = getSavedPat();
+            const url = `${API_BASE}?action=get_students&root_id=${ROOT_ID}${pat ? `&pat=${encodeURIComponent(pat)}` : ''}`;
+            const res = await fetch(url, { headers: getApiHeaders() });
+            const data = await res.json();
+            if (data.ok && data.students) {
+                studentsState = data.students;
+                renderStudentsUI();
+                populateStudentTeacherDropdown();
+            }
+        } catch (e) {}
+    }
+
+    function populateStudentTeacherDropdown() {
+        const select = document.getElementById("newStuTeacher");
+        if (!select) return;
+        const currentVal = select.value;
+        select.innerHTML = "";
+        const keys = Object.keys(teachersState);
+        if (keys.length === 0) {
+            select.add(new Option("Avval bitta ustoz qo'shing", ""));
+            return;
+        }
+        keys.forEach(tid => {
+            const t = teachersState[tid];
+            const optText = `👩‍🏫 ${t.name || 'Ustoz'} — ${t.class || 'Sinf'} (${t.students_count || 0} o'quvchi)`;
+            select.add(new Option(optText, tid));
+        });
+        if (currentVal && teachersState[currentVal]) {
+            select.value = currentVal;
+        }
+    }
+
+    function generateRandomStudentPassword() {
+        const pwd = Math.floor(10000000 + Math.random() * 90000000).toString();
+        const input = document.getElementById("newStuPassword");
+        if (input) input.value = pwd;
+    }
+
+    function setStudentFilter(filterVal, btnEl) {
+        currentStudentFilter = filterVal;
+        document.querySelectorAll("#stuFilterChips .btn-preset").forEach(b => {
+            b.style.background = "#21262d";
+            b.style.color = "#c9d1d9";
+            b.style.borderColor = "var(--border-color)";
+        });
+        if (btnEl) {
+            btnEl.style.background = "#30363d";
+            btnEl.style.color = "#58a6ff";
+            btnEl.style.borderColor = "#58a6ff";
+        }
+        renderStudentsList();
+    }
+
+    function filterStudents() {
+        renderStudentsList();
+    }
+
+    function renderStudentsUI() {
+        const totalEl = document.getElementById("stuTotalCount");
+        const classEl = document.getElementById("stuClassCount");
+        const teachEl = document.getElementById("stuTeacherCount");
+        if (totalEl) totalEl.innerText = `${studentsState.length} ta`;
+
+        const sinflar = new Set();
+        const teachers = new Set();
+        studentsState.forEach(s => {
+            if (s.sinf) sinflar.add(s.sinf);
+            if (s.chat_id) teachers.add(s.chat_id);
+        });
+
+        if (classEl) classEl.innerText = `${sinflar.size} sinf`;
+        if (teachEl) teachEl.innerText = `${teachers.size} ta`;
+
+        const chipsContainer = document.getElementById("stuFilterChips");
+        if (chipsContainer) {
+            const activeSinf = currentStudentFilter;
+            chipsContainer.innerHTML = `<button type="button" class="btn-preset" onclick="setStudentFilter('ALL', this)" style="${activeSinf === 'ALL' ? 'background:#30363d; color:#58a6ff; border-color:#58a6ff;' : ''}">Barcha sinflar (${studentsState.length})</button>`;
+            Array.from(sinflar).sort().forEach(sf => {
+                const cnt = studentsState.filter(s => s.sinf === sf).length;
+                const isAct = activeSinf === sf;
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "btn-preset";
+                btn.style.cssText = isAct ? "background:#30363d; color:#58a6ff; border-color:#58a6ff;" : "";
+                btn.innerText = `${sf} (${cnt})`;
+                btn.onclick = () => setStudentFilter(sf, btn);
+                chipsContainer.appendChild(btn);
+            });
+        }
+
+        renderStudentsList();
+    }
+
+    function renderStudentsList() {
+        const container = document.getElementById("studentsListContainer");
+        if (!container) return;
+
+        const query = (document.getElementById("stuSearchInput")?.value || "").toLowerCase().trim();
+        let filtered = studentsState;
+
+        if (currentStudentFilter !== "ALL") {
+            filtered = filtered.filter(s => s.sinf === currentStudentFilter);
+        }
+
+        if (query) {
+            filtered = filtered.filter(s =>
+                (s.login && s.login.toLowerCase().includes(query)) ||
+                (s.sinf && s.sinf.toLowerCase().includes(query)) ||
+                (s.teacher_name && s.teacher_name.toLowerCase().includes(query))
+            );
+        }
+
+        if (filtered.length === 0) {
+            container.innerHTML = '<p style="font-size:12px; color:#8b949e; text-align:center; padding:14px;">Hech qanday o\'quvchi topilmadi.</p>';
+            return;
+        }
+
+        container.innerHTML = filtered.map(s => {
+            const safeLogin = escapeHtml(s.login || "");
+            const safePwd = escapeHtml(s.password || "");
+            const safeSinf = escapeHtml(s.sinf || "9-B");
+            const safeTeacher = escapeHtml(s.teacher_name || (teachersState[s.chat_id]?.name) || "Ustoz");
+            return `
+                <div class="student-item">
+                    <div style="display:flex; flex-direction:column; gap:3px;">
+                        <div style="font-weight:600; color:#f0f6fc; font-size:13px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <span>👤</span>
+                            <span class="copy-chip" onclick="copyLoginText('${safeLogin}')" title="Nusxa olish uchun bosing">${safeLogin}</span>
+                            <span class="stu-badge">${safeSinf}</span>
+                        </div>
+                        <div style="font-size:11px; color:#8b949e;">
+                            🔑 Parol: <span id="pwd_${safeLogin}" style="font-family:monospace; color:#c9d1d9;">••••••</span>
+                            <button type="button" style="background:none; border:none; cursor:pointer; font-size:11px;" onclick="toggleStudentPwd('${safeLogin}', '${safePwd}')" title="Parolni ko'rish">👁️</button>
+                            • 👩‍🏫 Ustoz: <b style="color:#f0f6fc;">${safeTeacher}</b>
+                        </div>
+                    </div>
+                    <div>
+                        <button type="button" class="btn-del-stu" onclick="deleteStudent('${safeLogin}')">🗑️ O'chirish</button>
+                    </div>
+                </div>
+            `;
+        }).join("");
+    }
+
+    function toggleStudentPwd(login, pwd) {
+        const el = document.getElementById(`pwd_${login}`);
+        if (!el) return;
+        if (el.innerText === "••••••") {
+            el.innerText = pwd;
+        } else {
+            el.innerText = "••••••";
+        }
+    }
+
+    function copyLoginText(text) {
+        navigator.clipboard.writeText(text).then(() => {
+            showToast(`📋 Nusxalandi: ${text}`, "success");
+        }).catch(() => {});
+    }
+
+    async function submitNewStudent() {
+        const teacherSelect = document.getElementById("newStuTeacher");
+        const loginInput = document.getElementById("newStuLogin");
+        const pwdInput = document.getElementById("newStuPassword");
+        const btn = document.getElementById("submitStuBtn");
+
+        const teacherId = teacherSelect ? teacherSelect.value : "";
+        const login = loginInput ? loginInput.value.trim().replace(/\s+/g, "") : "";
+        const password = pwdInput ? pwdInput.value.trim() : "";
+
+        if (!teacherId) {
+            showToast("❌ Avval ustozni tanlang!", "error");
+            return;
+        }
+        if (!login || !password) {
+            showToast("❌ Login va parol kiritilishi shart!", "error");
+            return;
+        }
+
+        btn.disabled = true;
+        showToast("⏳ Yangi o'quvchi saqlanmoqda...", "info");
+
+        try {
+            const res = await fetch(API_BASE, {
+                method: "POST",
+                headers: getApiHeaders(),
+                body: JSON.stringify({
+                    action: "add_student",
+                    root_id: ROOT_ID,
+                    login: login,
+                    password: password,
+                    teacher_id: teacherId,
+                    gh_pat: getSavedPat()
+                })
+            });
+            const data = await res.json();
+            if (data.ok) {
+                showToast(`✅ O'quvchi (${login}) muvaffaqiyatli saqlandi!`, "success");
+                loginInput.value = "";
+                pwdInput.value = "";
+                if (data.students) studentsState = data.students;
+                if (data.teachers) teachersState = data.teachers;
+                renderStudentsUI();
+                renderTeachers(teachersState);
+                updateStats(teachersState);
+            } else {
+                showToast("❌ Xato: " + (data.error || "Saqlanmadi"), "error");
+            }
+        } catch (err) {
+            showToast("❌ Tarmoq xatosi: " + err.message, "error");
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    async function deleteStudent(login) {
+        if (!confirm(`«${login}» loginli o'quvchini ro'yxatdan o'chirishni tasdiqlaysizmi?`)) return;
+
+        showToast("⏳ O'quvchi o'chirilmoqda...", "info");
+        try {
+            const res = await fetch(API_BASE, {
+                method: "POST",
+                headers: getApiHeaders(),
+                body: JSON.stringify({
+                    action: "delete_student",
+                    root_id: ROOT_ID,
+                    login: login,
+                    gh_pat: getSavedPat()
+                })
+            });
+            const data = await res.json();
+            if (data.ok) {
+                showToast(`🗑️ O'quvchi (${login}) o'chirildi!`, "success");
+                if (data.students) studentsState = data.students;
+                renderStudentsUI();
+                loadTeachers(true);
+            } else {
+                showToast("❌ Xato: " + (data.error || "O'chirilmadi"), "error");
+            }
+        } catch (e) {
+            showToast("❌ Xato: " + e.message, "error");
+        }
+    }
 
     verifyRootAccess();
 </script>

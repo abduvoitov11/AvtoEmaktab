@@ -40,6 +40,7 @@ ADMIN_PHONE = "+998 94 091 12 19"
 ROOT_ID = int(config.ROOT_ID)
 
 TEACHERS_FILE = os.path.join(os.path.dirname(__file__), "..", "teachers.json")
+STUDENTS_FILE = os.path.join(os.path.dirname(__file__), "..", "students.json")
 INCIDENTS_FILE = os.path.join(os.path.dirname(__file__), "..", "security_incidents.json")
 SCHEDULE_FILE = os.path.join(os.path.dirname(__file__), "..", "schedule_config.json")
 GITHUB_REPO = "abduvoitov11/Emaktab"
@@ -47,6 +48,8 @@ GITHUB_PAT = os.getenv("GITHUB_PAT", "")
 
 _teachers_cache = None
 _teachers_cache_time = 0
+_students_cache = None
+_students_cache_time = 0
 _schedule_cache = None
 _schedule_cache_time = 0
 CACHE_TTL = 3
@@ -193,6 +196,96 @@ def save_teachers_locally(data: dict):
         if os.path.exists(TEACHERS_FILE) and os.access(TEACHERS_FILE, os.W_OK):
             with open(TEACHERS_FILE, "w", encoding="utf-8") as f:
                 json.dump(data, f, ensure_ascii=False, indent=2)
+    except Exception:
+        pass
+
+
+def load_students(force_remote: bool = False, passed_pat: str = None) -> list:
+    global _students_cache, _students_cache_time
+    now = datetime.now().timestamp()
+    if not force_remote and _students_cache is not None and (now - _students_cache_time) < CACHE_TTL:
+        return _students_cache
+
+    pat = get_active_gh_pat(passed_pat)
+    if pat:
+        try:
+            url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/students.json"
+            headers = {
+                "Authorization": f"token {pat}",
+                "Accept": "application/vnd.github+json",
+                "User-Agent": "AvtoEmaktab-Bot"
+            }
+            req = urllib.request.Request(url, headers=headers)
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                if resp.status == 200:
+                    body = json.loads(resp.read().decode())
+                    content = base64.b64decode(body.get("content", "")).decode("utf-8")
+                    data = json.loads(content)
+                    _students_cache = data
+                    _students_cache_time = now
+                    try:
+                        with open("/tmp/students.json", "w", encoding="utf-8") as f:
+                            json.dump(data, f, ensure_ascii=False, indent=2)
+                    except Exception:
+                        pass
+                    return data
+        except Exception as e:
+            logger.warning(f"GitHub API dan o'quvchilarni yuklashda ogohlantirish: {e}")
+
+    try:
+        if os.path.exists("/tmp/students.json"):
+            with open("/tmp/students.json", "r", encoding="utf-8") as f:
+                data = json.load(f)
+                _students_cache = data
+                _students_cache_time = now
+                return data
+    except Exception:
+        pass
+
+    try:
+        if os.path.exists(STUDENTS_FILE):
+            with open(STUDENTS_FILE, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                _students_cache = data
+                _students_cache_time = now
+                return data
+    except Exception as e:
+        logger.error(f"Error loading students: {e}")
+    return []
+
+
+def save_students_locally(data: list):
+    global _students_cache, _students_cache_time
+    _students_cache = data
+    _students_cache_time = datetime.now().timestamp()
+    try:
+        with open("/tmp/students.json", "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+    except Exception as e:
+        logger.error(f"Error saving students to /tmp: {e}")
+    try:
+        if os.path.exists(STUDENTS_FILE) and os.access(STUDENTS_FILE, os.W_OK):
+            with open(STUDENTS_FILE, "w", encoding="utf-8") as f:
+                json.dump(data, f, ensure_ascii=False, indent=2)
+    except Exception:
+        pass
+
+
+def append_student_to_excel(login: str, password: str, chat_id: int, sinf: str):
+    try:
+        import openpyxl
+        base_dir = os.path.join(os.path.dirname(__file__), "..")
+        main_excel = os.path.join(base_dir, "Foydalanuvchilar_Royxati.xlsx")
+        if os.path.exists(main_excel):
+            wb = openpyxl.load_workbook(main_excel)
+            ws = wb.active
+            new_row_idx = ws.max_row + 1
+            ws.cell(row=new_row_idx, column=1, value=new_row_idx - 1)
+            ws.cell(row=new_row_idx, column=2, value=str(login).strip())
+            ws.cell(row=new_row_idx, column=3, value=str(password).strip())
+            ws.cell(row=new_row_idx, column=4, value=int(chat_id) if chat_id else "")
+            ws.cell(row=new_row_idx, column=5, value=str(sinf).strip().upper())
+            wb.save(main_excel)
     except Exception:
         pass
 
@@ -469,7 +562,11 @@ def get_main_keyboard(user_id: int) -> InlineKeyboardMarkup:
         keyboard.append([InlineKeyboardButton("👑 Root Boshqaruv Paneli (Sayt)", web_app=WebAppInfo(url=ADMIN_PANEL_URL))])
         keyboard.append([
             InlineKeyboardButton("➕ Yangi Ustoz Qo'shish", callback_data="btn_add_teacher"),
-            InlineKeyboardButton("⚙️ Ustozlar Ro'yxati", callback_data="btn_admin_teachers")
+            InlineKeyboardButton("➕ Yangi O'quvchi Qo'shish", callback_data="btn_add_student")
+        ])
+        keyboard.append([
+            InlineKeyboardButton("⚙️ Ustozlar Ro'yxati", callback_data="btn_admin_teachers"),
+            InlineKeyboardButton("👥 O'quvchilar Ro'yxati", callback_data="btn_admin_students")
         ])
         keyboard.append([
             InlineKeyboardButton("📢 Ustozlarga Xabar Yuborish", callback_data="btn_msg_menu")
@@ -829,6 +926,55 @@ async def process_update(update_data: dict):
                     await app.shutdown()
                     return
 
+                elif step == "STU_WAIT_LOGIN" and text:
+                    login = text.strip().replace(" ", "")
+                    if not login:
+                        await msg.reply_text("❌ Login bo'sh bo'lishi mumkin emas. Qaytadan kiriting:")
+                        await app.shutdown()
+                        return
+                    wiz["login"] = login
+                    wiz["step"] = "STU_WAIT_PASSWORD"
+                    save_wizard_state(user_id, wiz)
+                    cancel_kb = InlineKeyboardMarkup([[InlineKeyboardButton("❌ Bekor qilish", callback_data="wiz_cancel")]])
+                    await msg.reply_text(
+                        f"👤 <b>O'quvchi logini:</b> <code>{login}</code>\n\n"
+                        f"2️⃣ Endi <b>eMaktab parolini</b> kiriting:\n"
+                        f"<i>(Masalan: <code>12345678</code>)</i>",
+                        reply_markup=cancel_kb,
+                        parse_mode=ParseMode.HTML
+                    )
+                    await app.shutdown()
+                    return
+
+                elif step == "STU_WAIT_PASSWORD" and text:
+                    password = text.strip()
+                    if not password:
+                        await msg.reply_text("❌ Parol bo'sh bo'lishi mumkin emas. Qaytadan kiriting:")
+                        await app.shutdown()
+                        return
+                    wiz["password"] = password
+                    wiz["step"] = "STU_WAIT_TEACHER"
+                    save_wizard_state(user_id, wiz)
+
+                    teachers = load_teachers()
+                    buttons = []
+                    for tid, t in teachers.items():
+                        name = t.get("name", "Ustoz")
+                        s_class = t.get("class", "Sinf")
+                        buttons.append([InlineKeyboardButton(f"👩‍🏫 {name} ({s_class})", callback_data=f"stu_t:{tid}")])
+                    buttons.append([InlineKeyboardButton("❌ Bekor qilish", callback_data="wiz_cancel")])
+                    t_kb = InlineKeyboardMarkup(buttons)
+
+                    await msg.reply_text(
+                        f"🔑 <b>Parol qabul qilindi!</b>\n\n"
+                        f"3️⃣ <b>Ushbu o'quvchi qaysi ustozga tegishli?</b>\n"
+                        f"<i>Quyidagi ro'yxatdan kerakli ustozni tugma orqali tanlang:</i>",
+                        reply_markup=t_kb,
+                        parse_mode=ParseMode.HTML
+                    )
+                    await app.shutdown()
+                    return
+
                 elif step == "MSG_WAIT_TARGET":
                     target_id = None
                     target_name = ""
@@ -1060,7 +1206,7 @@ async def process_update(update_data: dict):
                 parse_mode=ParseMode.HTML
             )
 
-        elif any(text.startswith(cmd) for cmd in ["/qosh", "/uzaytir", "/ochir", "/ustozlar", "/xavfsizlik_jurnali", "/audit", "/boshlash", "/run", "/xabar", "/broadcast"]):
+        elif any(text.startswith(cmd) for cmd in ["/qosh", "/uzaytir", "/ochir", "/ustozlar", "/xavfsizlik_jurnali", "/audit", "/boshlash", "/run", "/xabar", "/broadcast", "/yangi_oquvchi", "/oquvchi_qosh", "/oquvchilar"]):
             if user_id != ROOT_ID:
                 inc = record_security_incident(user_id, name, uname_str, text, "UNAUTHORIZED_ADMIN_COMMAND")
                 await msg.reply_text(
@@ -1258,6 +1404,46 @@ async def process_update(update_data: dict):
                         await msg.reply_text(f"🗑️ <b>{removed.get('name')}</b> ro'yxatdan o'chirildi.", parse_mode=ParseMode.HTML)
                     else:
                         await msg.reply_text(f"❌ ID {target_id} topilmadi.")
+
+            elif text.startswith("/yangi_oquvchi") or text.startswith("/oquvchi_qosh"):
+                teachers = load_teachers()
+                if not teachers:
+                    await msg.reply_text("❌ Avval kamida bitta ustoz ro'yxatdan o'tgan bo'lishi kerak!")
+                    await app.shutdown()
+                    return
+                save_wizard_state(user_id, {"step": "STU_WAIT_LOGIN"})
+                cancel_kb = InlineKeyboardMarkup([[InlineKeyboardButton("❌ Bekor qilish", callback_data="wiz_cancel")]])
+                await msg.reply_text(
+                    "➕ <b>Yangi o'quvchi qo'shish ustaxonasi:</b>\n"
+                    "━━━━━━━━━━━━━━━━━━━━━\n"
+                    "1️⃣ <b>O'quvchining eMaktab loginini kiriting:</b>\n"
+                    "<i>(Masalan: <code>azizbek_rustamov</code>)</i>",
+                    reply_markup=cancel_kb,
+                    parse_mode=ParseMode.HTML
+                )
+                await app.shutdown()
+                return
+
+            elif text.startswith("/oquvchilar"):
+                students = load_students()
+                by_sinf = {}
+                for s in students:
+                    sf = s.get("sinf", "Boshqa")
+                    by_sinf[sf] = by_sinf.get(sf, 0) + 1
+                lines = [
+                    "👥 <b>TIZIMDAGI O'QUVCHILAR:</b>",
+                    "━━━━━━━━━━━━━━━━━━━━━",
+                    f"📊 <b>Jami:</b> <b>{len(students)} ta o'quvchi</b>\n"
+                ]
+                for sf, cnt in sorted(by_sinf.items()):
+                    lines.append(f"🏫 <b>{sf} sinfi:</b> {cnt} ta o'quvchi")
+                kb = InlineKeyboardMarkup([
+                    [InlineKeyboardButton("➕ Yangi O'quvchi Qo'shish", callback_data="btn_add_student")],
+                    [InlineKeyboardButton("◀️ Asosiy Menyu", callback_data="btn_main_menu")]
+                ])
+                await msg.reply_text("\n".join(lines), reply_markup=kb, parse_mode=ParseMode.HTML)
+                await app.shutdown()
+                return
 
             elif text.startswith("/boshlash") or text.startswith("/run"):
                 gh_pat = get_active_gh_pat()
@@ -1548,6 +1734,126 @@ async def process_update(update_data: dict):
             except Exception as ex:
                 logger.warning(f"Could not notify teacher {target_id}: {ex}")
 
+        elif data == "btn_add_student":
+            if user_id != ROOT_ID:
+                await query.answer("⛔ Ruxsat yo'q!", show_alert=True)
+                await app.shutdown()
+                return
+            teachers = load_teachers()
+            if not teachers:
+                await query.answer("Avval kamida bitta ustoz ro'yxatdan o'tgan bo'lishi kerak!", show_alert=True)
+                await app.shutdown()
+                return
+            save_wizard_state(user_id, {"step": "STU_WAIT_LOGIN"})
+            cancel_kb = InlineKeyboardMarkup([[InlineKeyboardButton("❌ Bekor qilish", callback_data="wiz_cancel")]])
+            await query.message.reply_text(
+                "➕ <b>Yangi o'quvchi qo'shish ustaxonasi:</b>\n"
+                "━━━━━━━━━━━━━━━━━━━━━\n"
+                "1️⃣ <b>O'quvchining eMaktab loginini kiriting:</b>\n"
+                "<i>(Masalan: <code>azizbek_rustamov</code>)</i>",
+                reply_markup=cancel_kb,
+                parse_mode=ParseMode.HTML
+            )
+            await query.answer()
+
+        elif data == "btn_admin_students":
+            if user_id != ROOT_ID:
+                await query.answer("⛔ Ruxsat yo'q!", show_alert=True)
+                await app.shutdown()
+                return
+            students = load_students()
+            by_sinf = {}
+            for s in students:
+                sf = s.get("sinf", "Boshqa")
+                by_sinf[sf] = by_sinf.get(sf, 0) + 1
+            lines = [
+                "👥 <b>TIZIMDAGI O'QUVCHILAR RO'YXATI:</b>",
+                "━━━━━━━━━━━━━━━━━━━━━",
+                f"📊 <b>Jami o'quvchilar:</b> <b>{len(students)} ta</b>\n"
+            ]
+            for sf, cnt in sorted(by_sinf.items()):
+                lines.append(f"🏫 <b>{sf} sinfi:</b> {cnt} ta o'quvchi")
+            lines.append("\n<i>Yangi o'quvchi qo'shish uchun quyidagi tugmani bosing:</i>")
+            kb = InlineKeyboardMarkup([
+                [InlineKeyboardButton("➕ Yangi O'quvchi Qo'shish", callback_data="btn_add_student")],
+                [InlineKeyboardButton("◀️ Asosiy Menyu", callback_data="btn_main_menu")]
+            ])
+            await query.edit_message_text(
+                text="\n".join(lines),
+                reply_markup=kb,
+                parse_mode=ParseMode.HTML
+            )
+
+        elif data.startswith("stu_t:"):
+            if user_id != ROOT_ID:
+                await query.answer("⛔ Ruxsat yo'q!", show_alert=True)
+                await app.shutdown()
+                return
+            wiz = load_wizard_state(user_id)
+            if not wiz or wiz.get("step") != "STU_WAIT_TEACHER" or not wiz.get("login") or not wiz.get("password"):
+                await query.answer("Sessiya muddati tugagan. Qaytadan boshlang.", show_alert=True)
+                await app.shutdown()
+                return
+            target_tid = data.split(":", 1)[1]
+            teachers = load_teachers()
+            target_teacher = teachers.get(target_tid)
+            if not target_teacher:
+                await query.answer("Tanlangan ustoz topilmadi!", show_alert=True)
+                await app.shutdown()
+                return
+
+            login = wiz["login"]
+            password = wiz["password"]
+            sinf = target_teacher.get("class", "9-B")
+            teacher_name = target_teacher.get("name", "Ustoz")
+
+            students = load_students()
+            existing = False
+            for s in students:
+                if s.get("login") == login:
+                    s["password"] = password
+                    s["chat_id"] = int(target_tid)
+                    s["sinf"] = sinf
+                    s["teacher_name"] = teacher_name
+                    existing = True
+                    break
+            if not existing:
+                students.append({
+                    "login": login,
+                    "password": password,
+                    "chat_id": int(target_tid),
+                    "sinf": sinf,
+                    "teacher_name": teacher_name,
+                    "added_at": datetime.now(zoneinfo.ZoneInfo("Asia/Tashkent")).strftime("%Y-%m-%d")
+                })
+                target_teacher["students_count"] = int(target_teacher.get("students_count", 0)) + 1
+                teachers[target_tid] = target_teacher
+                save_teachers_locally(teachers)
+                sync_file_to_github("teachers.json", teachers, f"chore(teachers): increment count for {teacher_name}")
+
+            save_students_locally(students)
+            sync_file_to_github("students.json", students, f"feat(student): add student {login} to {teacher_name}")
+            append_student_to_excel(login, password, int(target_tid), sinf)
+            clear_wizard_state(user_id)
+
+            post_kb = InlineKeyboardMarkup([
+                [InlineKeyboardButton("➕ Yana O'quvchi Qo'shish", callback_data="btn_add_student")],
+                [InlineKeyboardButton("👥 O'quvchilar Ro'yxati", callback_data="btn_admin_students")],
+                [InlineKeyboardButton("◀️ Asosiy Menyu", callback_data="btn_main_menu")]
+            ])
+
+            res_msg = (
+                f"✅ <b>Yangi o'quvchi muvaffaqiyatli qo'shildi!</b>\n"
+                f"━━━━━━━━━━━━━━━━━━━━━\n"
+                f"👤 <b>Login:</b> <code>{login}</code>\n"
+                f"🔑 <b>Parol:</b> <code>{password}</code>\n"
+                f"🏫 <b>Sinf:</b> <b>{sinf}</b>\n"
+                f"👩‍🏫 <b>Biriktirilgan Ustoz:</b> <b>{teacher_name}</b> (<code>{target_tid}</code>)\n"
+                f"👥 <b>Sinfdagi jami o'quvchilar:</b> <b>{target_teacher.get('students_count')} ta</b>\n\n"
+                f"<i>Tizim va GitHub bilan real-time sinxronlandi!</i>"
+            )
+            await query.edit_message_text(res_msg, reply_markup=post_kb, parse_mode=ParseMode.HTML)
+
         elif data == "btn_msg_menu":
             if user_id != ROOT_ID:
                 await query.answer("⛔ Ruxsat yo'q!", show_alert=True)
@@ -1751,6 +2057,16 @@ class handler(BaseHTTPRequestHandler):
                 return
             else:
                 self.wfile.write(json.dumps({"ok": False, "error": "Ruxsat yo'q"}).encode())
+        if "action=get_students" in self.path:
+            if "root_id=6291811673" in self.path:
+                students = load_students(force_remote=True, passed_pat=passed_pat)
+                self.wfile.write(json.dumps({
+                    "ok": True,
+                    "students": students
+                }).encode())
+                return
+            else:
+                self.wfile.write(json.dumps({"ok": False, "error": "Ruxsat yo'q"}).encode())
                 return
 
         self.wfile.write(json.dumps({
@@ -1914,6 +2230,106 @@ class handler(BaseHTTPRequestHandler):
                     "synced": synced
                 }).encode())
                 return
+
+            elif data.get("action") == "add_student":
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+
+                if int(data.get("root_id", 0)) != ROOT_ID:
+                    self.wfile.write(json.dumps({"ok": False, "error": "Ruxsatsiz amal!"}).encode())
+                    return
+
+                login = str(data.get("login", "")).strip().replace(" ", "")
+                password = str(data.get("password", "")).strip()
+                teacher_id = str(data.get("teacher_id", "")).strip()
+
+                if not login or not password or not teacher_id:
+                    self.wfile.write(json.dumps({"ok": False, "error": "Login, parol va ustoz tanlanishi shart!"}).encode())
+                    return
+
+                teachers = load_teachers(force_remote=False, passed_pat=passed_pat)
+                target_t = teachers.get(teacher_id)
+                if not target_t:
+                    self.wfile.write(json.dumps({"ok": False, "error": "Tanlangan ustoz topilmadi!"}).encode())
+                    return
+
+                sinf = target_t.get("class", "9-B")
+                teacher_name = target_t.get("name", "Ustoz")
+
+                students = load_students(force_remote=False, passed_pat=passed_pat)
+                found = False
+                for s in students:
+                    if s.get("login") == login:
+                        s["password"] = password
+                        s["chat_id"] = int(teacher_id)
+                        s["sinf"] = sinf
+                        s["teacher_name"] = teacher_name
+                        found = True
+                        break
+
+                if not found:
+                    students.append({
+                        "login": login,
+                        "password": password,
+                        "chat_id": int(teacher_id),
+                        "sinf": sinf,
+                        "teacher_name": teacher_name,
+                        "added_at": datetime.now(zoneinfo.ZoneInfo("Asia/Tashkent")).strftime("%Y-%m-%d")
+                    })
+                    target_t["students_count"] = int(target_t.get("students_count", 0)) + 1
+                    teachers[teacher_id] = target_t
+                    save_teachers_locally(teachers)
+                    sync_file_to_github("teachers.json", teachers, f"chore(teachers): increment count for {teacher_name}", passed_pat=passed_pat)
+
+                save_students_locally(students)
+                synced = sync_file_to_github("students.json", students, f"feat(student): add/update student {login}", passed_pat=passed_pat)
+                append_student_to_excel(login, password, int(teacher_id), sinf)
+
+                self.wfile.write(json.dumps({
+                    "ok": True,
+                    "students": students,
+                    "teachers": teachers,
+                    "synced": synced
+                }).encode())
+                return
+
+            elif data.get("action") == "delete_student":
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+
+                if int(data.get("root_id", 0)) != ROOT_ID:
+                    self.wfile.write(json.dumps({"ok": False, "error": "Ruxsatsiz amal!"}).encode())
+                    return
+
+                login = str(data.get("login", "")).strip()
+                students = load_students(force_remote=False, passed_pat=passed_pat)
+                removed = None
+                new_list = []
+                for s in students:
+                    if s.get("login") == login:
+                        removed = s
+                    else:
+                        new_list.append(s)
+
+                if removed:
+                    teachers = load_teachers(force_remote=False, passed_pat=passed_pat)
+                    t_id = str(removed.get("chat_id", ""))
+                    if t_id in teachers and int(teachers[t_id].get("students_count", 0)) > 0:
+                        teachers[t_id]["students_count"] = int(teachers[t_id]["students_count"]) - 1
+                        save_teachers_locally(teachers)
+                        sync_file_to_github("teachers.json", teachers, f"chore(teachers): decrement count for teacher {t_id}", passed_pat=passed_pat)
+
+                    save_students_locally(new_list)
+                    synced = sync_file_to_github("students.json", new_list, f"chore(student): delete student {login}", passed_pat=passed_pat)
+                    self.wfile.write(json.dumps({"ok": True, "students": new_list, "synced": synced}).encode())
+                    return
+                else:
+                    self.wfile.write(json.dumps({"ok": False, "error": "O'quvchi topilmadi!"}).encode())
+                    return
 
             elif data.get("action") == "save_schedule":
                 self.send_response(200)

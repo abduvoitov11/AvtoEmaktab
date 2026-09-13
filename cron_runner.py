@@ -303,13 +303,15 @@ async def send_greetings_if_needed(bot: Bot, sinf: str):
                 logger.error(f"{t_name} ustozga salom yuborishda xato: {e}")
 
 
-async def send_media(bot: Bot, photo_path: str, video_path: str, caption: str, sinf: str):
-    await send_greetings_if_needed(bot, sinf)
+async def send_media(bot: Bot, photo_path: str, video_path: str, caption: str, sinf: str, admin_only: bool = False):
+    if not admin_only:
+        await send_greetings_if_needed(bot, sinf)
 
     recipients = {config.SUPER_ADMIN_ID}
-    teacher_info = config.TEACHERS.get(sinf)
-    if teacher_info and "chat_id" in teacher_info:
-        recipients.add(int(teacher_info["chat_id"]))
+    if not admin_only:
+        teacher_info = config.TEACHERS.get(sinf)
+        if teacher_info and "chat_id" in teacher_info:
+            recipients.add(int(teacher_info["chat_id"]))
 
     try:
         with open(photo_path, "rb") as pf:
@@ -498,7 +500,7 @@ async def process_account(browser, bot: Bot, acc: dict):
                     f"{TG_EMOJIS['STATUS_INACTIVE']} <b>Holati:</b> 3 ta urinishda ham kirib bo'lmadi!\n\n"
                     f"<i>Ilova qilingan skrinshot va videoda eMaktab tomonidan ko'rsatilgan aniq xatolik (masalan, noto'g'ri login/parol yoki captcha) aks etgan.</i>"
                 )
-                await send_media(bot, err_photo_path, err_mp4_path, err_caption, sinf)
+                await send_media(bot, err_photo_path, err_mp4_path, err_caption, sinf, admin_only=True)
 
                 if os.path.exists(raw_err_video):
                     os.remove(raw_err_video)
@@ -718,7 +720,7 @@ async def process_account(browser, bot: Bot, acc: dict):
                 f"{TG_EMOJIS['STATUS_INACTIVE']} <b>Xatolik:</b> {html.escape(str(e)[:120])}\n\n"
                 f"<i>Quyidagi video va rasmda to'xtab qolgan aniq holat aks etgan.</i>"
             )
-            await send_media(bot, err_photo_path, err_mp4_path, err_caption, sinf)
+            await send_media(bot, err_photo_path, err_mp4_path, err_caption, sinf, admin_only=True)
 
             if os.path.exists(raw_err_video):
                 os.remove(raw_err_video)

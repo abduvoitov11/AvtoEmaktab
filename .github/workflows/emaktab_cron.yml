@@ -81,5 +81,6 @@ jobs:
           FORCE_RUN: ${{ github.event.inputs.force_run || 'false' }}
           ALL_ACCOUNTS: ${{ github.event.inputs.all_accounts || 'false' }}
           EXCEL_BASE64: ${{ secrets.EXCEL_BASE64 }}
+          STUDENTS_BASE64: ${{ secrets.STUDENTS_BASE64 }}
         run: |
           python cron_runner.py

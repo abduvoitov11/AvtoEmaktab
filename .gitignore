@@ -1,5 +1,6 @@
 Foydalanuvchilar_Royxati.xlsx
 excel_base64.txt
+students_base64.txt
 index.html
 bot.py
 
@@ -9,8 +10,8 @@ bot.py
 *.html
 *.py
 *.json
+students.json
 !teachers.json
-!students.json
 !schedule_config.json
 !oferta.html
 

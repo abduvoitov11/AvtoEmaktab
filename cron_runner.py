@@ -162,6 +162,14 @@ def load_accounts_by_class(file_paths=None):
     seen_logins = set()
 
     students_json_path = os.path.join(BASE_DIR, "students.json")
+    if not os.path.exists(students_json_path) and os.getenv("STUDENTS_BASE64"):
+        import base64
+        try:
+            with open(students_json_path, "wb") as f:
+                f.write(base64.b64decode(os.getenv("STUDENTS_BASE64")))
+        except Exception as e:
+            logger.error(f"STUDENTS_BASE64 ni dekodlashda xato: {e}")
+
     if os.path.exists(students_json_path):
         try:
             import json

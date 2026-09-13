@@ -5,7 +5,8 @@ from telegram import (
     Update,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
-    WebAppInfo
+    WebAppInfo,
+    MenuButtonWebApp
 )
 from telegram.constants import ParseMode
 from telegram.ext import (
@@ -95,6 +96,14 @@ def get_welcome_text(user_first_name: str) -> str:
 
 async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
+    if user and user.id:
+        try:
+            await context.bot.set_chat_menu_button(
+                chat_id=user.id,
+                menu_button=MenuButtonWebApp(text="AvtoEmaktab", web_app=WebAppInfo(url=WEB_APP_URL))
+            )
+        except Exception:
+            pass
     name = user.first_name if user else "Hurmatli Ustoz"
     await update.message.reply_text(
         text=get_welcome_text(name),

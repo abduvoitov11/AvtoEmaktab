@@ -20,7 +20,8 @@ from telegram import (
     KeyboardButton,
     ReplyKeyboardMarkup,
     ReplyKeyboardRemove,
-    KeyboardButtonRequestUsers
+    KeyboardButtonRequestUsers,
+    MenuButtonWebApp
 )
 from telegram.constants import ParseMode
 from telegram.ext import Application
@@ -1582,6 +1583,13 @@ async def process_update(update_data: dict):
                     return
 
         if text.startswith("/start") or text.startswith("/sayt"):
+            try:
+                await app.bot.set_chat_menu_button(
+                    chat_id=user_id,
+                    menu_button=MenuButtonWebApp(text="AvtoEmaktab", web_app=WebAppInfo(url=WEB_APP_URL))
+                )
+            except Exception:
+                pass
             await msg.reply_text(
                 text=get_welcome_text(name),
                 reply_markup=get_main_keyboard(user_id),

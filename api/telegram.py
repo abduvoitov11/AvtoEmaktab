@@ -3302,9 +3302,19 @@ class handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         try:
+            if "action=trigger_cron" in self.path:
+                self.do_GET()
+                return
+
             content_length = int(self.headers.get("Content-Length", 0))
             body = self.rfile.read(content_length)
-            data = json.loads(body.decode("utf-8"))
+            if body:
+                try:
+                    data = json.loads(body.decode("utf-8"))
+                except Exception:
+                    data = {}
+            else:
+                data = {}
             passed_pat = data.get("gh_pat") or self.headers.get("X-GitHub-PAT", "")
 
             if data.get("action") == "log_web_intrusion":

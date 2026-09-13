@@ -607,6 +607,7 @@ TG_EMOJIS = {
     "ALERT": '<tg-emoji emoji-id="5992531108036614018">🚨</tg-emoji>',
     "BOOK": '<tg-emoji emoji-id="5309848534533579411">📚</tg-emoji>',
     "CHECK_ANIM": '<tg-emoji emoji-id="5309745068771415716">✅</tg-emoji>',
+    "CHECK": '<tg-emoji emoji-id="5309745068771415716">✅</tg-emoji>',
     "ARROW_R": '<tg-emoji emoji-id="5992424562782903277">➡️</tg-emoji>',
     "TARGET": '<tg-emoji emoji-id="5992424562782903277">🎯</tg-emoji>',
     "SHIELD": '<tg-emoji emoji-id="5294108772178895423">🛡</tg-emoji>',
@@ -2101,6 +2102,10 @@ async def process_update(update_data: dict):
                 parse_mode=ParseMode.HTML
             )
         elif data == "btn_accept_oferta":
+            try:
+                await query.answer("Ommaviy Oferta shartlarini muvaffaqiyatli qabul qildingiz!", show_alert=True)
+            except Exception:
+                pass
             teachers = load_teachers()
             now_dt = datetime.now(zoneinfo.ZoneInfo("Asia/Tashkent"))
             now_str = now_dt.strftime("%Y-%m-%d %H:%M:%S")
@@ -2112,11 +2117,29 @@ async def process_update(update_data: dict):
                 t_name = teachers[str(user_id)].get("name", name)
                 t_class = teachers[str(user_id)].get("class", "")
                 save_teachers_locally(teachers)
-                sync_file_to_github("teachers.json", teachers, f"chore(legal): teacher {user_id} accepted terms")
+                try:
+                    sync_file_to_github("teachers.json", teachers, f"chore(legal): teacher {user_id} accepted terms")
+                except Exception:
+                    pass
+            elif user_id == ROOT_ID:
+                teachers[str(user_id)] = {
+                    "name": name,
+                    "class": "Super Admin",
+                    "students_count": 0,
+                    "expires_at": "2030-01-01",
+                    "status": "active",
+                    "terms_accepted": True,
+                    "terms_accepted_at": now_str
+                }
+                save_teachers_locally(teachers)
+                try:
+                    sync_file_to_github("teachers.json", teachers, f"chore(legal): admin accepted terms")
+                except Exception:
+                    pass
 
             t_class_display = t_class if t_class else "Nomalum"
             admin_alert = (
-                f"{TG_EMOJIS['SHIELD']} <b>OFERTA RASMAN QABUL QILINDI!</b> {TG_EMOJIS['CHECK']}\n"
+                f"{TG_EMOJIS['SHIELD']} <b>OFERTA RASMAN QABUL QILINDI!</b> {TG_EMOJIS['CHECK_ANIM']}\n"
                 f"━━━━━━━━━━━━━━━━━━━━━\n"
                 f"{TG_EMOJIS['TEACHER']} <b>Ustoz:</b> {t_name}\n"
                 f"{TG_EMOJIS['HOME']} <b>Sinf:</b> {t_class_display}\n"
@@ -2129,16 +2152,18 @@ async def process_update(update_data: dict):
             except Exception:
                 pass
 
-            await query.answer("Ommaviy Oferta shartlarini muvaffaqiyatli qabul qildingiz!", show_alert=True)
             accepted_msg = (
                 f"{get_oferta_text()}\n\n"
-                f"{TG_EMOJIS['CHECK']} <b>Siz ushbu Ofertani {now_str} da rasman qabul qildingiz.</b>"
+                f"{TG_EMOJIS['CHECK_ANIM']} <b>Siz ushbu Ofertani {now_str} da rasman qabul qildingiz.</b>"
             )
-            await query.edit_message_text(
-                text=accepted_msg,
-                reply_markup=get_oferta_keyboard(user_id),
-                parse_mode=ParseMode.HTML
-            )
+            try:
+                await query.edit_message_text(
+                    text=accepted_msg,
+                    reply_markup=get_oferta_keyboard(user_id),
+                    parse_mode=ParseMode.HTML
+                )
+            except Exception:
+                pass
         elif data == "btn_oferta_already":
             await query.answer("Siz Ommaviy Ofertani allaqachon qabul qilgansiz!", show_alert=False)
         elif data == "btn_admin_info":

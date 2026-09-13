@@ -19,11 +19,11 @@ try:
     import ddddocr
     _ocr = ddddocr.DdddOcr(show_ad=False)
     DDDDOCR_AVAILABLE = True
-    logging.getLogger(__name__).info("✅ ddddocr yukland — captcha avtoyechish faol.")
+    logging.getLogger(__name__).info("ddddocr yukland — captcha avtoyechish faol.")
 except ImportError:
     _ocr = None
     DDDDOCR_AVAILABLE = False
-    logging.getLogger(__name__).warning("⚠️  ddddocr topilmadi — captcha avtoyechish o'chiq.")
+    logging.getLogger(__name__).warning("ddddocr topilmadi — captcha avtoyechish o'chiq.")
 
 logging.basicConfig(
     format="%(asctime)s [%(levelname)s] %(message)s",
@@ -110,7 +110,7 @@ def solve_captcha(image_bytes: bytes) -> str:
         return ""
     try:
         result = _ocr.classification(image_bytes)
-        logger.info(f"🔐 ddddocr captchani o'qidi: '{result}'")
+        logger.info(f"ddddocr captchani o'qidi: '{result}'")
         return result.strip()
     except Exception as e:
         logger.error(f"ddddocr xato: {e}")
@@ -258,7 +258,7 @@ async def send_greetings_if_needed(bot: Bot, sinf: str):
             f"━━━━━━━━━━━━━━━━━━━━━\n"
             f"Assalomu alaykum, <b>root</b>! {TG_EMOJIS['WAVE']}\n\n"
             f"Bugungi eMaktab avtomatlashtirish jarayoni boshlandi. {TG_EMOJIS['STRONG']}\n"
-            f"{TG_EMOJIS['CHART']} <i>Barcha sinflar bo'yicha 1080p HD video va foto hisobotlar quyida qabul qilinmoqda...</i> ⬇️"
+            f"{TG_EMOJIS['CHART']} <i>Barcha sinflar bo'yicha 1080p HD video va foto hisobotlar quyida qabul qilinmoqda...</i>"
         )
         try:
             await bot.send_message(
@@ -280,7 +280,7 @@ async def send_greetings_if_needed(bot: Bot, sinf: str):
                 f"━━━━━━━━━━━━━━━━━━━━━\n"
                 f"Assalomu alaykum, <b>{html.escape(t_name)} ustoz</b>! {TG_EMOJIS['WAVE']}\n\n"
                 f"{TG_EMOJIS['NERD']} <b>{html.escape(sinf)}</b> sinfingizning bugungi dars va baholash natijalari tayyorlandi.\n"
-                f"📸 <i>Quyida 1080p HD video va jurnal fotosuratlari qabul qilinmoqda...</i> ⬇️\n\n"
+                f"<i>Quyida 1080p HD video va jurnal fotosuratlari qabul qilinmoqda...</i>\n\n"
                 f"{TG_EMOJIS['TIMER']} <i>Har oyda 26 soat qimmatli vaqtingizni va asabingizni tejang!</i> {TG_EMOJIS['CLAP']}"
             )
             try:
@@ -361,7 +361,7 @@ async def process_account(browser, bot: Bot, acc: dict):
     force_run = os.getenv("FORCE_RUN", "false").lower() == "true"
     ignore_curfew = os.getenv("IGNORE_CURFEW", "false").lower() == "true" or force_run
     if config.is_curfew_time(now_check) and not ignore_curfew:
-        logger.warning(f"🛑 {login} uchun login bekor qilindi: Tungi taqiq (21:45 - 07:00) faol! ({now_check.strftime('%H:%M:%S')})")
+        logger.warning(f"{login} uchun login bekor qilindi: Tungi taqiq (21:45 - 07:00) faol! ({now_check.strftime('%H:%M:%S')})")
         return False
 
     os.makedirs(MEDIA_DIR, exist_ok=True)
@@ -372,7 +372,7 @@ async def process_account(browser, bot: Bot, acc: dict):
     session_exists = os.path.exists(session_path)
 
     if session_exists:
-        logger.info(f"[✅] {login} uchun saqlangan session topildi — login sahifasi o'tkaziladi.")
+        logger.info(f"[OK] {login} uchun saqlangan session topildi — login sahifasi o'tkaziladi.")
         context = await browser.new_context(
             viewport={"width": 1280, "height": 720},
             user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
@@ -385,7 +385,7 @@ async def process_account(browser, bot: Bot, acc: dict):
         await asyncio.sleep(random.uniform(1.5, 2.5))
 
         if "login.emaktab.uz" in page.url:
-            logger.warning(f"[⚠️] {login} sessiyasi eskirgan — qayta login qilinmoqda...")
+            logger.warning(f"[WARN] {login} sessiyasi eskirgan — qayta login qilinmoqda...")
             os.remove(session_path)
             session_exists = False
             await context.close()
@@ -425,7 +425,7 @@ async def process_account(browser, bot: Bot, acc: dict):
                 """)
 
                 if captcha_visible:
-                    logger.info(f"[🔐] {login} — {attempt}-urinish: Captcha aniqlandi! ddddocr bilan yechilmoqda...")
+                    logger.info(f"[AUTH] {login} — {attempt}-urinish: Captcha aniqlandi! ddddocr bilan yechilmoqda...")
                     captcha_bytes = await page.evaluate("""
                         async () => {
                             const img = document.querySelector('.login__body__captcha img');
@@ -442,28 +442,28 @@ async def process_account(browser, bot: Bot, acc: dict):
                             await page.fill('input[name="Captcha.Input"]', captcha_text)
                             await asyncio.sleep(random.uniform(0.3, 0.6))
                         else:
-                            logger.warning(f"[⚠️] {login} — Captcha o'qilmadi, bo'sh qoldirildi.")
+                            logger.warning(f"[WARN] {login} — Captcha o'qilmadi, bo'sh qoldirildi.")
                 else:
-                    logger.info(f"[✅] {login} — Captcha yo'q, to'g'ridan login...")
+                    logger.info(f"[OK] {login} — Captcha yo'q, to'g'ridan login...")
 
                 await page.click('button[type="submit"], input[type="submit"]')
                 await asyncio.sleep(5.0)
 
                 if "login.emaktab.uz" not in page.url:
-                    logger.info(f"[✅] {login} — Login muvaffaqiyatli! URL: {page.url}")
+                    logger.info(f"[OK] {login} — Login muvaffaqiyatli! URL: {page.url}")
                     await context.storage_state(path=session_path)
-                    logger.info(f"[💾] {login} sessiyasi saqlandi: {session_path}")
+                    logger.info(f"[SAVE] {login} sessiyasi saqlandi: {session_path}")
                     login_success = True
                     break
                 else:
-                    logger.warning(f"[⚠️] {login} — {attempt}-urinish muvaffaqiyatsiz. Qayta uriniladi...")
+                    logger.warning(f"[WARN] {login} — {attempt}-urinish muvaffaqiyatsiz. Qayta uriniladi...")
                     await asyncio.sleep(random.uniform(3, 6))
             except Exception as e:
-                logger.error(f"[❌] {login} — {attempt}-urinishda xato: {e}")
+                logger.error(f"[ERROR] {login} — {attempt}-urinishda xato: {e}")
                 await asyncio.sleep(random.uniform(3, 5))
 
         if not login_success:
-            logger.error(f"[❌] {login} — 3 urinishdan keyin ham login muvaffaqiyatsiz!")
+            logger.error(f"[ERROR] {login} — 3 urinishdan keyin ham login muvaffaqiyatsiz!")
             try:
                 await context.close()
             except Exception:
@@ -471,11 +471,11 @@ async def process_account(browser, bot: Bot, acc: dict):
             return False
 
     try:
-        logger.info(f"[🤖] {login} — Aqlli browsing sessiyasi boshlanmoqda...")
+        logger.info(f"[BROWSER] {login} — Aqlli browsing sessiyasi boshlanmoqda...")
 
         photo_path = os.path.join(MEDIA_DIR, f"{login}.png")
         await page.screenshot(path=photo_path, full_page=False)
-        logger.info(f"[📸] Bosh sahifa skrinshoti olindi.")
+        logger.info(f"[SCREENSHOT] Bosh sahifa skrinshoti olindi.")
         await smooth_scroll_down(page, steps=2)
         await asyncio.sleep(random.uniform(0.8, 1.3))
         await smooth_scroll_up(page, steps=2)
@@ -509,7 +509,7 @@ async def process_account(browser, bot: Bot, acc: dict):
                     continue
                 visited_texts.add(btn_text)
 
-                logger.info(f"[🖱️] '{btn_text}' sahifasiga o'tilmoqda...")
+                logger.info(f"[CLICK] '{btn_text}' sahifasiga o'tilmoqda...")
                 await btn.click()
                 await page.wait_for_load_state("domcontentloaded", timeout=12000)
                 await asyncio.sleep(random.uniform(1.2, 2.0))
@@ -534,7 +534,7 @@ async def process_account(browser, bot: Bot, acc: dict):
                     btn_text = (await btn.inner_text()).strip()[:30]
                     if btn_text not in visited_texts:
                         visited_texts.add(btn_text)
-                        logger.info(f"[🖱️] Panel: '{btn_text}' bosilmoqda...")
+                        logger.info(f"[CLICK] Panel: '{btn_text}' bosilmoqda...")
                         await btn.click()
                         await page.wait_for_load_state("domcontentloaded", timeout=10000)
                         await asyncio.sleep(random.uniform(1.0, 1.8))
@@ -545,7 +545,7 @@ async def process_account(browser, bot: Bot, acc: dict):
             except Exception:
                 continue
 
-        logger.info(f"[🏠] {login} — Bosh sahifani qidirib qaytilmoqda...")
+        logger.info(f"[HOME] {login} — Bosh sahifani qidirib qaytilmoqda...")
         home_found = False
 
         home_selectors = [
@@ -561,7 +561,7 @@ async def process_account(browser, bot: Bot, acc: dict):
             try:
                 btn = await page.query_selector(selector)
                 if btn:
-                    logger.info(f"[✅] Bosh sahifa tugmasi topildi: '{selector}'")
+                    logger.info(f"[OK] Bosh sahifa tugmasi topildi: '{selector}'")
                     await btn.click()
                     await page.wait_for_load_state("domcontentloaded", timeout=12000)
                     home_found = True
@@ -570,14 +570,14 @@ async def process_account(browser, bot: Bot, acc: dict):
                 continue
 
         if not home_found:
-            logger.info("[🏠] Bosh sahifa topilmadi — URL orqali o'tilmoqda...")
+            logger.info("[HOME] Bosh sahifa topilmadi — URL orqali o'tilmoqda...")
             try:
                 await page.goto("https://emaktab.uz/userfeed", wait_until="domcontentloaded", timeout=15000)
                 home_found = True
             except Exception:
                 await page.go_back()
 
-        logger.info(f"[⏱️] {login} — Bosh sahifada 2 soniya kutilmoqda (video yakunlanmoqda)...")
+        logger.info(f"[WAIT] {login} — Bosh sahifada 2 soniya kutilmoqda (video yakunlanmoqda)...")
         await asyncio.sleep(2.0)
 
         await page.close()
@@ -595,11 +595,11 @@ async def process_account(browser, bot: Bot, acc: dict):
         caption = (
             f"{TG_EMOJIS['THUMB']} <b>KUNLIK HISOBOT: {html.escape(sinf)} SINF</b> {TG_EMOJIS['GRAD']}\n"
             f"━━━━━━━━━━━━━━━━━━━━━\n"
-            f"🏫 <b>Tizim:</b> eMaktab.uz Monitoring\n"
-            f"👤 <b>Login:</b> <tg-spoiler>{html.escape(login)}</tg-spoiler>\n"
-            f"🔑 <b>Parol:</b> <tg-spoiler>{html.escape(password)}</tg-spoiler>\n"
+            f"<b>Tizim:</b> eMaktab.uz Monitoring\n"
+            f"<b>Login:</b> <tg-spoiler>{html.escape(login)}</tg-spoiler>\n"
+            f"<b>Parol:</b> <tg-spoiler>{html.escape(password)}</tg-spoiler>\n"
             f"{TG_EMOJIS['CHART']} <b>Holati:</b> Muvaffaqiyatli tekshirildi {TG_EMOJIS['CLAP']}\n\n"
-            f"🎥 <i>HD video va fotosuratda profilingizga kirilgani va baholar to'liq tekshirilgani tasdiqlangan.</i>"
+            f"<i>HD video va fotosuratda profilingizga kirilgani va baholar to'liq tekshirilgani tasdiqlangan.</i>"
         )
 
         await send_media(bot, photo_path, mp4_path, caption, sinf)
@@ -667,12 +667,12 @@ def check_and_filter_active_classes(today_batch, bot):
             u_status = info.get("status", "nomalum")
             u_exp = info.get("expires_at", "")
             logger.warning(
-                f"⏸️ Sinf {acc.get('sinf')} ({acc.get('login')}) o'tkazib yuborildi. "
+                f"Sinf {acc.get('sinf')} ({acc.get('login')}) o'tkazib yuborildi. "
                 f"Ustoz: {u_name}, Holati: {u_status}, Muddati: {u_exp}"
             )
 
     if skipped_count > 0:
-        logger.info(f"🛡️ Obunasi tugagan/muzlatilgan {skipped_count} ta hisob bugungi monitoringdan chetlatildi.")
+        logger.info(f"Obunasi tugagan/muzlatilgan {skipped_count} ta hisob bugungi monitoringdan chetlatildi.")
 
     return filtered_batch
 
@@ -698,10 +698,10 @@ async def run():
             f"━━━━━━━━━━━━━━━━━━━━━\n"
             f"Kechki va tungi soatlarda eMaktab tizimiga login qilish xavfsizlik (Anti-BAN va insoniy faollik) talablari bo'yicha qat'iyan taqiqlangan!\n\n"
             f"{TG_EMOJIS['TIMER']} Hozirgi Toshkent vaqti: <b>{now.strftime('%H:%M:%S')}</b>\n"
-            f"🌙 <b>Holat:</b> Dam olish vaqti faol {TG_EMOJIS['SLEEP']}\n"
-            f"🌅 Tizim ertalab soat <b>07:00</b> da qayta faollashadi. {TG_EMOJIS['STRONG']}"
+            f"<b>Holat:</b> Dam olish vaqti faol {TG_EMOJIS['SLEEP']}\n"
+            f"Tizim ertalab soat <b>07:00</b> da qayta faollashadi. {TG_EMOJIS['STRONG']}"
         )
-        logger.warning(f"🛑 TUNGI TAQIQ: Soat {now.strftime('%H:%M:%S')} — 21:45 dan 07:00 gacha login qilish qat'iyan taqiqlanadi! Jarayon to'xtatildi.")
+        logger.warning(f"TUNGI TAQIQ: Soat {now.strftime('%H:%M:%S')} — 21:45 dan 07:00 gacha login qilish qat'iyan taqiqlanadi! Jarayon to'xtatildi.")
         try:
             await bot.send_message(
                 chat_id=config.SUPER_ADMIN_ID,
@@ -745,7 +745,7 @@ async def run():
                     active_weekdays = [day_name_to_idx[d.lower()] for d in active_days if d.lower() in day_name_to_idx]
                 day_name_uz = day_names.get(weekday, "").lower()
                 if active_days and (day_name_uz not in [d.lower() for d in active_days]) and not force_run:
-                    logger.info(f"🛑 Bugun {day_name_uz.upper()} — Admin grafik sozlamalariga ko'ra dam olish kuni. eMaktabga kirish to'xtatildi.")
+                    logger.info(f"Bugun {day_name_uz.upper()} — Admin grafik sozlamalariga ko'ra dam olish kuni. eMaktabga kirish to'xtatildi.")
                     return
         except Exception as e:
             logger.warning(f"schedule_config.json tekshirishda ogohlantirish: {e}")
@@ -765,14 +765,14 @@ async def run():
     if target_class:
         norm_target = target_class.strip().upper().replace(" ", "").replace("-", "")
         classes = {k: v for k, v in classes.items() if k.replace("-", "").replace(" ", "").upper() == norm_target}
-        logger.info(f"🎯 Sinf filtri faol: Faqat {target_class} ({sum(len(v) for v in classes.values())} ta hisob)")
+        logger.info(f"Sinf filtri faol: Faqat {target_class} ({sum(len(v) for v in classes.values())} ta hisob)")
 
     all_accounts = os.getenv("ALL_ACCOUNTS", "false").lower() == "true" or bool(target_class)
     if all_accounts:
         today_batch = []
         for sinf_name, acc_list in classes.items():
             today_batch.extend(acc_list)
-        logger.info(f"⚡ TO'LIQ IERARXIYA REJIMI: Jami {len(today_batch)} ta hisobga kiriladi!")
+        logger.info(f"TO'LIQ IERARXIYA REJIMI: Jami {len(today_batch)} ta hisobga kiriladi!")
     else:
         today_batch = []
         for sinf_name, accounts in classes.items():
@@ -802,7 +802,7 @@ async def run():
         for i, acc in enumerate(today_batch, 1):
             now_check = datetime.now(tashkent_tz)
             if config.is_curfew_time(now_check) and not ignore_curfew:
-                logger.warning(f"🛑 Vaqt 21:45 ga yetdi ({now_check.strftime('%H:%M:%S')})! Tungi xavfsizlik taqiqi kuchga kirdi. Qolgan hisoblar to'xtatildi.")
+                logger.warning(f"Vaqt 21:45 ga yetdi ({now_check.strftime('%H:%M:%S')})! Tungi xavfsizlik taqiqi kuchga kirdi. Qolgan hisoblar to'xtatildi.")
                 try:
                     await bot.send_message(
                         chat_id=config.SUPER_ADMIN_ID,
@@ -832,9 +832,9 @@ async def run():
     summary_msg = (
         f"{TG_EMOJIS['CHART']} <b>KUNLIK YAKUNIY MONITORING HISOBOTI</b> {TG_EMOJIS['PARTY']}\n"
         f"━━━━━━━━━━━━━━━━━━━━━\n"
-        f"📅 <b>Hafta kuni:</b> {day_names.get(weekday, '')}\n"
+        f"<b>Hafta kuni:</b> {day_names.get(weekday, '')}\n"
         f"{TG_EMOJIS['THUMB']} <b>Muvaffaqiyatli tekshirildi:</b> <b>{success_count} / {len(today_batch)}</b> ta hisob {TG_EMOJIS['CLAP']}\n"
-        f"📹 <b>Format:</b> 1080p HD Video + Skrinshot\n"
+        f"<b>Format:</b> 1080p HD Video + Skrinshot\n"
         f"{TG_EMOJIS['TIMER']} <b>Yakunlangan vaqt:</b> {datetime.now(tashkent_tz).strftime('%H:%M:%S')} (Toshkent)\n"
         f"{TG_EMOJIS['STRONG']} <b>Anti-BAN holati:</b> 100% Xavfsiz topshirildi\n\n"
         f"{TG_EMOJIS['UZB']} <i>AvtoEmaktab — eMaktab.uz aqlli avtomatlashtirish platformasi.</i>"

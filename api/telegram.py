@@ -659,7 +659,7 @@ def get_welcome_text(user_first_name: str) -> str:
         f"Har kuni dars jadvalingiz tugashi bilanoq o'quvchilar profilingizga insoniy usulda kirilib, jurnallar tekshiriladi hamda shaxsiy Telegramingizga <b>1080p HD video va foto hisoboti</b> yetkaziladi.\n\n"
         f"{TG_EMOJIS['UNLOCK']} <b>Ishonchli Anti-BAN Himoyasi</b> (Tungi taqiq xavfsizligi)\n"
         f"{TG_EMOJIS['TIMER']} <b>Har oyda 26 soat</b> qimmatli vaqtingizni va asabingizni tejang!\n\n"
-        f"<i>Quyidagi menyu orqali xizmat bilan to'liq tanishing:</i> ⬇️"
+        f"<i>Quyidagi menyu orqali xizmat bilan to'liq tanishing:</i>"
     )
 
 
@@ -681,15 +681,15 @@ def get_cabinet_text(user_id: int, user_first_name: str) -> str:
             delta = (exp_date - today).days
             if delta > 0:
                 days_left_str = f"({delta} kun qoldi)"
-                status_icon = "🟢 Faol"
+                status_icon = "Faol"
             elif delta == 0:
                 days_left_str = "(Bugun tugaydi)"
-                status_icon = "🟡 Oxirgi kun"
+                status_icon = "Oxirgi kun"
             else:
                 days_left_str = f"({abs(delta)} kun oldin tugagan)"
-                status_icon = "🔴 To'xtatilgan"
+                status_icon = "To'xtatilgan"
         except Exception:
-            status_icon = "🟢 Faol"
+            status_icon = "Faol"
 
         return (
             f"{TG_EMOJIS['NERD']} <b>Hurmatli {name} ustoz!</b> {TG_EMOJIS['WAVE']}\n"
@@ -716,7 +716,7 @@ def get_cabinet_text(user_id: int, user_first_name: str) -> str:
             f"Assalomu alaykum, {user_first_name}! {TG_EMOJIS['WAVE']}\n\n"
             f"Ushbu bot faqat <b>AvtoEmaktab</b> xizmatiga rasman ulangan sinf rahbarlari uchun mo'ljallangan.\n\n"
             f"Botdan foydalanish uchun <b>@{ADMIN_USERNAME}</b> profili bilan bog'laning. {TG_EMOJIS['PHONE']}\n\n"
-            f"🆔 <b>Sizning Telegram ID:</b> <code>{user_id}</code>"
+            f"<b>Telegram ID:</b> <code>{user_id}</code>"
         )
 
 
@@ -746,12 +746,12 @@ def get_security_text() -> str:
     return (
         f"{TG_EMOJIS['STRONG']} <b>Anti-BAN va Tungi Taqiq Xavfsizlik Tizimi:</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━\n\n"
-        f"1️⃣ {TG_EMOJIS['SLEEP']} <b>21:45 - 07:00 Tungi Taqiq Himoyasi:</b>\n"
+        f"1. {TG_EMOJIS['SLEEP']} <b>21:45 - 07:00 Tungi Taqiq Himoyasi:</b>\n"
         f"eMaktab.uz tizimi o'qituvchi va o'quvchilar tungi soatlarda kirmasligini nazorat qiladi. "
         f"Shu sababli botimiz soat 21:45 dan 07:00 gacha har qanday kirishni avtomatik to'xtatadi.\n\n"
-        f"2️⃣ {TG_EMOJIS['WRITE']} <b>Insoniy Klaviatura Simulyatsiyasi (Playwright):</b>\n"
+        f"2. {TG_EMOJIS['WRITE']} <b>Insoniy Klaviatura Simulyatsiyasi (Playwright):</b>\n"
         f"Tizim harflarni robotdek bir zumda emas, inson barmoqlari tezligida (60-110ms tasodifiy kechikish bilan) kiritadi.\n\n"
-        f"3️⃣ {TG_EMOJIS['UNLOCK']} <b>Maxfiylik va Shifrlash:</b>\n"
+        f"3. {TG_EMOJIS['UNLOCK']} <b>Maxfiylik va Shifrlash:</b>\n"
         f"Sizning hisobingiz faqat o'zingizga tegishli bo'lib, uchinchi shaxslarga berilmaydi va "
         f"faqat server lokal xotirasida xavfsiz ishlatiladi. {TG_EMOJIS['THUMB']}"
     )
@@ -787,9 +787,9 @@ def get_status_text() -> str:
         f"{TG_EMOJIS['CHART']} <b>AvtoEmaktab Tizim Monitoringi:</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━\n"
         f"{TG_EMOJIS['TIMER']} Hozirgi Toshkent vaqti: <b>{now.strftime('%H:%M:%S')}</b>\n"
-        f"📅 Sana: <b>{now.strftime('%Y-%m-%d')}</b>\n"
-        f"⚡ Holat: {status_badge}\n\n"
-        f"ℹ️ {status_desc}\n\n"
+        f"Sana: <b>{now.strftime('%Y-%m-%d')}</b>\n"
+        f"Holat: {status_badge}\n\n"
+        f"{status_desc}\n\n"
         f"<i>Xizmat serverlari 24/7 rejimida uzluksiz ishlamoqda.</i> {TG_EMOJIS['STRONG']}"
     )
 
@@ -800,7 +800,7 @@ def get_admin_info_text() -> str:
         f"━━━━━━━━━━━━━━━━━━━━━\n"
         f"Savollaringiz, takliflaringiz yoki yangi sinfni ulash bo'yicha "
         f"to'g'ridan-to'g'ri administratorga murojaat qiling: {TG_EMOJIS['HANDSHAKE']}\n\n"
-        f"💬 <b>Telegram:</b> @{ADMIN_USERNAME}\n"
+        f"<b>Telegram:</b> @{ADMIN_USERNAME}\n"
         f"{TG_EMOJIS['PHONE']} <b>Telefon:</b> {ADMIN_PHONE}\n"
         f"{TG_EMOJIS['HOME']} <b>Sayt:</b> {WEB_APP_URL}\n\n"
         f"<i>Ish vaqti: 08:00 dan 21:00 gacha har kuni.</i> {TG_EMOJIS['WAVE']}"
@@ -829,7 +829,7 @@ async def process_update(update_data: dict):
                 f"Assalomu alaykum, {name}! {TG_EMOJIS['WAVE']}\n\n"
                 f"Ushbu bot faqat <b>AvtoEmaktab</b> xizmatiga rasman ulangan sinf rahbarlari uchun mo'ljallangan.\n\n"
                 f"Botdan foydalanish uchun <b>@{ADMIN_USERNAME}</b> profili bilan bog'laning. {TG_EMOJIS['PHONE']}\n\n"
-                f"🆔 <b>Sizning Telegram ID:</b> <code>{user_id}</code>"
+                f"<b>Telegram ID:</b> <code>{user_id}</code>"
             )
             keyboard = [
                 [InlineKeyboardButton("@Torabek_Abduvoitov bilan bog'lanish", url=f"https://t.me/{ADMIN_USERNAME}", icon_custom_emoji_id=TG_ICONS["CONTACT"])]
@@ -842,9 +842,9 @@ async def process_update(update_data: dict):
             await app.shutdown()
             return
 
-        if user_id == ROOT_ID and text.lower() in ["/cancel", "❌ bekor qilish", "bekor qilish"]:
+        if user_id == ROOT_ID and text.lower() in ["/cancel", "bekor qilish"]:
             clear_wizard_state(user_id)
-            await msg.reply_text("❌ Bekor qilindi.", reply_markup=ReplyKeyboardRemove())
+            await msg.reply_text(f"{TG_EMOJIS['FORBIDDEN']} Bekor qilindi.", reply_markup=ReplyKeyboardRemove())
             await msg.reply_text("Asosiy menyu:", reply_markup=get_main_keyboard(user_id))
             await app.shutdown()
             return
@@ -882,13 +882,13 @@ async def process_update(update_data: dict):
 
                         prompt = (
                             f"{TG_EMOJIS['THUMB']} <b>Ustoz tanlandi!</b>\n"
-                            f"🆔 Telegram ID: <code>{target_id}</code>\n"
+                            f"Telegram ID: <code>{target_id}</code>\n"
                         )
                         if target_name.strip():
                             prompt += f"{TG_EMOJIS['NERD']} Telegramdagi nomi: <b>{target_name.strip()}</b>\n\n"
-                            prompt += f"2️⃣ Endi ustozning <b>Ismini</b> kiriting:\n<i>(Masalan: <code>{target_name.strip()}</code> yoki o'zingiz xohlagan ism)</i>"
+                            prompt += f"2. Endi ustozning <b>Ismini</b> kiriting:\n<i>(Masalan: <code>{target_name.strip()}</code> yoki o'zingiz xohlagan ism)</i>"
                         else:
-                            prompt += "\n2️⃣ Endi ustozning <b>Ismini</b> kiriting:\n<i>(Masalan: Zuhra yoki Muhayyo opa)</i>"
+                            prompt += "\n2. Endi ustozning <b>Ismini</b> kiriting:\n<i>(Masalan: Zuhra yoki Muhayyo opa)</i>"
 
                         await msg.reply_text(prompt, reply_markup=ReplyKeyboardRemove(), parse_mode=ParseMode.HTML)
                         await app.shutdown()
@@ -907,7 +907,7 @@ async def process_update(update_data: dict):
                     save_wizard_state(user_id, wiz)
                     await msg.reply_text(
                         f"{TG_EMOJIS['NERD']} Ustoz: <b>{wiz['name']}</b>\n\n"
-                        f"3️⃣ Endi ustozning <b>Sinf nomini</b> kiriting:\n"
+                        f"3. Endi ustozning <b>Sinf nomini</b> kiriting:\n"
                         f"<i>(Masalan: <code>8-A</code> yoki <code>3-D</code>)</i>",
                         parse_mode=ParseMode.HTML
                     )
@@ -920,7 +920,7 @@ async def process_update(update_data: dict):
                     save_wizard_state(user_id, wiz)
                     await msg.reply_text(
                         f"{TG_EMOJIS['HOME']} Sinf: <b>{wiz['class']}</b>\n\n"
-                        f"4️⃣ Ushbu sinfdagi <b>O'quvchilar sonini</b> kiriting:\n"
+                        f"4. Ushbu sinfdagi <b>O'quvchilar sonini</b> kiriting:\n"
                         f"<i>(Masalan: <code>32</code> yoki <code>30</code>)</i>",
                         parse_mode=ParseMode.HTML
                     )
@@ -929,7 +929,7 @@ async def process_update(update_data: dict):
 
                 elif step == "WAIT_COUNT" and text:
                     if not text.isdigit() or int(text) <= 0:
-                        await msg.reply_text("❌ O'quvchilar sonini faqat musbat son shaklida kiriting (masalan: 32):")
+                        await msg.reply_text(f"{TG_EMOJIS['FORBIDDEN']} O'quvchilar sonini faqat musbat son shaklida kiriting (masalan: 32):")
                         await app.shutdown()
                         return
                     wiz["students_count"] = int(text)
@@ -949,7 +949,7 @@ async def process_update(update_data: dict):
                     ])
                     await msg.reply_text(
                         f"{TG_EMOJIS['GRAD']} O'quvchilar soni: <b>{wiz['students_count']} ta</b>\n\n"
-                        f"5️⃣ <b>Obuna muddatini tanlang:</b> {TG_EMOJIS['TIMER']}\n"
+                        f"5. <b>Obuna muddatini tanlang:</b> {TG_EMOJIS['TIMER']}\n"
                         f"<i>(Quyidagi tugmalardan birini bosing yoki o'zingiz istagan kun sonini yozib yuboring, masalan: <code>45</code>)</i>",
                         reply_markup=sub_kb,
                         parse_mode=ParseMode.HTML
@@ -973,13 +973,13 @@ async def process_update(update_data: dict):
                         ]
                     ])
                     card = (
-                        f"📋 <b>YANGI USTOZ KARTASI:</b> {TG_EMOJIS['NERD']}\n"
+                        f"{TG_EMOJIS["CARD"]} <b>YANGI USTOZ KARTASI:</b> {TG_EMOJIS['NERD']}\n"
                         f"━━━━━━━━━━━━━━━━━━━━━\n"
                         f"{TG_EMOJIS['NERD']} <b>Ustoz:</b> {wiz.get('name')}\n"
-                        f"🆔 <b>Telegram ID:</b> <code>{wiz.get('target_id')}</code>\n"
+                        f"<b>Telegram ID:</b> <code>{wiz.get('target_id')}</code>\n"
                         f"{TG_EMOJIS['HOME']} <b>Sinf:</b> <b>{wiz.get('class')}</b> ({wiz.get('students_count')} o'quvchi)\n"
                         f"{TG_EMOJIS['TIMER']} <b>Obuna:</b> <b>{exp_date}</b> ({days} kun)\n"
-                        f"⚡ <b>Holati:</b> 🟢 Faol\n\n"
+                        f"<b>Holati:</b> Faol {TG_EMOJIS["STRONG"]}\n\n"
                         f"Barcha ma'lumotlar to'g'rimi? {TG_EMOJIS['QUESTION']}"
                     )
                     await msg.reply_text(card, reply_markup=confirm_kb, parse_mode=ParseMode.HTML)
@@ -989,7 +989,7 @@ async def process_update(update_data: dict):
                 elif step == "STU_WAIT_LOGIN" and text:
                     login = text.strip().replace(" ", "")
                     if not login:
-                        await msg.reply_text("❌ Login bo'sh bo'lishi mumkin emas. Qaytadan kiriting:")
+                        await msg.reply_text(f"{TG_EMOJIS['FORBIDDEN']} Login bo'sh bo'lishi mumkin emas. Qaytadan kiriting:")
                         await app.shutdown()
                         return
                     wiz["login"] = login
@@ -998,7 +998,7 @@ async def process_update(update_data: dict):
                     cancel_kb = InlineKeyboardMarkup([[InlineKeyboardButton("Bekor qilish", callback_data="wiz_cancel", icon_custom_emoji_id=TG_ICONS["CANCEL"], style="danger")]])
                     await msg.reply_text(
                         f"{TG_EMOJIS['GRAD']} <b>O'quvchi logini:</b> <code>{login}</code>\n\n"
-                        f"2️⃣ Endi <b>eMaktab parolini</b> kiriting: {TG_EMOJIS['UNLOCK']}\n"
+                        f"2. Endi <b>eMaktab parolini</b> kiriting: {TG_EMOJIS['UNLOCK']}\n"
                         f"<i>(Masalan: <code>12345678</code>)</i>",
                         reply_markup=cancel_kb,
                         parse_mode=ParseMode.HTML
@@ -1009,7 +1009,7 @@ async def process_update(update_data: dict):
                 elif step == "STU_WAIT_PASSWORD" and text:
                     password = text.strip()
                     if not password:
-                        await msg.reply_text("❌ Parol bo'sh bo'lishi mumkin emas. Qaytadan kiriting:")
+                        await msg.reply_text(f"{TG_EMOJIS['FORBIDDEN']} Parol bo'sh bo'lishi mumkin emas. Qaytadan kiriting:")
                         await app.shutdown()
                         return
                     wiz["password"] = password
@@ -1027,7 +1027,7 @@ async def process_update(update_data: dict):
 
                     await msg.reply_text(
                         f"{TG_EMOJIS['UNLOCK']} <b>Parol qabul qilindi!</b>\n\n"
-                        f"3️⃣ <b>Ushbu o'quvchi qaysi ustozga tegishli?</b> {TG_EMOJIS['NERD']}\n"
+                        f"3. <b>Ushbu o'quvchi qaysi ustozga tegishli?</b> {TG_EMOJIS['NERD']}\n"
                         f"<i>Quyidagi ro'yxatdan kerakli ustozni tugma orqali tanlang:</i>",
                         reply_markup=t_kb,
                         parse_mode=ParseMode.HTML
@@ -1072,11 +1072,11 @@ async def process_update(update_data: dict):
                             one_time_keyboard=True
                         )
                         await msg.reply_text(
-                            f"🎯 <b>Tanlangan ustoz:</b> {t_name}" + (f" ({t_cls})" if t_cls else "") + f"\n"
-                            f"🆔 <b>Telegram ID:</b> <code>{target_id}</code>\n"
+                            f"{TG_EMOJIS["TARGET"]} <b>Tanlangan ustoz:</b> {t_name}" + (f" ({t_cls})" if t_cls else "") + f"\n"
+                            f"<b>Telegram ID:</b> <code>{target_id}</code>\n"
                             f"━━━━━━━━━━━━━━━━━━━━━\n"
                             f"Ushbu ustozga yubormoqchi bo'lgan <b>xabaringizni yuboring</b> (matn, rasm, video yoki fayl): {TG_EMOJIS['WRITE']}\n\n"
-                            f"<i>(Bekor qilish uchun «❌ Bekor qilish» yoki /cancel deb yozing)</i>",
+                            f"<i>(Bekor qilish uchun «Bekor qilish» yoki /cancel deb yozing)</i>",
                             reply_markup=cancel_kb,
                             parse_mode=ParseMode.HTML
                         )
@@ -1132,8 +1132,8 @@ async def process_update(update_data: dict):
                         await msg.reply_text(
                             f"{TG_EMOJIS['THUMB']} <b>Xabar muvaffaqiyatli yetkazildi!</b> {TG_EMOJIS['CLAP']}\n"
                             f"━━━━━━━━━━━━━━━━━━━━━\n"
-                            f"👤 <b>Qabul qiluvchi:</b> {target_name}" + (f" ({target_cls})" if target_cls else "") + f"\n"
-                            f"🆔 <b>Telegram ID:</b> <code>{target_uid}</code>",
+                            f"{TG_EMOJIS["NERD"]} <b>Qabul qiluvchi:</b> {target_name}" + (f" ({target_cls})" if target_cls else "") + f"\n"
+                            f"<b>Telegram ID:</b> <code>{target_uid}</code>",
                             reply_markup=ReplyKeyboardRemove(),
                             parse_mode=ParseMode.HTML
                         )
@@ -1158,7 +1158,7 @@ async def process_update(update_data: dict):
                     failed_names = []
 
                     status_msg = await msg.reply_text(
-                        f"⏳ <b>Xabar barcha ustozlarga yuborilmoqda...</b> (0/{total_count})",
+                        f"{TG_EMOJIS["TIMER"]} <b>Xabar barcha ustozlarga yuborilmoqda...</b> (0/{total_count})",
                         parse_mode=ParseMode.HTML
                     )
 
@@ -1272,7 +1272,7 @@ async def process_update(update_data: dict):
                 await msg.reply_text(
                     f"{TG_EMOJIS['FORBIDDEN']} <b>RUXSAT ETILMAGAN AMAL!</b>\n"
                     f"Sizda administratorlik huquqi yo'q.\n\n"
-                    f"📌 <b>Qayd ID:</b> <code>#{inc['id']}</code>\n"
+                    f"<b>Qayd ID:</b> <code>#{inc['id']}</code>\n"
                     f"{TG_EMOJIS['TIMER']} <b>Qayd vaqti:</b> {inc['timestamp']}\n"
                     f"Xatti-harakatingiz va profilingiz xavfsizlik jurnaliga qonuniy dalil sifatida muhrlandi.",
                     parse_mode=ParseMode.HTML
@@ -1281,10 +1281,10 @@ async def process_update(update_data: dict):
                     f"{TG_EMOJIS['FORBIDDEN']} <b>XAVFSIZLIK OGOHLANTIRISHI (#{inc['id']})!</b>\n"
                     f"━━━━━━━━━━━━━━━━━━━━━\n"
                     f"Begona foydalanuvchi admin buyrug'ini ishlatishga urindi:\n\n"
-                    f"👤 <b>Ism:</b> {name}\n"
-                    f"🆔 <b>Telegram ID:</b> <code>{user_id}</code>\n"
-                    f"💬 <b>Username:</b> {uname_str}\n"
-                    f"⌨️ <b>Yozgan buyrug'i:</b> <code>{text}</code>\n"
+                    f"<b>Ism:</b> {name}\n"
+                    f"<b>Telegram ID:</b> <code>{user_id}</code>\n"
+                    f"<b>Username:</b> {uname_str}\n"
+                    f"<b>Yozgan buyrug'i:</b> <code>{text}</code>\n"
                     f"{TG_EMOJIS['TIMER']} <b>Vaqt:</b> {inc['timestamp']}\n\n"
                     f"{TG_EMOJIS['STRONG']} <i>Tizim tomonidan avtomatik ravishda to'xtatildi.</i>"
                 )
@@ -1305,7 +1305,7 @@ async def process_update(update_data: dict):
                         t_count = int(parts[4])
                         days = int(parts[5])
                     except ValueError:
-                        await msg.reply_text("❌ Xato: O'quvchilar soni va kunlar butun son bo'lishi kerak.")
+                        await msg.reply_text(f"{TG_EMOJIS['FORBIDDEN']} Xato: O'quvchilar soni va kunlar butun son bo'lishi kerak.")
                         await app.shutdown()
                         return
 
@@ -1326,11 +1326,11 @@ async def process_update(update_data: dict):
                     res_text = (
                         f"{TG_EMOJIS['PARTY']} <b>Yangi ustoz hisobi qo'shildi!</b> {TG_EMOJIS['CLAP']}\n"
                         f"━━━━━━━━━━━━━━━━━━━━━\n"
-                        f"👤 Ism: <b>{t_name}</b>\n"
+                        f"Ism: <b>{t_name}</b>\n"
                         f"{TG_EMOJIS['HOME']} Sinf: <b>{t_class}</b> ({t_count} o'quvchi)\n"
-                        f"🆔 Telegram ID: <code>{target_id}</code>\n"
+                        f"Telegram ID: <code>{target_id}</code>\n"
                         f"{TG_EMOJIS['TIMER']} Muddat: <b>{exp_date}</b> ({days} kun)\n"
-                        f"⚡ Holat: 🟢 Faol"
+                        f"Holat: Faol {TG_EMOJIS["STRONG"]}"
                     )
                     await msg.reply_text(res_text, parse_mode=ParseMode.HTML)
 
@@ -1372,7 +1372,7 @@ async def process_update(update_data: dict):
                     await msg.reply_text(
                         f"{TG_EMOJIS['WRITE']} <b>Yangi ustoz qo'shish ustaxonasi:</b>\n"
                         "━━━━━━━━━━━━━━━━━━━━━\n"
-                        "1️⃣ Pastdagi <b>«👤 Ustozni kontaktlardan tanlash»</b> tugmasini bosing va o'z kontaktlaringiz orasidan ustozni tanlang.\n\n"
+                        "1. Pastdagi <b>«Ustozni kontaktlardan tanlash»</b> tugmasini bosing va o'z kontaktlaringiz orasidan ustozni tanlang.\n\n"
                         "<i>(Shuningdek, ustoz kontaktini yuborishingiz, xabarini forward qilishingiz yoki Telegram ID raqamini to'g'ridan-to'g'ri yozib yuborishingiz ham mumkin).</i>",
                         reply_markup=kb,
                         parse_mode=ParseMode.HTML
@@ -1385,7 +1385,7 @@ async def process_update(update_data: dict):
                     try:
                         days = int(parts[2])
                     except ValueError:
-                        await msg.reply_text("❌ Xato: Kun butun son bo'lishi kerak.")
+                        await msg.reply_text(f"{TG_EMOJIS['FORBIDDEN']} Xato: Kun butun son bo'lishi kerak.")
                         await app.shutdown()
                         return
 
@@ -1414,7 +1414,7 @@ async def process_update(update_data: dict):
                             parse_mode=ParseMode.HTML
                         )
                     else:
-                        await msg.reply_text(f"❌ Telegram ID: {target_id} topilmadi.")
+                        await msg.reply_text(f"{TG_EMOJIS['FORBIDDEN']} Telegram ID: {target_id} topilmadi.")
                 else:
                     await msg.reply_text("Format: <code>/uzaytir &lt;TG_ID&gt; &lt;Kun&gt;</code>", parse_mode=ParseMode.HTML)
 
@@ -1432,10 +1432,10 @@ async def process_update(update_data: dict):
                     lines = [f"{TG_EMOJIS['STRONG']} <b>Xavfsizlik Jurnali ({len(incidents)} ta hodisa):</b>\n━━━━━━━━━━━━━━━━━━━━━"]
                     for item in incidents[-10:]:
                         lines.append(
-                            f"📌 <b>#{item.get('id')}</b> | {TG_EMOJIS['TIMER']} {item.get('timestamp')}\n"
-                            f"👤 {item.get('name')} ({item.get('username')})\n"
-                            f"🆔 ID: <code>{item.get('user_id')}</code>\n"
-                            f"⌨️ Buyruq: <code>{item.get('attempted_command')}</code>"
+                            f"<b>#{item.get('id')}</b> | {TG_EMOJIS['TIMER']} {item.get('timestamp')}\n"
+                            f"{item.get('name')} ({item.get('username')})\n"
+                            f"ID: <code>{item.get('user_id')}</code>\n"
+                            f"Buyruq: <code>{item.get('attempted_command')}</code>"
                         )
                     await msg.reply_text("\n\n".join(lines), parse_mode=ParseMode.HTML)
 
@@ -1448,7 +1448,7 @@ async def process_update(update_data: dict):
                     for uid, t in teachers.items():
                         lines.append(
                             f"{TG_EMOJIS['NERD']} <b>{t.get('name')}</b> ({t.get('class')}) — {t.get('students_count')} o'quvchi\n"
-                            f"🆔 <code>{uid}</code> | {TG_EMOJIS['TIMER']} {t.get('expires_at')}"
+                            f"ID: <code>{uid}</code> | {TG_EMOJIS['TIMER']} {t.get('expires_at')}"
                         )
                     lines.append("\n<i>Yangi qo'shish: /qosh | Uzaytirish: /uzaytir</i>")
                     await msg.reply_text("\n\n".join(lines), parse_mode=ParseMode.HTML)
@@ -1462,14 +1462,14 @@ async def process_update(update_data: dict):
                         removed = teachers.pop(target_id)
                         save_teachers_locally(teachers)
                         sync_file_to_github("teachers.json", teachers, f"chore(billing): remove teacher {target_id}")
-                        await msg.reply_text(f"🗑️ <b>{removed.get('name')}</b> ro'yxatdan o'chirildi.", parse_mode=ParseMode.HTML)
+                        await msg.reply_text(f"<b>{removed.get('name')}</b> ro'yxatdan o'chirildi {TG_EMOJIS['THUMB']}", parse_mode=ParseMode.HTML)
                     else:
-                        await msg.reply_text(f"❌ ID {target_id} topilmadi.")
+                        await msg.reply_text(f"{TG_EMOJIS['FORBIDDEN']} ID {target_id} topilmadi.")
 
             elif text.startswith("/yangi_oquvchi") or text.startswith("/oquvchi_qosh"):
                 teachers = load_teachers()
                 if not teachers:
-                    await msg.reply_text("❌ Avval kamida bitta ustoz ro'yxatdan o'tgan bo'lishi kerak!")
+                    await msg.reply_text(f"{TG_EMOJIS['FORBIDDEN']} Avval kamida bitta ustoz ro'yxatdan o'tgan bo'lishi kerak!")
                     await app.shutdown()
                     return
                 save_wizard_state(user_id, {"step": "STU_WAIT_LOGIN"})
@@ -1477,7 +1477,7 @@ async def process_update(update_data: dict):
                 await msg.reply_text(
                     f"{TG_EMOJIS['GRAD']} <b>Yangi o'quvchi qo'shish ustaxonasi:</b>\n"
                     "━━━━━━━━━━━━━━━━━━━━━\n"
-                    "1️⃣ <b>O'quvchining eMaktab loginini kiriting:</b>\n"
+                    "1. <b>O'quvchining eMaktab loginini kiriting:</b>\n"
                     "<i>(Masalan: <code>azizbek_rustamov</code>)</i>",
                     reply_markup=cancel_kb,
                     parse_mode=ParseMode.HTML
@@ -1509,7 +1509,7 @@ async def process_update(update_data: dict):
             elif text.startswith("/boshlash") or text.startswith("/run"):
                 gh_pat = get_active_gh_pat()
                 if not gh_pat:
-                    await msg.reply_text("❌ GitHub PAT topilmadi.")
+                    await msg.reply_text(f"{TG_EMOJIS['FORBIDDEN']} GitHub PAT topilmadi.")
                     await app.shutdown()
                     return
                 try:
@@ -1524,15 +1524,15 @@ async def process_update(update_data: dict):
                     with urllib.request.urlopen(req, timeout=10) as resp:
                         if resp.status in [200, 204]:
                             await msg.reply_text(
-                                f"🚀 <b>Monitoring darhol ishga tushirildi!</b> {TG_EMOJIS['STRONG']}\n"
+                                f"{TG_EMOJIS["STRONG"]} <b>Monitoring darhol ishga tushirildi!</b> {TG_EMOJIS['STRONG']}\n"
                                 "GitHub Actions fon rejimida eMaktabga kirishni boshladi.\n"
                                 "Natijalar birozdan so'ng Telegramga keladi.",
                                 parse_mode=ParseMode.HTML
                             )
                         else:
-                            await msg.reply_text(f"❌ Xatolik yuz berdi (status: {resp.status})")
+                            await msg.reply_text(f"{TG_EMOJIS['FORBIDDEN']} Xatolik yuz berdi (status: {resp.status})")
                 except Exception as ex:
-                    await msg.reply_text(f"❌ Xato: {ex}")
+                    await msg.reply_text(f"{TG_EMOJIS['FORBIDDEN']} Xato: {ex}")
 
             elif text.startswith("/xabar"):
                 kb = InlineKeyboardMarkup([
@@ -1547,8 +1547,8 @@ async def process_update(update_data: dict):
                     "━━━━━━━━━━━━━━━━━━━━━\n"
                     f"{TG_EMOJIS['NERD']} Tizimda jami <b>{t_count} nafar</b> ustoz ro'yxatdan o'tgan.\n\n"
                     "Qaysi usulda xabar yubormoqchisiz?\n\n"
-                    "1️⃣ <b>Aniq bir ustozga</b> — Ro'yxatdan yoki kontaktlardan bitta ustozni tanlab shaxsiy xabar yuborish.\n"
-                    "2️⃣ <b>Hammaga (Broadcast)</b> — Barcha ulangan ustozlarga birdaniga umumiy e'lon/xabarnoma yuborish."
+                    "1. <b>Aniq bir ustozga</b> — Ro'yxatdan yoki kontaktlardan bitta ustozni tanlab shaxsiy xabar yuborish.\n"
+                    "2. <b>Hammaga (Broadcast)</b> — Barcha ulangan ustozlarga birdaniga umumiy e'lon/xabarnoma yuborish."
                 )
                 await msg.reply_text(text=text_menu, reply_markup=kb, parse_mode=ParseMode.HTML)
                 await app.shutdown()
@@ -1568,7 +1568,7 @@ async def process_update(update_data: dict):
                     "━━━━━━━━━━━━━━━━━━━━━\n"
                     f"{TG_EMOJIS['NERD']} Ro'yxatda jami <b>{t_count} nafar</b> ustoz mavjud.\n\n"
                     "Barcha ustozlarga yetkazilishi kerak bo'lgan <b>xabaringizni yuboring</b> (matn, rasm, video yoki fayl):\n\n"
-                    "<i>(Bekor qilish uchun «❌ Bekor qilish» yoki /cancel deb yozing)</i>",
+                    "<i>(Bekor qilish uchun «Bekor qilish» yoki /cancel deb yozing)</i>",
                     reply_markup=cancel_kb,
                     parse_mode=ParseMode.HTML
                 )
@@ -1583,7 +1583,7 @@ async def process_update(update_data: dict):
         uname_str = f"@{user.username}" if (user and user.username) else "Mavjud emas"
 
         if not is_authorized_user(user_id):
-            await query.answer("⛔ Botdan foydalanish uchun @Torabek_Abduvoitov bilan bog'laning!", show_alert=True)
+            await query.answer("Botdan foydalanish uchun @Torabek_Abduvoitov bilan bog'laning!", show_alert=True)
             await app.shutdown()
             return
 
@@ -1642,14 +1642,14 @@ async def process_update(update_data: dict):
                 alert_text = (
                     f"{TG_EMOJIS['FORBIDDEN']} <b>XAVFSIZLIK: CALLBACK ATTACK (#{inc['id']})!</b>\n"
                     f"Begona foydalanuvchi Admin Panel tugmasini simulyatsiya qilib bosishga urindi!\n"
-                    f"👤 Ism: {name} (ID: <code>{user_id}</code>, {uname_str})\n"
+                    f"Ism: {name} (ID: <code>{user_id}</code>, {uname_str})\n"
                     f"{TG_EMOJIS['TIMER']} Vaqt: {inc['timestamp']}"
                 )
                 try:
                     await app.bot.send_message(chat_id=ROOT_ID, text=alert_text, parse_mode=ParseMode.HTML)
                 except Exception:
                     pass
-                await query.answer("⛔ Ruxsat yo'q!", show_alert=True)
+                await query.answer("Ruxsat yo'q!", show_alert=True)
                 await app.shutdown()
                 return
 
@@ -1658,7 +1658,7 @@ async def process_update(update_data: dict):
             for uid, t in teachers.items():
                 lines.append(
                     f"{TG_EMOJIS['NERD']} <b>{t.get('name')}</b> ({t.get('class')}) — {t.get('students_count')} o'quvchi\n"
-                    f"🆔 <code>{uid}</code> | {TG_EMOJIS['TIMER']} {t.get('expires_at')}"
+                    f"ID: <code>{uid}</code> | {TG_EMOJIS['TIMER']} {t.get('expires_at')}"
                 )
             lines.append("\n<i>Yangi qo'shish: /qosh\nObunani uzaytirish: /uzaytir</i>")
             await query.edit_message_text(
@@ -1669,7 +1669,7 @@ async def process_update(update_data: dict):
 
         elif data == "btn_add_teacher":
             if user_id != ROOT_ID:
-                await query.answer("⛔ Ruxsat yo'q!", show_alert=True)
+                await query.answer("Ruxsat yo'q!", show_alert=True)
                 await app.shutdown()
                 return
             kb = ReplyKeyboardMarkup(
@@ -1697,7 +1697,7 @@ async def process_update(update_data: dict):
                 text=(
                     f"{TG_EMOJIS['WRITE']} <b>Yangi ustoz qo'shish ustaxonasi:</b>\n"
                     "━━━━━━━━━━━━━━━━━━━━━\n"
-                    "1️⃣ Pastdagi <b>«👤 Ustozni kontaktlardan tanlash»</b> tugmasini bosing va o'z kontaktlaringiz orasidan ustozni tanlang.\n\n"
+                    "1. Pastdagi <b>«Ustozni kontaktlardan tanlash»</b> tugmasini bosing va o'z kontaktlaringiz orasidan ustozni tanlang.\n\n"
                     "<i>(Shuningdek, ustoz kontaktini yuborishingiz, xabarini forward qilishingiz yoki Telegram ID raqamini to'g'ridan-to'g'ri yozib yuborishingiz ham mumkin).</i>"
                 ),
                 reply_markup=kb,
@@ -1706,7 +1706,7 @@ async def process_update(update_data: dict):
 
         elif data.startswith("wiz_d:"):
             if user_id != ROOT_ID:
-                await query.answer("⛔ Ruxsat yo'q!", show_alert=True)
+                await query.answer("Ruxsat yo'q!", show_alert=True)
                 await app.shutdown()
                 return
             days = int(data.split(":")[1])
@@ -1729,20 +1729,20 @@ async def process_update(update_data: dict):
                 ]
             ])
             card = (
-                f"📋 <b>YANGI USTOZ KARTASI:</b> {TG_EMOJIS['NERD']}\n"
+                f"{TG_EMOJIS["CARD"]} <b>YANGI USTOZ KARTASI:</b> {TG_EMOJIS['NERD']}\n"
                 f"━━━━━━━━━━━━━━━━━━━━━\n"
                 f"{TG_EMOJIS['NERD']} <b>Ustoz:</b> {wiz.get('name')}\n"
-                f"🆔 <b>Telegram ID:</b> <code>{wiz.get('target_id')}</code>\n"
+                f"<b>Telegram ID:</b> <code>{wiz.get('target_id')}</code>\n"
                 f"{TG_EMOJIS['HOME']} <b>Sinf:</b> <b>{wiz.get('class')}</b> ({wiz.get('students_count')} o'quvchi)\n"
                 f"{TG_EMOJIS['TIMER']} <b>Obuna:</b> <b>{exp_date}</b> ({days} kun)\n"
-                f"⚡ <b>Holati:</b> 🟢 Faol\n\n"
+                f"<b>Holati:</b> Faol {TG_EMOJIS["STRONG"]}\n\n"
                 f"Barcha ma'lumotlar to'g'rimi? {TG_EMOJIS['QUESTION']}"
             )
             await query.edit_message_text(card, reply_markup=confirm_kb, parse_mode=ParseMode.HTML)
 
         elif data == "wiz_confirm":
             if user_id != ROOT_ID:
-                await query.answer("⛔ Ruxsat yo'q!", show_alert=True)
+                await query.answer("Ruxsat yo'q!", show_alert=True)
                 await app.shutdown()
                 return
             wiz = load_wizard_state(user_id)
@@ -1772,11 +1772,11 @@ async def process_update(update_data: dict):
             success_card = (
                 f"{TG_EMOJIS['PARTY']} <b>Yangi ustoz muvaffaqiyatli saqlandi va ulandi!</b> {TG_EMOJIS['CLAP']}\n"
                 f"━━━━━━━━━━━━━━━━━━━━━\n"
-                f"👤 <b>Ustoz:</b> {t_name}\n"
-                f"🆔 <b>Telegram ID:</b> <code>{target_id}</code>\n"
+                f"<b>Ustoz:</b> {t_name}\n"
+                f"<b>Telegram ID:</b> <code>{target_id}</code>\n"
                 f"{TG_EMOJIS['HOME']} <b>Sinf:</b> {t_class} ({t_count} o'quvchi)\n"
                 f"{TG_EMOJIS['TIMER']} <b>Obuna muddati:</b> {exp_date} ({days} kun)\n"
-                f"⚡ <b>Holati:</b> 🟢 Faol (monitoringga kiritildi)"
+                f"<b>Holati:</b> Faol {TG_EMOJIS["STRONG"]} (monitoringga kiritildi)"
             )
             await query.edit_message_text(success_card, reply_markup=get_back_keyboard(), parse_mode=ParseMode.HTML)
 
@@ -1798,7 +1798,7 @@ async def process_update(update_data: dict):
 
         elif data == "btn_add_student":
             if user_id != ROOT_ID:
-                await query.answer("⛔ Ruxsat yo'q!", show_alert=True)
+                await query.answer("Ruxsat yo'q!", show_alert=True)
                 await app.shutdown()
                 return
             teachers = load_teachers()
@@ -1811,7 +1811,7 @@ async def process_update(update_data: dict):
             await query.message.reply_text(
                 f"{TG_EMOJIS['GRAD']} <b>Yangi o'quvchi qo'shish ustaxonasi:</b>\n"
                 "━━━━━━━━━━━━━━━━━━━━━\n"
-                "1️⃣ <b>O'quvchining eMaktab loginini kiriting:</b>\n"
+                "1. <b>O'quvchining eMaktab loginini kiriting:</b>\n"
                 "<i>(Masalan: <code>azizbek_rustamov</code>)</i>",
                 reply_markup=cancel_kb,
                 parse_mode=ParseMode.HTML
@@ -1820,7 +1820,7 @@ async def process_update(update_data: dict):
 
         elif data == "btn_admin_students":
             if user_id != ROOT_ID:
-                await query.answer("⛔ Ruxsat yo'q!", show_alert=True)
+                await query.answer("Ruxsat yo'q!", show_alert=True)
                 await app.shutdown()
                 return
             students = load_students()
@@ -1848,7 +1848,7 @@ async def process_update(update_data: dict):
 
         elif data.startswith("stu_t:"):
             if user_id != ROOT_ID:
-                await query.answer("⛔ Ruxsat yo'q!", show_alert=True)
+                await query.answer("Ruxsat yo'q!", show_alert=True)
                 await app.shutdown()
                 return
             wiz = load_wizard_state(user_id)
@@ -1918,7 +1918,7 @@ async def process_update(update_data: dict):
 
         elif data == "btn_msg_menu":
             if user_id != ROOT_ID:
-                await query.answer("⛔ Ruxsat yo'q!", show_alert=True)
+                await query.answer("Ruxsat yo'q!", show_alert=True)
                 await app.shutdown()
                 return
             teachers = load_teachers()
@@ -1933,14 +1933,14 @@ async def process_update(update_data: dict):
                 "━━━━━━━━━━━━━━━━━━━━━\n"
                 f"{TG_EMOJIS['NERD']} Tizimda jami <b>{t_count} nafar</b> ustoz ro'yxatdan o'tgan.\n\n"
                 "Qaysi usulda xabar yubormoqchisiz?\n\n"
-                "1️⃣ <b>Aniq bir ustozga</b> — Ro'yxatdan yoki kontaktlardan bitta ustozni tanlab shaxsiy xabar yuborish.\n"
-                "2️⃣ <b>Hammaga (Broadcast)</b> — Barcha ulangan ustozlarga birdaniga umumiy e'lon/xabarnoma yuborish."
+                "1. <b>Aniq bir ustozga</b> — Ro'yxatdan yoki kontaktlardan bitta ustozni tanlab shaxsiy xabar yuborish.\n"
+                "2. <b>Hammaga (Broadcast)</b> — Barcha ulangan ustozlarga birdaniga umumiy e'lon/xabarnoma yuborish."
             )
             await query.edit_message_text(text=text_menu, reply_markup=kb, parse_mode=ParseMode.HTML)
 
         elif data == "btn_msg_single":
             if user_id != ROOT_ID:
-                await query.answer("⛔ Ruxsat yo'q!", show_alert=True)
+                await query.answer("Ruxsat yo'q!", show_alert=True)
                 await app.shutdown()
                 return
             teachers = load_teachers()
@@ -1979,9 +1979,9 @@ async def process_update(update_data: dict):
             await app.bot.send_message(
                 chat_id=user_id,
                 text=(
-                    f"🎯 <b>Xabar yuborish uchun ustozni tanlang:</b> {TG_EMOJIS['NERD']}\n"
+                    f"{TG_EMOJIS["TARGET"]} <b>Xabar yuborish uchun ustozni tanlang:</b> {TG_EMOJIS['NERD']}\n"
                     "━━━━━━━━━━━━━━━━━━━━━\n"
-                    "Quyidagi ro'yxatdan ustozni tanlang, «👤 Ustozni kontaktlardan tanlash» tugmasi orqali tanlang yoki uning Telegram ID raqamini yozing:"
+                    "Quyidagi ro'yxatdan ustozni tanlang, «Ustozni kontaktlardan tanlash» tugmasi orqali tanlang yoki uning Telegram ID raqamini yozing:"
                 ),
                 reply_markup=req_kb,
                 parse_mode=ParseMode.HTML
@@ -1994,7 +1994,7 @@ async def process_update(update_data: dict):
 
         elif data.startswith("msg_to:"):
             if user_id != ROOT_ID:
-                await query.answer("⛔ Ruxsat yo'q!", show_alert=True)
+                await query.answer("Ruxsat yo'q!", show_alert=True)
                 await app.shutdown()
                 return
             target_uid = data.split(":", 1)[1]
@@ -2017,11 +2017,11 @@ async def process_update(update_data: dict):
             await app.bot.send_message(
                 chat_id=user_id,
                 text=(
-                    f"🎯 <b>Tanlangan ustoz:</b> {target_name}" + (f" ({target_cls})" if target_cls else "") + f"\n"
-                    f"🆔 <b>Telegram ID:</b> <code>{target_uid}</code>\n"
+                    f"{TG_EMOJIS["TARGET"]} <b>Tanlangan ustoz:</b> {target_name}" + (f" ({target_cls})" if target_cls else "") + f"\n"
+                    f"<b>Telegram ID:</b> <code>{target_uid}</code>\n"
                     f"━━━━━━━━━━━━━━━━━━━━━\n"
                     f"Ushbu ustozga yubormoqchi bo'lgan <b>xabaringizni yuboring</b> (matn, rasm, video yoki fayl): {TG_EMOJIS['WRITE']}\n\n"
-                    f"<i>(Bekor qilish uchun «❌ Bekor qilish» yoki /cancel deb yozing)</i>"
+                    f"<i>(Bekor qilish uchun «Bekor qilish» yoki /cancel deb yozing)</i>"
                 ),
                 reply_markup=cancel_kb,
                 parse_mode=ParseMode.HTML
@@ -2030,7 +2030,7 @@ async def process_update(update_data: dict):
 
         elif data == "btn_msg_all":
             if user_id != ROOT_ID:
-                await query.answer("⛔ Ruxsat yo'q!", show_alert=True)
+                await query.answer("Ruxsat yo'q!", show_alert=True)
                 await app.shutdown()
                 return
             teachers = load_teachers()
@@ -2052,7 +2052,7 @@ async def process_update(update_data: dict):
                     "━━━━━━━━━━━━━━━━━━━━━\n"
                     f"{TG_EMOJIS['NERD']} Ro'yxatda jami <b>{t_count} nafar</b> ustoz mavjud.\n\n"
                     "Barcha ustozlarga yetkazilishi kerak bo'lgan <b>xabaringizni yuboring</b> (matn, rasm, video yoki fayl):\n\n"
-                    "<i>(Bekor qilish uchun «❌ Bekor qilish» yoki /cancel deb yozing)</i>"
+                    "<i>(Bekor qilish uchun «Bekor qilish» yoki /cancel deb yozing)</i>"
                 ),
                 reply_markup=cancel_kb,
                 parse_mode=ParseMode.HTML
@@ -2178,16 +2178,16 @@ class handler(BaseHTTPRequestHandler):
                             f"{TG_EMOJIS['FORBIDDEN']} <b>XAVFSIZLIK: SAYTGA BEGONA TASHRIF!</b>\n"
                             "━━━━━━━━━━━━━━━━━━━━━\n"
                             "Begona shaxs admin.html sahifasini ochishga urindi!\n\n"
-                            f"🌐 <b>IP Manzil:</b> <code>{ip_val}</code>\n"
-                            f"📍 <b>Joylashuv:</b> {geo_val}\n"
-                            f"📡 <b>Provayder:</b> {isp_val}\n"
-                            f"📱 <b>Qurilma / Ekran:</b> {dev_val}\n"
-                            f"⚡ <b>Apparat:</b> {hw_val}\n"
-                            f"🎮 <b>GPU Video:</b> <code>{gpu_val}</code>\n"
-                            f"🔋 <b>Batareya:</b> {bat_val}\n"
-                            f"🔗 <b>Manba (Ref):</b> {ref_val}\n"
-                            f"👤 <b>TG Profil:</b> {intruder_name} (ID: <code>{intruder_id}</code>, @{intruder_user})\n"
-                            f"📌 <b>Dalil Qayd:</b> #{inc['id']}\n\n"
+                            f"<b>IP Manzil:</b> <code>{ip_val}</code>\n"
+                            f"<b>Joylashuv:</b> {geo_val}\n"
+                            f"<b>Provayder:</b> {isp_val}\n"
+                            f"<b>Qurilma / Ekran:</b> {dev_val}\n"
+                            f"<b>Apparat:</b> {hw_val}\n"
+                            f"<b>GPU Video:</b> <code>{gpu_val}</code>\n"
+                            f"<b>Batareya:</b> {bat_val}\n"
+                            f"<b>Manba (Ref):</b> {ref_val}\n"
+                            f"<b>TG Profil:</b> {intruder_name} (ID: <code>{intruder_id}</code>, @{intruder_user})\n"
+                            f"<b>Dalil Qayd:</b> #{inc['id']}\n\n"
                             f"{TG_EMOJIS['STRONG']} <i>Tizim tomonidan 403 Forbidden berilib, darhol bloklandi.</i>"
                         )
                         await app.bot.send_message(

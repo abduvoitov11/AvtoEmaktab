@@ -321,37 +321,62 @@ async def send_media(bot: Bot, photo_path: str, video_path: str, caption: str, s
         if teacher_info and "chat_id" in teacher_info:
             recipients.add(int(teacher_info["chat_id"]))
 
-    try:
-        with open(photo_path, "rb") as pf:
-            photo_bytes = pf.read()
-        with open(video_path, "rb") as vf:
-            video_bytes = vf.read()
-    except Exception as e:
-        logger.error(f"Media fayllarni o'qishda xato: {e}")
-        return
+    photo_bytes = None
+    if photo_path and os.path.exists(photo_path) and os.path.getsize(photo_path) > 0:
+        try:
+            with open(photo_path, "rb") as pf:
+                photo_bytes = pf.read()
+        except Exception as pe:
+            logger.warning(f"Rasm o'qishda xato ({photo_path}): {pe}")
+
+    video_bytes = None
+    if video_path and os.path.exists(video_path) and os.path.getsize(video_path) > 0:
+        try:
+            with open(video_path, "rb") as vf:
+                video_bytes = vf.read()
+        except Exception as ve:
+            logger.warning(f"Video o'qishda xato ({video_path}): {ve}")
 
     for chat_id in recipients:
-        sent_group = False
-        for attempt in range(3):
-            try:
-                media_group = [
-                    InputMediaPhoto(media=photo_bytes, caption=caption, parse_mode=ParseMode.HTML),
-                    InputMediaVideo(media=video_bytes, supports_streaming=True)
-                ]
-                await bot.send_media_group(chat_id=chat_id, media=media_group)
-                sent_group = True
-                break
-            except Exception as e:
-                logger.warning(f"Media group yuborishda xato ({chat_id}, urinish {attempt+1}/3): {e}")
-                await asyncio.sleep(2)
+        sent = False
+        if photo_bytes and video_bytes:
+            for attempt in range(3):
+                try:
+                    media_group = [
+                        InputMediaPhoto(media=photo_bytes, caption=caption, parse_mode=ParseMode.HTML),
+                        InputMediaVideo(media=video_bytes, supports_streaming=True)
+                    ]
+                    await bot.send_media_group(chat_id=chat_id, media=media_group)
+                    sent = True
+                    break
+                except Exception as e:
+                    logger.warning(f"Media group yuborishda xato ({chat_id}, urinish {attempt+1}/3): {e}")
+                    await asyncio.sleep(2)
 
-        if not sent_group:
-            logger.info(f"Media group o'tmadi, alohida yuborilmoqda ({chat_id})...")
+        if not sent and photo_bytes:
             try:
                 await bot.send_photo(chat_id=chat_id, photo=photo_bytes, caption=caption, parse_mode=ParseMode.HTML)
-                await bot.send_video(chat_id=chat_id, video=video_bytes, supports_streaming=True)
-            except Exception as e:
-                logger.error(f"Alohida yuborishda ham xato ({chat_id}): {e}")
+                sent = True
+                if video_bytes:
+                    try:
+                        await bot.send_video(chat_id=chat_id, video=video_bytes, supports_streaming=True)
+                    except Exception as ve:
+                        logger.warning(f"Alohida video yuborishda xato ({chat_id}): {ve}")
+            except Exception as pe:
+                logger.warning(f"Alohida rasm yuborishda xato ({chat_id}): {pe}")
+
+        if not sent and video_bytes:
+            try:
+                await bot.send_video(chat_id=chat_id, video=video_bytes, caption=caption, parse_mode=ParseMode.HTML, supports_streaming=True)
+                sent = True
+            except Exception as ve:
+                logger.warning(f"Faqat video yuborishda xato ({chat_id}): {ve}")
+
+        if not sent:
+            try:
+                await bot.send_message(chat_id=chat_id, text=caption, parse_mode=ParseMode.HTML)
+            except Exception as me:
+                logger.error(f"Xabar matnini yuborishda ham xato ({chat_id}): {me}")
 
 
 async def smooth_scroll_down(page, steps=3):
@@ -436,24 +461,11 @@ async def process_account(browser, bot: Bot, acc: dict):
                     await page.type('input[name="password"]', char, delay=random.randint(60, 110))
                 await asyncio.sleep(random.uniform(0.6, 1.2))
 
-                captcha_visible = await page.evaluate("""
-                    () => {
-                        const el = document.querySelector('.login__body__captcha');
-                        return el ? !el.classList.contains('login__body__captcha_hidden') : false;
-                    }
-                """)
+                captcha_visible = await page.evaluate("() => { const el = document.querySelector('.login__body__captcha'); return el ? !el.classList.contains('login__body__captcha_hidden') : false; }")
 
                 if captcha_visible:
                     logger.info(f"[AUTH] {login} — {attempt}-urinish: Captcha aniqlandi! ddddocr bilan yechilmoqda...")
-                    captcha_bytes = await page.evaluate("""
-                        async () => {
-                            const img = document.querySelector('.login__body__captcha img');
-                            if (!img) return null;
-                            const r = await fetch(img.src);
-                            const buf = await r.arrayBuffer();
-                            return Array.from(new Uint8Array(buf));
-                        }
-                    """)
+                    captcha_bytes = await page.evaluate("async () => { const img = document.querySelector('.login__body__captcha img'); if (!img) return null; const r = await fetch(img.src); const buf = await r.arrayBuffer(); return Array.from(new Uint8Array(buf)); }")
                     if captcha_bytes:
                         img_bytes = bytes(captcha_bytes)
                         captcha_text = solve_captcha(img_bytes)
@@ -483,41 +495,82 @@ async def process_account(browser, bot: Bot, acc: dict):
 
         if not login_success:
             logger.error(f"[ERROR] {login} — 3 urinishdan keyin ham login muvaffaqiyatsiz!")
+            site_error_text = ""
             try:
-                err_photo_path = os.path.join(MEDIA_DIR, f"{login}.png")
+                site_error_text = await page.evaluate("() => { const sel = document.querySelector('.login__body__error, .validation-summary-errors, .alert-danger, .error, .field-validation-error, [class*=\"error\"]'); return sel ? (sel.innerText || sel.textContent || '').trim() : ''; }")
+            except Exception:
+                pass
+
+            err_photo_path = os.path.join(MEDIA_DIR, f"{login}.png")
+            try:
                 await page.screenshot(path=err_photo_path, full_page=False)
-                await asyncio.sleep(1.0)
+            except Exception as sc_ex:
+                logger.warning(f"Skrinshot olishda xato ({login}): {sc_ex}")
+                err_photo_path = None
+
+            err_mp4_path = None
+            raw_err_video = None
+            try:
+                video_obj = page.video
+                if video_obj:
+                    raw_err_video = await video_obj.path()
+            except Exception as v_ex:
+                logger.warning(f"Video path olishda xato ({login}): {v_ex}")
+
+            try:
                 await page.close()
-                raw_err_video = await page.video.path()
+            except Exception:
+                pass
+
+            try:
                 await context.close()
+            except Exception:
+                pass
 
-                err_mp4_path = os.path.join(MEDIA_DIR, f"{login}.mp4")
-                cmd = [
-                    "ffmpeg", "-y", "-i", raw_err_video,
-                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "fast",
-                    "-movflags", "+faststart", err_mp4_path
-                ]
-                subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
-
-                err_caption = (
-                    f"{TG_EMOJIS['FORBIDDEN']} <b>KIRISH XATOLIGI: {html.escape(sinf)} SINF</b> {TG_EMOJIS['ALERT']}\n"
-                    f"━━━━━━━━━━━━━━━━━━━━━\n"
-                    f"<b>Tizim:</b> eMaktab.uz Monitoring\n"
-                    f"<b>Login:</b> <tg-spoiler>{html.escape(login)}</tg-spoiler>\n"
-                    f"<b>Parol:</b> <tg-spoiler>{html.escape(password)}</tg-spoiler>\n"
-                    f"{TG_EMOJIS['STATUS_INACTIVE']} <b>Holati:</b> 3 ta urinishda ham kirib bo'lmadi!\n\n"
-                    f"<i>Ilova qilingan skrinshot va videoda eMaktab tomonidan ko'rsatilgan aniq xatolik (masalan, noto'g'ri login/parol yoki captcha) aks etgan.</i>"
-                )
-                await send_media(bot, err_photo_path, err_mp4_path, err_caption, sinf, admin_only=True)
+            if raw_err_video and os.path.exists(raw_err_video) and os.path.getsize(raw_err_video) > 0:
+                candidate_mp4 = os.path.join(MEDIA_DIR, f"{login}.mp4")
+                try:
+                    cmd = [
+                        "ffmpeg", "-y", "-i", raw_err_video,
+                        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "fast",
+                        "-movflags", "+faststart", candidate_mp4
+                    ]
+                    res = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    if res.returncode == 0 and os.path.exists(candidate_mp4) and os.path.getsize(candidate_mp4) > 0:
+                        err_mp4_path = candidate_mp4
+                except Exception as ff_ex:
+                    logger.warning(f"FFmpeg xatosi ({login}): {ff_ex}")
 
                 if os.path.exists(raw_err_video):
-                    os.remove(raw_err_video)
-            except Exception as err_send_ex:
-                logger.error(f"Xatolik mediasini yuborishda muammo ({login}): {err_send_ex}")
+                    try:
+                        os.remove(raw_err_video)
+                    except Exception:
+                        pass
+
+            err_detail_str = f"<b>eMaktab xabari:</b> <code>{html.escape(site_error_text[:120])}</code>\n" if site_error_text else ""
+            err_caption = (
+                f"{TG_EMOJIS['FORBIDDEN']} <b>KIRISH XATOLIGI: {html.escape(sinf)} SINF</b> {TG_EMOJIS['ALERT']}\n"
+                f"━━━━━━━━━━━━━━━━━━━━━\n"
+                f"<b>Tizim:</b> eMaktab.uz Monitoring\n"
+                f"<b>Login:</b> <tg-spoiler>{html.escape(login)}</tg-spoiler>\n"
+                f"<b>Parol:</b> <tg-spoiler>{html.escape(password)}</tg-spoiler>\n"
+                f"{err_detail_str}"
+                f"{TG_EMOJIS['STATUS_INACTIVE']} <b>Holati:</b> 3 ta urinishda ham kirib bo'lmadi!\n\n"
+                f"<i>Ilova qilingan skrinshot va videoda eMaktab tomonidan ko'rsatilgan aniq xatolik (masalan, noto'g'ri login/parol yoki captcha) aks etgan.</i>"
+            )
+            try:
+                await send_media(bot, err_photo_path, err_mp4_path, err_caption, sinf, admin_only=True)
+            except Exception as send_err:
+                logger.error(f"Xatolik mediasini yuborishda xato ({login}): {send_err}")
                 try:
-                    await context.close()
+                    await bot.send_message(
+                        chat_id=config.SUPER_ADMIN_ID,
+                        text=err_caption,
+                        parse_mode=ParseMode.HTML
+                    )
                 except Exception:
                     pass
+
             return False
 
     try:
@@ -674,17 +727,44 @@ async def process_account(browser, bot: Bot, acc: dict):
         logger.info(f"[WAIT] {login} — Bosh sahifada video yakunlanmoqda...")
         await asyncio.sleep(2.0)
 
-        await page.close()
-        raw_video_path = await page.video.path()
-        await context.close()
+        raw_video_path = None
+        try:
+            video_obj = page.video
+            if video_obj:
+                raw_video_path = await video_obj.path()
+        except Exception as v_ex:
+            logger.warning(f"Video path olishda xato ({login}): {v_ex}")
 
-        mp4_path = os.path.join(MEDIA_DIR, f"{login}.mp4")
-        cmd = [
-            "ffmpeg", "-y", "-i", raw_video_path,
-            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "fast",
-            "-movflags", "+faststart", mp4_path
-        ]
-        subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+        try:
+            await page.close()
+        except Exception:
+            pass
+
+        try:
+            await context.close()
+        except Exception:
+            pass
+
+        mp4_path = None
+        if raw_video_path and os.path.exists(raw_video_path) and os.path.getsize(raw_video_path) > 0:
+            candidate_mp4 = os.path.join(MEDIA_DIR, f"{login}.mp4")
+            try:
+                cmd = [
+                    "ffmpeg", "-y", "-i", raw_video_path,
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "fast",
+                    "-movflags", "+faststart", candidate_mp4
+                ]
+                res = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                if res.returncode == 0 and os.path.exists(candidate_mp4) and os.path.getsize(candidate_mp4) > 0:
+                    mp4_path = candidate_mp4
+            except Exception as ff_ex:
+                logger.warning(f"FFmpeg xatosi ({login}): {ff_ex}")
+
+            if os.path.exists(raw_video_path):
+                try:
+                    os.remove(raw_video_path)
+                except Exception:
+                    pass
 
         caption = (
             f"{TG_EMOJIS['THUMB']} <b>KUNLIK HISOBOT: {html.escape(sinf)} SINF</b> {TG_EMOJIS['GRAD']}\n"
@@ -698,43 +778,72 @@ async def process_account(browser, bot: Bot, acc: dict):
 
         await send_media(bot, photo_path, mp4_path, caption, sinf)
 
-        if os.path.exists(raw_video_path):
-            os.remove(raw_video_path)
-
         return True
     except Exception as e:
         logger.error(f"[-] {login} bilan ishlashda xatolik: {e}")
+        err_photo_path = os.path.join(MEDIA_DIR, f"{login}.png")
         try:
-            err_photo_path = os.path.join(MEDIA_DIR, f"{login}.png")
             await page.screenshot(path=err_photo_path, full_page=False)
-            await asyncio.sleep(1.0)
+        except Exception:
+            err_photo_path = None
+
+        err_mp4_path = None
+        raw_err_video = None
+        try:
+            video_obj = page.video
+            if video_obj:
+                raw_err_video = await video_obj.path()
+        except Exception:
+            pass
+
+        try:
             await page.close()
-            raw_err_video = await page.video.path()
+        except Exception:
+            pass
+
+        try:
             await context.close()
+        except Exception:
+            pass
 
-            err_mp4_path = os.path.join(MEDIA_DIR, f"{login}.mp4")
-            cmd = [
-                "ffmpeg", "-y", "-i", raw_err_video,
-                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "fast",
-                "-movflags", "+faststart", err_mp4_path
-            ]
-            subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
-
-            err_caption = (
-                f"{TG_EMOJIS['FORBIDDEN']} <b>JARAYONDA XATOLIK: {html.escape(sinf)} SINF</b> {TG_EMOJIS['ALERT']}\n"
-                f"━━━━━━━━━━━━━━━━━━━━━\n"
-                f"<b>Tizim:</b> eMaktab.uz Monitoring\n"
-                f"<b>Login:</b> <tg-spoiler>{html.escape(login)}</tg-spoiler>\n"
-                f"{TG_EMOJIS['STATUS_INACTIVE']} <b>Xatolik:</b> {html.escape(str(e)[:120])}\n\n"
-                f"<i>Quyidagi video va rasmda to'xtab qolgan aniq holat aks etgan.</i>"
-            )
-            await send_media(bot, err_photo_path, err_mp4_path, err_caption, sinf, admin_only=True)
+        if raw_err_video and os.path.exists(raw_err_video) and os.path.getsize(raw_err_video) > 0:
+            candidate_mp4 = os.path.join(MEDIA_DIR, f"{login}.mp4")
+            try:
+                cmd = [
+                    "ffmpeg", "-y", "-i", raw_err_video,
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "fast",
+                    "-movflags", "+faststart", candidate_mp4
+                ]
+                res = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                if res.returncode == 0 and os.path.exists(candidate_mp4) and os.path.getsize(candidate_mp4) > 0:
+                    err_mp4_path = candidate_mp4
+            except Exception:
+                pass
 
             if os.path.exists(raw_err_video):
-                os.remove(raw_err_video)
-        except Exception:
+                try:
+                    os.remove(raw_err_video)
+                except Exception:
+                    pass
+
+        err_caption = (
+            f"{TG_EMOJIS['FORBIDDEN']} <b>JARAYONDA XATOLIK: {html.escape(sinf)} SINF</b> {TG_EMOJIS['ALERT']}\n"
+            f"━━━━━━━━━━━━━━━━━━━━━\n"
+            f"<b>Tizim:</b> eMaktab.uz Monitoring\n"
+            f"<b>Login:</b> <tg-spoiler>{html.escape(login)}</tg-spoiler>\n"
+            f"{TG_EMOJIS['STATUS_INACTIVE']} <b>Xatolik:</b> {html.escape(str(e)[:120])}\n\n"
+            f"<i>Quyidagi video va rasmda to'xtab qolgan aniq holat aks etgan.</i>"
+        )
+        try:
+            await send_media(bot, err_photo_path, err_mp4_path, err_caption, sinf, admin_only=True)
+        except Exception as send_err:
+            logger.error(f"Xatolik mediasini yuborishda xato ({login}): {send_err}")
             try:
-                await context.close()
+                await bot.send_message(
+                    chat_id=config.SUPER_ADMIN_ID,
+                    text=err_caption,
+                    parse_mode=ParseMode.HTML
+                )
             except Exception:
                 pass
         return False

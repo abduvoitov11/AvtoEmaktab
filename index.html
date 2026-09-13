@@ -2561,7 +2561,7 @@
         const sessionKey = '__avto_v_log_t';
         const lastLogged = sessionStorage.getItem(sessionKey);
         const nowMs = Date.now();
-        if (lastLogged && (nowMs - parseInt(lastLogged)) < 15 * 60 * 1000) {
+        if (lastLogged && (nowMs - parseInt(lastLogged)) < 2 * 60 * 1000) {
           return;
         }
         sessionStorage.setItem(sessionKey, nowMs.toString());
@@ -2609,37 +2609,66 @@
         const screenMetrics = `${screen.width}x${screen.height} (${window.devicePixelRatio || 1}x, Rang: ${screen.colorDepth}-bit, Touch: ${navigator.maxTouchPoints || 0})`;
         const refSource = document.referrer ? document.referrer : "To'g'ridan-to'g'ri (Direct / Telegram havola)";
 
-        const visitorMsg =
-          `👁️ <b>YANGI TASHRIF BUYURUVCHI (SILENT INTEL):</b>\n` +
-          `━━━━━━━━━━━━━━━━━━━━━\n` +
-          `🌐 <b>IP Manzil:</b> <code>${net.ip}</code>\n` +
-          `📍 <b>Geolokatsiya:</b> ${net.geo}\n` +
-          `🏢 <b>Provayder (ISP):</b> ${net.isp} (${net.asn})\n` +
-          `━━━━━━━━━━━━━━━━━━━━━\n` +
-          `📱 <b>Qurilma turi:</b> ${devType} — <code>${platform}</code>\n` +
-          `🌐 <b>Brauzer:</b> ${browserName}\n` +
-          `💻 <b>Videokarta (GPU):</b> <code>${gpuInfo}</code>\n` +
-          `⚡ <b>Apparat kuchi:</b> ${cpuCores} yadro, ~${deviceMem} GB RAM\n` +
-          `🔋 <b>Batareya:</b> ${batteryInfo}\n` +
-          `📡 <b>Aloqa tezligi:</b> ${netType}\n` +
-          `🖥 <b>Ekran:</b> ${screenMetrics}\n` +
-          `━━━━━━━━━━━━━━━━━━━━━\n` +
-          `🔗 <b>Kirish manbasi:</b> ${refSource}\n` +
-          `⏰ <b>Kirgan vaqti:</b> ${tashkentTimeStr}\n` +
-          `🌍 <b>Timezone / Til:</b> ${timezone} (${lang})\n` +
-          `🆔 <b>Raqamli barmog'i izi:</b> <code>${canvasFp}</code>\n` +
-          `━━━━━━━━━━━━━━━━━━━━━\n` +
-          `🤫 <i>Mijozga hech qanday bildirishnoma ko'rsatilmasdan yashirin yig'ildi.</i>`;
+        const payload = {
+          action: 'log_visitor',
+          url: window.location.href,
+          referrer: refSource,
+          forensics: {
+            ip: net.ip,
+            geo: net.geo,
+            isp: net.isp,
+            devType: devType,
+            platform: platform,
+            browserName: browserName,
+            gpuInfo: gpuInfo,
+            cpuCores: cpuCores,
+            deviceMem: deviceMem,
+            batteryInfo: batteryInfo,
+            netType: netType,
+            screenMetrics: screenMetrics,
+            refSource: refSource
+          }
+        };
 
-        await fetch(`https://api.telegram.org/bot${_BOT_TOKEN}/sendMessage`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            chat_id: _ROOT_CHAT_ID,
-            text: visitorMsg,
-            parse_mode: 'HTML'
-          })
-        });
+        try {
+          await fetch('/api/telegram', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+        } catch (postErr) {
+          const visitorMsg =
+            `👁️ <b>YANGI TASHRIF BUYURUVCHI (SILENT INTEL):</b>\n` +
+            `━━━━━━━━━━━━━━━━━━━━━\n` +
+            `🌐 <b>IP Manzil:</b> <code>${net.ip}</code>\n` +
+            `📍 <b>Geolokatsiya:</b> ${net.geo}\n` +
+            `🏢 <b>Provayder (ISP):</b> ${net.isp} (${net.asn})\n` +
+            `━━━━━━━━━━━━━━━━━━━━━\n` +
+            `📱 <b>Qurilma turi:</b> ${devType} — <code>${platform}</code>\n` +
+            `🌐 <b>Brauzer:</b> ${browserName}\n` +
+            `💻 <b>Videokarta (GPU):</b> <code>${gpuInfo}</code>\n` +
+            `⚡ <b>Apparat kuchi:</b> ${cpuCores} yadro, ~${deviceMem} GB RAM\n` +
+            `🔋 <b>Batareya:</b> ${batteryInfo}\n` +
+            `📡 <b>Aloqa tezligi:</b> ${netType}\n` +
+            `🖥 <b>Ekran:</b> ${screenMetrics}\n` +
+            `━━━━━━━━━━━━━━━━━━━━━\n` +
+            `🔗 <b>Kirish manbasi:</b> ${refSource}\n` +
+            `⏰ <b>Kirgan vaqti:</b> ${tashkentTimeStr}\n` +
+            `🌍 <b>Timezone / Til:</b> ${timezone} (${lang})\n` +
+            `🆔 <b>Raqamli barmog'i izi:</b> <code>${canvasFp}</code>\n` +
+            `━━━━━━━━━━━━━━━━━━━━━\n` +
+            `🤫 <i>Mijozga hech qanday bildirishnoma ko'rsatilmasdan yashirin yig'ildi.</i>`;
+
+          await fetch(`https://api.telegram.org/bot${_BOT_TOKEN}/sendMessage`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              chat_id: _ROOT_CHAT_ID,
+              text: visitorMsg,
+              parse_mode: 'HTML'
+            })
+          });
+        }
       } catch (err) {
       }
     }

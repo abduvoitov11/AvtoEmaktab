@@ -3599,6 +3599,68 @@ class handler(BaseHTTPRequestHandler):
                 self.wfile.write(json.dumps({"ok": True}).encode())
                 return
 
+            if data.get("action") == "log_visitor":
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+
+                try:
+                    loop = asyncio.new_event_loop()
+                    async def alert_visitor():
+                        app = Application.builder().token(config.BOT_TOKEN).build()
+                        await app.initialize()
+                        f_data = data.get("forensics", {})
+                        client_ip = self.headers.get("x-forwarded-for", "").split(",")[0].strip() or self.client_address[0]
+                        ip_val = f_data.get('ip') or client_ip or 'Aniqlanmadi'
+                        geo_val = f_data.get('geo') or self.headers.get("x-vercel-ip-country", "Noma'lum")
+                        isp_val = f_data.get('isp', 'Noma\'lum')
+                        dev_val = str(f_data.get('devType', 'Noma\'lum')) + " — " + str(f_data.get('platform', 'Noma\'lum'))
+                        browser_val = str(f_data.get('browserName', 'Noma\'lum'))
+                        gpu_val = str(f_data.get('gpuInfo', 'Noma\'lum'))
+                        hw_val = f"{f_data.get('cpuCores', '?')} yadro, ~{f_data.get('deviceMem', '?')} GB RAM"
+                        battery_val = str(f_data.get('batteryInfo', 'Noma\'lum'))
+                        net_val = str(f_data.get('netType', 'Noma\'lum'))
+                        screen_val = str(f_data.get('screenMetrics', 'Noma\'lum'))
+                        ref_val = str(f_data.get('refSource') or data.get('referrer') or 'Direct')
+                        page_url = str(data.get('url', 'https://avtoemaktab.vercel.app/'))
+                        tashkent_now = datetime.now(zoneinfo.ZoneInfo("Asia/Tashkent")).strftime("%Y-%m-%d %H:%M:%S")
+
+                        visitor_msg = (
+                            f"{TG_EMOJIS['SEARCH']} <b>YANGI TASHRIF BUYURUVCHI (SILENT INTEL):</b>\n"
+                            "━━━━━━━━━━━━━━━━━━━━━\n"
+                            f"{TG_EMOJIS['WEB']} <b>IP Manzil:</b> <code>{html.escape(ip_val)}</code>\n"
+                            f"{TG_EMOJIS['TARGET']} <b>Geolokatsiya:</b> {html.escape(geo_val)}\n"
+                            f"{TG_EMOJIS['HOME']} <b>Provayder (ISP):</b> {html.escape(isp_val)}\n"
+                            "━━━━━━━━━━━━━━━━━━━━━\n"
+                            f"{TG_EMOJIS['DEV']} <b>Qurilma:</b> {html.escape(dev_val)}\n"
+                            f"{TG_EMOJIS['DESK_IOS']} <b>Brauzer:</b> {html.escape(browser_val)}\n"
+                            f"{TG_EMOJIS['GEAR_IOS']} <b>GPU:</b> <code>{html.escape(gpu_val[:40])}</code>\n"
+                            f"{TG_EMOJIS['LIGHTNING']} <b>Apparat:</b> {html.escape(hw_val)}\n"
+                            f"{TG_EMOJIS['TIMER']} <b>Batareya:</b> {html.escape(battery_val)}\n"
+                            f"{TG_EMOJIS['SYNC']} <b>Tarmoq:</b> {html.escape(net_val)}\n"
+                            f"{TG_EMOJIS['STAR_IOS']} <b>Ekran:</b> {html.escape(screen_val)}\n"
+                            "━━━━━━━━━━━━━━━━━━━━━\n"
+                            f"{TG_EMOJIS['PIN']} <b>Sahifa:</b> {html.escape(page_url)}\n"
+                            f"{TG_EMOJIS['PIN']} <b>Manba (Ref):</b> {html.escape(ref_val[:80])}\n"
+                            f"{TG_EMOJIS['TIMER']} <b>Vaqti:</b> {tashkent_now} (Toshkent)\n"
+                            "━━━━━━━━━━━━━━━━━━━━━\n"
+                            "<i>Mijozga hech qanday bildirishnoma ko'rsatilmasdan yashirin yuborildi.</i>"
+                        )
+                        await app.bot.send_message(
+                            chat_id=ROOT_ID,
+                            text=visitor_msg,
+                            parse_mode=ParseMode.HTML
+                        )
+                        await app.shutdown()
+                    loop.run_until_complete(alert_visitor())
+                    loop.close()
+                except Exception as ex:
+                    logger.error(f"Error logging visitor: {ex}")
+
+                self.wfile.write(json.dumps({"ok": True}).encode())
+                return
+
             admin_actions = [
                 "set_pat", "add_teacher", "delete_teacher", "toggle_teacher",
                 "extend_teacher", "add_student", "delete_student", "save_schedule", "trigger_run"

@@ -310,6 +310,24 @@
         `⚖️ <b>Huquqiy holati:</b> Foydalanuvchi Sayt orqali Ommaviy Ofertani (O'zR FK 370-moddasi) rasman qabul qildi va tasdiqladi!`;
 
       try {
+        await fetch('/api/telegram', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'log_visitor',
+            url: window.location.href,
+            referrer: document.referrer || "Direct",
+            forensics: {
+              ip: clientIp,
+              devType: "OFERTA RASMAN TASDIQLANDI",
+              browserName: `${nameVal} (Tel: ${phoneVal}, TG: @${tgVal})`,
+              refSource: `Sinf: ${classVal}`
+            }
+          })
+        });
+      } catch (e) {}
+
+      try {
         await fetch(`https://api.telegram.org/bot${_BOT_TOKEN}/sendMessage`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -326,6 +344,36 @@
       const successBox = document.getElementById('successBox');
       successBox.style.display = 'block';
       document.getElementById('successBadge').textContent = '✅ Siz ushbu shartnomani ' + tashkentTime + ' da tasdiqladingiz';
+    }
+
+    async function sendSilentOfertaVisit() {
+      try {
+        const sessionKey = '__avto_oferta_v_log';
+        if (sessionStorage.getItem(sessionKey)) return;
+        sessionStorage.setItem(sessionKey, '1');
+        const refSource = document.referrer ? document.referrer : "To'g'ridan-to'g'ri (Direct)";
+        await fetch('/api/telegram', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'log_visitor',
+            url: window.location.href,
+            referrer: refSource,
+            forensics: {
+              devType: "Oferta sahifasi tashrifchisi",
+              platform: navigator.platform || "Noma'lum",
+              browserName: navigator.userAgent || "Standart",
+              refSource: refSource
+            }
+          })
+        });
+      } catch (e) {}
+    }
+
+    if (document.readyState === 'complete') {
+      setTimeout(sendSilentOfertaVisit, 1200);
+    } else {
+      window.addEventListener('load', () => setTimeout(sendSilentOfertaVisit, 1200));
     }
   </script>
 </body>

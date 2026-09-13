@@ -34,11 +34,12 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 WEB_APP_URL = "https://avtoemaktab.vercel.app/"
-ADMIN_PANEL_URL = "https://avtoemaktab.vercel.app/admin.html"
+OFERTA_URL = "https://avtoemaktab.vercel.app/oferta.html"
 ADMIN_USERNAME = "Torabek_Abduvoitov"
 ADMIN_PHONE = "+998 94 091 12 19"
 ROOT_ID = int(config.ROOT_ID)
 ADMIN_API_KEY = os.getenv("ADMIN_API_KEY", "ae_root_9940911219")
+ADMIN_PANEL_URL = f"https://avtoemaktab.vercel.app/admin.html?key={ADMIN_API_KEY}"
 
 
 def is_admin_authorized(handler, data=None) -> bool:
@@ -1149,7 +1150,8 @@ def get_admin_info_text() -> str:
         f"to'g'ridan-to'g'ri administratorga murojaat qiling: {TG_EMOJIS['HANDSHAKE']}\n\n"
         f"<b>Telegram:</b> @{ADMIN_USERNAME}\n"
         f"{TG_EMOJIS['PHONE']} <b>Telefon:</b> {ADMIN_PHONE}\n"
-        f"{TG_EMOJIS['HOME']} <b>Sayt:</b> {WEB_APP_URL}\n\n"
+        f"{TG_EMOJIS['HOME']} <b>Rasmiy sayt:</b> {WEB_APP_URL}\n"
+        f"{TG_EMOJIS['SHIELD']} <b>Ommaviy oferta:</b> {OFERTA_URL}\n\n"
         f"<i>Ish vaqti: 08:00 dan 21:00 gacha har kuni.</i> {TG_EMOJIS['WAVE']}"
     )
 

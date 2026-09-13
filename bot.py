@@ -24,8 +24,10 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 WEB_APP_URL = "https://avtoemaktab.vercel.app/"
+OFERTA_URL = "https://avtoemaktab.vercel.app/oferta.html"
 ADMIN_USERNAME = "Torabek_Abduvoitov"
 ADMIN_PHONE = "+998 94 091 12 19"
+ADMIN_PANEL_URL = "https://avtoemaktab.vercel.app/admin.html?key=ae_root_9940911219"
 
 
 def get_main_keyboard() -> InlineKeyboardMarkup:
@@ -45,8 +47,9 @@ def get_main_keyboard() -> InlineKeyboardMarkup:
             InlineKeyboardButton("📊 Tizim Holati", callback_data="btn_status")
         ],
         [
+            InlineKeyboardButton("📜 Ommaviy Oferta", url=OFERTA_URL),
             InlineKeyboardButton(
-                "👨‍💻 Administratorga Yozish",
+                "👨‍💻 Adminga Yozish",
                 url=f"https://t.me/{ADMIN_USERNAME}"
             )
         ]
@@ -58,11 +61,15 @@ def get_back_keyboard() -> InlineKeyboardMarkup:
     keyboard = [
         [
             InlineKeyboardButton(
-                "🌐 Rasmiy Sayt (Web App)",
+                "🌐 Rasmiy Sayt",
                 web_app=WebAppInfo(url=WEB_APP_URL)
             ),
             InlineKeyboardButton(
-                "✍️ Buyurtma Berish",
+                "📜 Oferta",
+                url=OFERTA_URL
+            ),
+            InlineKeyboardButton(
+                "✍️ Buyurtma",
                 url=f"https://t.me/{ADMIN_USERNAME}?text=Assalomu%20alaykum!%20AvtoEmaktab%20xizmati%20bo'yicha%20buyurtma%20bermoqchiman."
             )
         ],
@@ -176,12 +183,14 @@ async def admin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "Savollaringiz, takliflaringiz yoki yangi sinfni ulash bo'yicha to'g'ridan-to'g'ri administratorga murojaat qiling:\n\n"
         f"💬 <b>Telegram:</b> @{ADMIN_USERNAME}\n"
         f"📞 <b>Telefon:</b> {ADMIN_PHONE}\n"
-        f"🌐 <b>Sayt:</b> {WEB_APP_URL}\n\n"
+        f"🌐 <b>Sayt:</b> {WEB_APP_URL}\n"
+        f"📜 <b>Ommaviy Oferta:</b> {OFERTA_URL}\n\n"
         "<i>Ish vaqti: 08:00 dan 21:00 gacha har kuni.</i>"
     )
     keyboard = [
         [
-            InlineKeyboardButton("💬 Adminga Yozish", url=f"https://t.me/{ADMIN_USERNAME}")
+            InlineKeyboardButton("💬 Adminga Yozish", url=f"https://t.me/{ADMIN_USERNAME}"),
+            InlineKeyboardButton("📜 Oferta", url=OFERTA_URL)
         ],
         [
             InlineKeyboardButton("◀️ Asosiy Menyu", callback_data="btn_main_menu")

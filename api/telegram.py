@@ -603,6 +603,7 @@ TG_EMOJIS = {
     "STAR_IOS": '<tg-emoji emoji-id="6028338546736107668">⭐️</tg-emoji>',
     "GEAR_IOS": '<tg-emoji emoji-id="5904258298764334001">⚙️</tg-emoji>',
     "DESK_IOS": '<tg-emoji emoji-id="5942734685976138521">🖥</tg-emoji>',
+    "WEB": '<tg-emoji emoji-id="5942734685976138521">🌐</tg-emoji>',
     "CARD": '<tg-emoji emoji-id="5310079857177173730">💳</tg-emoji>',
     "ALERT": '<tg-emoji emoji-id="5992531108036614018">🚨</tg-emoji>',
     "BOOK": '<tg-emoji emoji-id="5309848534533579411">📚</tg-emoji>',

@@ -1,10 +1,17 @@
 {
-  "active_days": ["dushanba", "seshanba", "chorshanba", "payshanba", "juma", "shanba", "yakshanba"],
+  "active_days": [
+    "dushanba",
+    "seshanba",
+    "chorshanba",
+    "payshanba",
+    "juma",
+    "shanba",
+    "yakshanba"
+  ],
   "time_window_start": "14:00",
   "time_window_end": "18:00",
   "random_mode": true,
   "min_pause_seconds": 20,
   "max_pause_seconds": 45,
-  "last_run_date": "",
-  "next_scheduled_run": "Har kuni 14:00 - 18:00 oralig'ida (24-soatlik vaqt)"
+  "next_scheduled_run": "Bugun 14:00 - 18:00 oralig'ida"
 }

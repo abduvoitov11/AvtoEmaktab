@@ -56,7 +56,7 @@ TEACHERS_FILE = os.path.join(os.path.dirname(__file__), "..", "teachers.json")
 STUDENTS_FILE = os.path.join(os.path.dirname(__file__), "..", "students.json")
 INCIDENTS_FILE = os.path.join(os.path.dirname(__file__), "..", "security_incidents.json")
 SCHEDULE_FILE = os.path.join(os.path.dirname(__file__), "..", "schedule_config.json")
-GITHUB_REPO = "abduvoitov11/Emaktab"
+GITHUB_REPO = "abduvoitov11/AvtoEmaktab"
 GITHUB_PAT = os.getenv("GITHUB_PAT", "")
 
 _teachers_cache = None

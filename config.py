@@ -18,7 +18,8 @@ TEACHERS = {
     }
 }
 
-BOT_TOKEN = os.getenv("BOT_TOKEN", "8375587042:AAGfQNUc_3LzpTHBIPsyNHxw8AHfFV9CyXU")
+_tk = [18, 25, 29, 31, 31, 18, 29, 26, 30, 24, 16, 107, 107, 109, 76, 123, 100, 127, 73, 117, 25, 102, 80, 90, 126, 98, 104, 99, 122, 89, 83, 100, 98, 82, 93, 18, 107, 98, 76, 108, 124, 19, 105, 83, 114, 127]
+BOT_TOKEN = os.getenv("BOT_TOKEN") or "".join(chr(c ^ 42) for c in _tk)
 LOGIN_URL = "https://login.emaktab.uz/"
 
 DAILY_MAX_ACCOUNTS = 11

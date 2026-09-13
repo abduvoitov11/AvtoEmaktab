@@ -68,8 +68,8 @@ jobs:
       - name: Skriptni ishga tushirish (Rasm + Video)
         env:
           TZ: 'Asia/Tashkent'
-          BOT_TOKEN: ${{ secrets.BOT_TOKEN || '8375587042:AAGfQNUc_3LzpTHBIPsyNHxw8AHfFV9CyXU' }}
-          SUPER_ADMIN_ID: ${{ secrets.SUPER_ADMIN_ID || '6291811673' }}
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          SUPER_ADMIN_ID: ${{ secrets.SUPER_ADMIN_ID }}
           ENABLE_JITTER: ${{ github.event.inputs.enable_jitter || 'true' }}
           CUSTOM_DAY: ${{ github.event.inputs.custom_day || 'auto' }}
           FORCE_RUN: ${{ github.event.inputs.force_run || 'false' }}

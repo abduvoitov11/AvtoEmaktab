@@ -891,13 +891,31 @@ def get_status_text() -> str:
         status_desc = "21:45 - 07:00 oralig'ida login qilish xavfsizlik yuzasidan to'xtatilgan."
     else:
         status_badge = f"{TG_EMOJIS['STATUS_ACTIVE']} <b>KUNDUZI MONITORING FAOL</b>"
-        status_desc = "Jadvallar bo'yicha hisobotlar qabul qilinmoqda."
+        status_desc = "Haftalik maxsus tasodifiy grafik bo'yicha hisobotlar shakllantirilmoqda."
+
+    day_idx = now.weekday()
+    day_times = {
+        0: "11:40 (Dushanba)",
+        1: "14:45 (Seshanba)",
+        2: "10:35 (Chorshanba)",
+        3: "18:50 (Payshanba)",
+        4: "20:15 (Juma)",
+        5: "21:00 (Shanba)",
+        6: "15:24 (Yakshanba)"
+    }
+    today_time = day_times.get(day_idx, "15:24 (Bugun)")
+
     return (
         f"{TG_EMOJIS['CHART']} <b>AvtoEmaktab Tizim Monitoringi:</b>\n"
-        f"━━━━━━━━━━━━━━━━━━━━━\n"
+        "━━━━━━━━━━━━━━━━━━━━━\n"
         f"{TG_EMOJIS['TIMER']} Hozirgi Toshkent vaqti: <b>{now.strftime('%H:%M:%S')}</b>\n"
         f"Sana: <b>{now.strftime('%Y-%m-%d')}</b>\n"
         f"Holat: {status_badge}\n\n"
+        f"{TG_EMOJIS['PIN']} <b>Bugungi ishga tushish vaqti:</b> <b>{today_time}</b>\n\n"
+        f"{TG_EMOJIS['BOOK']} <b>Haftalik Maxsus Ish Grafigi:</b>\n"
+        "• Dushanba: 11:40 | Seshanba: 14:45\n"
+        "• Chorshanba: 10:35 | Payshanba: 18:50\n"
+        "• Juma: 20:15 | Shanba: 21:00 | Yakshanba: 15:24\n\n"
         f"{status_desc}\n\n"
         f"<i>Xizmat serverlari 24/7 rejimida uzluksiz ishlamoqda.</i> {TG_EMOJIS['STRONG']}"
     )

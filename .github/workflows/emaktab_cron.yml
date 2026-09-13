@@ -2,13 +2,18 @@ name: eMaktab Smart Scheduler
 
 on:
   schedule:
-    - cron: '0 9 * * *'
-    - cron: '0 13 * * *'
+    - cron: '40 6 * * 1'
+    - cron: '45 9 * * 2'
+    - cron: '35 5 * * 3'
+    - cron: '50 13 * * 4'
+    - cron: '15 15 * * 5'
+    - cron: '0 16 * * 6'
+    - cron: '24 10 * * 0'
 
   workflow_dispatch:
     inputs:
       custom_day:
-        description: "Qaysi kun rejasini ishga tushirish (auto / dushanba / seshanba / chorshanba / payshanba / shanba / yakshanba)"
+        description: "Qaysi kun rejasini ishga tushirish (auto / dushanba / seshanba / chorshanba / payshanba / juma / shanba / yakshanba)"
         required: false
         default: "auto"
         type: choice
@@ -18,6 +23,7 @@ on:
           - seshanba
           - chorshanba
           - payshanba
+          - juma
           - shanba
           - yakshanba
       enable_jitter:

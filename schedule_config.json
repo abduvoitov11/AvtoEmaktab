@@ -8,10 +8,35 @@
     "shanba",
     "yakshanba"
   ],
-  "time_window_start": "14:00",
-  "time_window_end": "18:00",
+  "daily_schedule": {
+    "dushanba": "11:40",
+    "seshanba": "14:45",
+    "chorshanba": "10:35",
+    "payshanba": "18:50",
+    "juma": "20:15",
+    "shanba": "21:00",
+    "yakshanba": "15:24"
+  },
+  "cycles": {
+    "cycle_1": {
+      "days": [
+        "dushanba",
+        "seshanba",
+        "chorshanba",
+        "payshanba"
+      ],
+      "target": "Barcha o'quvchilar hisobiga dushanbadan payshanbagacha to'liq kirib chiqiladi"
+    },
+    "cycle_2": {
+      "days": [
+        "juma",
+        "shanba",
+        "yakshanba"
+      ],
+      "target": "Juma kuni qayta sekin boshlanib, yakshanbagacha barcha hisoblar yana to'liq kirib tugatiladi"
+    }
+  },
   "random_mode": true,
   "min_pause_seconds": 20,
-  "max_pause_seconds": 45,
-  "next_scheduled_run": "Bugun 14:00 - 18:00 oralig'ida"
+  "max_pause_seconds": 45
 }

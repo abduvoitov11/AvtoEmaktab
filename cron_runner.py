@@ -230,48 +230,32 @@ def load_accounts_by_class(file_paths=None):
 
 
 def generate_weekly_schedule(accounts: list, year: int, week: int, active_days: list = None):
+    days = {0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: []}
+    if not accounts:
+        return days
+
     if not active_days:
         active_days = [0, 1, 2, 3, 4, 5, 6]
 
-    rng = random.Random(year * 1000 + week)
-    shuffled = list(accounts)
-    rng.shuffle(shuffled)
+    cycle1_days = [d for d in [0, 1, 2, 3] if d in active_days]
+    if not cycle1_days:
+        cycle1_days = [d for d in active_days if d < 4] or active_days
+    rng1 = random.Random(year * 10000 + week * 10 + 1)
+    shuffled1 = list(accounts)
+    rng1.shuffle(shuffled1)
+    for i, acc in enumerate(shuffled1):
+        target_day = cycle1_days[i % len(cycle1_days)]
+        days[target_day].append(acc)
 
-    days = {0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: []}
-    counts = {acc["login"]: 0 for acc in accounts}
-
-    n = len(shuffled)
-    num_days = len(active_days)
-    if num_days == 0:
-        return days
-
-    base_per_day = n // num_days
-    rem = n % num_days
-
-    base_dist = {}
-    for i, d in enumerate(active_days):
-        base_dist[d] = base_per_day + (1 if i < rem else 0)
-
-    idx = 0
-    for d in active_days:
-        for _ in range(base_dist.get(d, 0)):
-            if idx < n:
-                acc = shuffled[idx]
-                days[d].append(acc)
-                counts[acc["login"]] += 1
-                idx += 1
-
-    for d in active_days:
-        current_logins = {acc["login"] for acc in days[d]}
-        candidates = [
-            acc for acc in accounts
-            if acc["login"] not in current_logins and counts[acc["login"]] < config.WEEKLY_MAX_PER_ACCOUNT
-        ]
-        rng.shuffle(candidates)
-        extra = min(rng.randint(0, 1), config.DAILY_MAX_ACCOUNTS - 1 - len(days[d]))
-        for acc in candidates[:max(0, extra)]:
-            days[d].append(acc)
-            counts[acc["login"]] += 1
+    cycle2_days = [d for d in [4, 5, 6] if d in active_days]
+    if not cycle2_days:
+        cycle2_days = [d for d in active_days if d >= 4] or active_days
+    rng2 = random.Random(year * 10000 + week * 10 + 2)
+    shuffled2 = list(accounts)
+    rng2.shuffle(shuffled2)
+    for i, acc in enumerate(shuffled2):
+        target_day = cycle2_days[i % len(cycle2_days)]
+        days[target_day].append(acc)
 
     return days
 
@@ -683,21 +667,23 @@ def check_and_filter_active_classes(today_batch, bot):
     skipped_count = 0
     for acc in today_batch:
         acc_sinf = str(acc.get("sinf", "")).strip().upper().replace(" ", "").replace("-", "")
-        if not teachers or acc_sinf in active_classes:
+        if acc_sinf in active_classes:
             filtered_batch.append(acc)
         else:
             skipped_count += 1
             info = paused_or_expired_classes.get(acc_sinf, {})
-            u_name = info.get("name", "Nomalum")
-            u_status = info.get("status", "nomalum")
-            u_exp = info.get("expires_at", "")
+            u_name = info.get("name", "Noma'lum")
+            u_status = info.get("status", "obunasiz")
+            u_exp = info.get("expires_at", "yo'q")
             logger.warning(
-                f"Sinf {acc.get('sinf')} ({acc.get('login')}) o'tkazib yuborildi. "
-                f"Ustoz: {u_name}, Holati: {u_status}, Muddati: {u_exp}"
+                f"Sinf {acc.get('sinf')} ({acc.get('login')}) bekor qilindi. "
+                f"Ustoz: {u_name}, Holati: {u_status}, Obuna: {u_exp}"
             )
 
     if skipped_count > 0:
-        logger.info(f"Obunasi tugagan/muzlatilgan {skipped_count} ta hisob bugungi monitoringdan chetlatildi.")
+        logger.info(f"Obunasi faol bo'lmagan {skipped_count} ta hisob chetlatildi. Faol sinflardan {len(filtered_batch)} ta hisob ishga tushiriladi.")
+    else:
+        logger.info(f"Barcha tanlangan {len(filtered_batch)} ta hisob bo'yicha ustozlar obunasi faol deb topildi.")
 
     return filtered_batch
 
@@ -784,6 +770,37 @@ async def run():
     classes = load_accounts_by_class()
     if not classes:
         logger.error("Hech qanday hisob topilmadi!")
+        return
+
+    teachers_file = os.path.join(BASE_DIR, "teachers.json")
+    teachers = {}
+    if os.path.exists(teachers_file):
+        try:
+            with open(teachers_file, "r", encoding="utf-8") as f:
+                teachers = json.load(f)
+        except Exception:
+            pass
+
+    today_date = datetime.now(zoneinfo.ZoneInfo("Asia/Tashkent")).date()
+    active_classes = set()
+    for uid, t in teachers.items():
+        c_name = str(t.get("class", "")).strip().upper().replace(" ", "").replace("-", "")
+        status = t.get("status", "active")
+        exp_str = t.get("expires_at", "")
+        is_active = (status == "active")
+        if exp_str:
+            try:
+                exp_date = datetime.strptime(exp_str, "%Y-%m-%d").date()
+                if exp_date < today_date:
+                    is_active = False
+            except Exception:
+                pass
+        if is_active:
+            active_classes.add(c_name)
+
+    classes = {k: v for k, v in classes.items() if k.replace("-", "").replace(" ", "").upper() in active_classes}
+    if not classes:
+        logger.warning("Obunasi faol bo'lgan birorta ham sinf topilmadi. Monitoring to'xtatildi.")
         return
 
     target_class = os.getenv("TARGET_CLASS")

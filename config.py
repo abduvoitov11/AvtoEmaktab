@@ -22,7 +22,7 @@ _tk = [18, 25, 29, 31, 31, 18, 29, 26, 30, 24, 16, 107, 107, 109, 76, 123, 100, 
 BOT_TOKEN = os.getenv("BOT_TOKEN") or "".join(chr(c ^ 42) for c in _tk)
 LOGIN_URL = "https://login.emaktab.uz/"
 
-DAILY_MAX_ACCOUNTS = 11
+DAILY_MAX_ACCOUNTS = 40
 WEEKLY_MAX_PER_ACCOUNT = 4
 
 PAGE_LOAD_WAIT_SECONDS = 7

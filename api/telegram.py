@@ -744,20 +744,18 @@ def get_template_text(tpl_key: str, teacher_name: str = "", teacher_class: str =
 
 def get_main_keyboard(user_id: int) -> InlineKeyboardMarkup:
     keyboard = [
+        [InlineKeyboardButton("Haftalik Monitoring Rejalari", callback_data="btn_schedule", icon_custom_emoji_id=TG_ICONS["SYNC"], style="primary")],
         [InlineKeyboardButton("Rasmiy Sayt (Web App)", web_app=WebAppInfo(url=WEB_APP_URL), icon_custom_emoji_id=TG_ICONS["WEB"])],
         [
             InlineKeyboardButton("Mening Hisobim", callback_data="btn_cabinet", icon_custom_emoji_id=TG_ICONS["CABINET"]),
             InlineKeyboardButton("Tariflar", callback_data="btn_tariffs", icon_custom_emoji_id=TG_ICONS["TARIFFS"])
         ],
         [
-            InlineKeyboardButton("Haftalik Rejalar", callback_data="btn_schedule", icon_custom_emoji_id=TG_ICONS["SYNC"]),
+            InlineKeyboardButton("Anti-BAN Xavfsizligi", callback_data="btn_security", icon_custom_emoji_id=TG_ICONS["SECURITY"]),
             InlineKeyboardButton("Tizim Holati", callback_data="btn_status", icon_custom_emoji_id=TG_ICONS["STATUS"])
         ],
         [
-            InlineKeyboardButton("Anti-BAN Xavfsizligi", callback_data="btn_security", icon_custom_emoji_id=TG_ICONS["SECURITY"]),
-            InlineKeyboardButton("26 Soat Tejamkorlik", callback_data="btn_timesaver", icon_custom_emoji_id=TG_ICONS["TIMESAVER"])
-        ],
-        [
+            InlineKeyboardButton("26 Soat Tejamkorlik", callback_data="btn_timesaver", icon_custom_emoji_id=TG_ICONS["TIMESAVER"]),
             InlineKeyboardButton("Bog'lanish", callback_data="btn_admin_info", icon_custom_emoji_id=TG_ICONS["CONTACT"])
         ]
     ]
@@ -778,17 +776,28 @@ def get_main_keyboard(user_id: int) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(keyboard)
 
 
+def get_main_reply_keyboard() -> ReplyKeyboardMarkup:
+    keyboard = [
+        [KeyboardButton("Haftalik Rejalar"), KeyboardButton("Mening Hisobim")],
+        [KeyboardButton("Tizim Holati"), KeyboardButton("Asosiy Menyu")]
+    ]
+    return ReplyKeyboardMarkup(keyboard, resize_keyboard=True)
+
+
 def get_back_keyboard() -> InlineKeyboardMarkup:
     keyboard = [
         [
-            InlineKeyboardButton("Rasmiy Sayt", web_app=WebAppInfo(url=WEB_APP_URL), icon_custom_emoji_id=TG_ICONS["WEB"]),
+            InlineKeyboardButton("Haftalik Rejalar", callback_data="btn_schedule", icon_custom_emoji_id=TG_ICONS["SYNC"]),
+            InlineKeyboardButton("Rasmiy Sayt", web_app=WebAppInfo(url=WEB_APP_URL), icon_custom_emoji_id=TG_ICONS["WEB"])
+        ],
+        [
             InlineKeyboardButton(
                 "Bog'lanish",
                 url=f"https://t.me/{ADMIN_USERNAME}",
                 icon_custom_emoji_id=TG_ICONS["CONTACT"]
-            )
-        ],
-        [InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])]
+            ),
+            InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])
+        ]
     ]
     return InlineKeyboardMarkup(keyboard)
 
@@ -1447,38 +1456,53 @@ async def process_update(update_data: dict):
                 reply_markup=get_main_keyboard(user_id),
                 parse_mode=ParseMode.HTML
             )
+            try:
+                await msg.reply_text(
+                    text=f"{TG_EMOJIS['STRONG']} <b>Tezkor menyu tugmalari faollashtirildi:</b>",
+                    reply_markup=get_main_reply_keyboard(),
+                    parse_mode=ParseMode.HTML
+                )
+            except Exception:
+                pass
 
-        elif text.startswith("/kabinet"):
+        elif text.lower() in ["haftalik rejalar", "rejalar", "reja", "jadval"] or text.startswith("/reja") or text.startswith("/jadval") or text.startswith("/schedule"):
+            await msg.reply_text(
+                text=get_schedule_text(),
+                reply_markup=get_back_keyboard(),
+                parse_mode=ParseMode.HTML
+            )
+
+        elif text.lower() in ["mening hisobim", "hisobim"] or text.startswith("/kabinet"):
             await msg.reply_text(
                 text=get_cabinet_text(user_id, name),
                 reply_markup=get_back_keyboard(),
                 parse_mode=ParseMode.HTML
             )
 
-        elif text.startswith("/tariflar"):
-            await msg.reply_text(
-                text=get_tariffs_text(),
-                reply_markup=get_back_keyboard(),
-                parse_mode=ParseMode.HTML
-            )
-
-        elif text.startswith("/xavfsizlik"):
-            await msg.reply_text(
-                text=get_security_text(),
-                reply_markup=get_back_keyboard(),
-                parse_mode=ParseMode.HTML
-            )
-
-        elif text.startswith("/status"):
+        elif text.lower() in ["tizim holati", "holat"] or text.startswith("/status"):
             await msg.reply_text(
                 text=get_status_text(),
                 reply_markup=get_back_keyboard(),
                 parse_mode=ParseMode.HTML
             )
 
-        elif text.startswith("/reja") or text.startswith("/jadval") or text.startswith("/schedule"):
+        elif text.lower() in ["asosiy menyu", "menyu"] or text.startswith("/menu"):
             await msg.reply_text(
-                text=get_schedule_text(),
+                text=get_welcome_text(name),
+                reply_markup=get_main_keyboard(user_id),
+                parse_mode=ParseMode.HTML
+            )
+
+        elif text.lower() in ["tariflar", "narxlar"] or text.startswith("/tariflar"):
+            await msg.reply_text(
+                text=get_tariffs_text(),
+                reply_markup=get_back_keyboard(),
+                parse_mode=ParseMode.HTML
+            )
+
+        elif text.lower() in ["anti-ban", "xavfsizlik"] or text.startswith("/xavfsizlik"):
+            await msg.reply_text(
+                text=get_security_text(),
                 reply_markup=get_back_keyboard(),
                 parse_mode=ParseMode.HTML
             )

@@ -177,9 +177,20 @@ def load_accounts_by_class(file_paths=None):
 
     if os.path.exists(students_json_path):
         try:
-            import json
+            import json, re
             with open(students_json_path, "r", encoding="utf-8") as f:
-                s_list = json.load(f)
+                content = f.read()
+                try:
+                    s_list = json.loads(content)
+                except Exception as je:
+                    logger.warning(f"cron_runner: students.json parse xatosi ({je}), regex orqali tiklanmoqda...")
+                    items = re.findall(r'\{[^{}]*\}', content)
+                    s_list = []
+                    for it in items:
+                        try:
+                            s_list.append(json.loads(it))
+                        except Exception:
+                            pass
                 if isinstance(s_list, list):
                     for item in s_list:
                         l_str = str(item.get("login", "")).strip()
@@ -195,47 +206,50 @@ def load_accounts_by_class(file_paths=None):
                                 "chat_id": int(item.get("chat_id", 0)) if item.get("chat_id") else config.SUPER_ADMIN_ID,
                                 "sinf": sinf_name
                             })
+                    logger.info(f"students.json dan {len(seen_logins)} ta o'quvchi muvaffaqiyatli yuklandi.")
         except Exception as e:
             logger.error(f"students.json ni o'qishda xato: {e}")
 
-    for fp in file_paths:
-        if not os.path.exists(fp):
-            logger.warning(f"Excel fayl topilmadi: {fp}")
-            continue
+    # Agar students.json mavjud bo'lmasa yoki bo'sh bo'lsa, Excel fayllardan o'qiladi
+    if not classes:
+        for fp in file_paths:
+            if not os.path.exists(fp):
+                logger.warning(f"Excel fayl topilmadi: {fp}")
+                continue
 
-        try:
-            wb = openpyxl.load_workbook(fp, data_only=True)
-            ws = wb.active
-            for r in range(2, ws.max_row + 1):
-                login = ws.cell(row=r, column=2).value
-                password = ws.cell(row=r, column=3).value
-                chat_id = ws.cell(row=r, column=4).value
-                sinf = ws.cell(row=r, column=5).value
+            try:
+                wb = openpyxl.load_workbook(fp, data_only=True)
+                ws = wb.active
+                for r in range(2, ws.max_row + 1):
+                    login = ws.cell(row=r, column=2).value
+                    password = ws.cell(row=r, column=3).value
+                    chat_id = ws.cell(row=r, column=4).value
+                    sinf = ws.cell(row=r, column=5).value
 
-                if not sinf:
-                    if "9-B" in fp or "9B" in fp:
-                        sinf = "9-B"
-                    elif "3-D" in fp or "3D" in fp:
-                        sinf = "3-D"
-                    else:
-                        sinf = "9-B"
+                    if not sinf:
+                        if "9-B" in fp or "9B" in fp:
+                            sinf = "9-B"
+                        elif "3-D" in fp or "3D" in fp:
+                            sinf = "3-D"
+                        else:
+                            sinf = "9-B"
 
-                if login and password:
-                    l_str = str(login).strip()
-                    if l_str in seen_logins:
-                        continue
-                    seen_logins.add(l_str)
-                    sinf_name = str(sinf).strip().upper()
-                    if sinf_name not in classes:
-                        classes[sinf_name] = []
-                    classes[sinf_name].append({
-                        "login": l_str,
-                        "password": str(password).strip(),
-                        "chat_id": int(chat_id) if chat_id else config.SUPER_ADMIN_ID,
-                        "sinf": sinf_name
-                    })
-        except Exception as e:
-            logger.error(f"{fp} ni o'qishda xato: {e}")
+                    if login and password:
+                        l_str = str(login).strip()
+                        if l_str in seen_logins:
+                            continue
+                        seen_logins.add(l_str)
+                        sinf_name = str(sinf).strip().upper()
+                        if sinf_name not in classes:
+                            classes[sinf_name] = []
+                        classes[sinf_name].append({
+                            "login": l_str,
+                            "password": str(password).strip(),
+                            "chat_id": int(chat_id) if chat_id else config.SUPER_ADMIN_ID,
+                            "sinf": sinf_name
+                        })
+            except Exception as e:
+                logger.error(f"{fp} ni o'qishda xato: {e}")
 
     total = sum(len(v) for v in classes.values())
     logger.info(f"Jami {len(classes)} ta sinf bo'yicha {total} ta hisob yuklandi.")

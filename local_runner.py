@@ -82,11 +82,6 @@ def find_excel_files(target_class=None):
 
 
 def load_accounts(file_paths=None, target_class=None, target_login=None):
-    if file_paths is None:
-        file_paths = find_excel_files(target_class=target_class)
-    elif isinstance(file_paths, str):
-        file_paths = [file_paths]
-
     if target_class:
         target_class = target_class.strip().upper().replace(" ", "")
     if target_login:
@@ -95,49 +90,97 @@ def load_accounts(file_paths=None, target_class=None, target_login=None):
     accounts = []
     seen_logins = set()
 
-    for fp in file_paths:
-        if not os.path.exists(fp):
-            continue
+    # 1. Asosiy manba: students.json
+    students_json_path = os.path.join(os.path.dirname(__file__), "students.json")
+    if os.path.exists(students_json_path):
         try:
-            wb = openpyxl.load_workbook(fp, data_only=True)
-            ws = wb.active
-            for r in range(2, ws.max_row + 1):
-                login = ws.cell(row=r, column=2).value
-                password = ws.cell(row=r, column=3).value
-                chat_id = ws.cell(row=r, column=4).value
-                sinf = ws.cell(row=r, column=5).value
+            import json, re
+            with open(students_json_path, "r", encoding="utf-8") as f:
+                content = f.read()
+                try:
+                    s_list = json.loads(content)
+                except Exception:
+                    items = re.findall(r'\{[^{}]*\}', content)
+                    s_list = []
+                    for it in items:
+                        try:
+                            s_list.append(json.loads(it))
+                        except Exception:
+                            pass
+                if isinstance(s_list, list):
+                    for item in s_list:
+                        l_str = str(item.get("login", "")).strip()
+                        p_str = str(item.get("password", "")).strip()
+                        if l_str and p_str and l_str not in seen_logins:
+                            if target_login and l_str.lower() != target_login:
+                                continue
+                            sinf_val = str(item.get("sinf", "9-B")).strip().upper()
+                            sinf_name = sinf_val.replace(" ", "")
+                            if target_class:
+                                norm_target = target_class.replace("-", "")
+                                norm_sinf = sinf_name.replace("-", "")
+                                if norm_target != norm_sinf:
+                                    continue
+                            seen_logins.add(l_str)
+                            accounts.append({
+                                "login": l_str,
+                                "password": p_str,
+                                "chat_id": int(item.get("chat_id", 0)) if item.get("chat_id") else config.SUPER_ADMIN_ID,
+                                "sinf": sinf_val
+                            })
+        except Exception as e:
+            print(f"[-] students.json o'qishda xatolik: {e}")
 
-                if not sinf:
-                    if "9-B" in fp or "9B" in fp:
-                        sinf = "9-B"
-                    elif "3-D" in fp or "3D" in fp:
-                        sinf = "3-D"
-                    else:
-                        sinf = "9-B"
+    # 2. Agar students.json dan o'quvchilar topilmasa, Excel fayllardan qidirish
+    if not accounts:
+        if file_paths is None:
+            file_paths = find_excel_files(target_class=target_class)
+        elif isinstance(file_paths, str):
+            file_paths = [file_paths]
 
-                if login and password:
-                    l_str = str(login).strip()
-                    if l_str in seen_logins:
-                        continue
-                    if target_login and l_str.lower() != target_login:
-                        continue
+        for fp in file_paths:
+            if not os.path.exists(fp):
+                continue
+            try:
+                wb = openpyxl.load_workbook(fp, data_only=True)
+                ws = wb.active
+                for r in range(2, ws.max_row + 1):
+                    login = ws.cell(row=r, column=2).value
+                    password = ws.cell(row=r, column=3).value
+                    chat_id = ws.cell(row=r, column=4).value
+                    sinf = ws.cell(row=r, column=5).value
 
-                    sinf_name = str(sinf).strip().upper().replace(" ", "")
-                    if target_class:
-                        norm_target = target_class.replace("-", "")
-                        norm_sinf = sinf_name.replace("-", "")
-                        if norm_target != norm_sinf:
+                    if not sinf:
+                        if "9-B" in fp or "9B" in fp:
+                            sinf = "9-B"
+                        elif "3-D" in fp or "3D" in fp:
+                            sinf = "3-D"
+                        else:
+                            sinf = "9-B"
+
+                    if login and password:
+                        l_str = str(login).strip()
+                        if l_str in seen_logins:
+                            continue
+                        if target_login and l_str.lower() != target_login:
                             continue
 
-                    seen_logins.add(l_str)
-                    accounts.append({
-                        "login": l_str,
-                        "password": str(password).strip(),
-                        "chat_id": int(chat_id) if chat_id else config.SUPER_ADMIN_ID,
-                        "sinf": str(sinf).strip().upper()
-                    })
-        except Exception as e:
-            print(f"[-] {fp} faylini o'qishda xatolik: {e}")
+                        sinf_name = str(sinf).strip().upper().replace(" ", "")
+                        if target_class:
+                            norm_target = target_class.replace("-", "")
+                            norm_sinf = sinf_name.replace("-", "")
+                            if norm_target != norm_sinf:
+                                continue
+
+                        seen_logins.add(l_str)
+                        accounts.append({
+                            "login": l_str,
+                            "password": str(password).strip(),
+                            "chat_id": int(chat_id) if chat_id else config.SUPER_ADMIN_ID,
+                            "sinf": str(sinf).strip().upper()
+                        })
+            except Exception as e:
+                print(f"[-] {fp} faylini o'qishda xatolik: {e}")
 
     return accounts
 

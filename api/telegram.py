@@ -245,10 +245,44 @@ def save_teachers_locally(data: dict):
         pass
 
 
+def safe_parse_students_json(content: str) -> list:
+    if not content or not content.strip():
+        return []
+    try:
+        data = json.loads(content)
+        if isinstance(data, list):
+            return data
+    except Exception as e:
+        logger.warning(f"Standart JSON parse qilinmadi, regex orqali tiklashga urinmoqdamiz: {e}")
+
+    # Shikastlangan JSON fayllarini avtomatik tiklash (masalan, ortiqcha qavs yoki vergul bo'lsa ham)
+    try:
+        import re
+        items = re.findall(r'\{[^{}]*\}', content)
+        recovered = []
+        seen = set()
+        for it in items:
+            try:
+                obj = json.loads(it)
+                if isinstance(obj, dict) and obj.get("login"):
+                    login = str(obj.get("login")).strip().lower()
+                    if login not in seen:
+                        seen.add(login)
+                        recovered.append(obj)
+            except Exception:
+                pass
+        if recovered:
+            logger.info(f"O'quvchilar ro'yxati shikastlangan JSON dan muvaffaqiyatli tiklandi: {len(recovered)} ta o'quvchi")
+            return recovered
+    except Exception as ex:
+        logger.error(f"O'quvchilarni tiklashda xatolik: {ex}")
+    return []
+
+
 def load_students(force_remote: bool = False, passed_pat: str = None) -> list:
     global _students_cache, _students_cache_time
     now = datetime.now().timestamp()
-    if not force_remote and _students_cache is not None and (now - _students_cache_time) < CACHE_TTL:
+    if not force_remote and _students_cache is not None and len(_students_cache) > 0 and (now - _students_cache_time) < CACHE_TTL:
         return _students_cache
 
     pat = get_active_gh_pat(passed_pat)
@@ -265,37 +299,45 @@ def load_students(force_remote: bool = False, passed_pat: str = None) -> list:
                 if resp.status == 200:
                     body = json.loads(resp.read().decode())
                     content = base64.b64decode(body.get("content", "")).decode("utf-8")
-                    data = json.loads(content)
-                    _students_cache = data
-                    _students_cache_time = now
-                    try:
-                        with open("/tmp/students.json", "w", encoding="utf-8") as f:
-                            json.dump(data, f, ensure_ascii=False, indent=2)
-                    except Exception:
-                        pass
-                    return data
+                    data = safe_parse_students_json(content)
+                    if data:
+                        _students_cache = data
+                        _students_cache_time = now
+                        try:
+                            with open("/tmp/students.json", "w", encoding="utf-8") as f:
+                                json.dump(data, f, ensure_ascii=False, indent=2)
+                        except Exception:
+                            pass
+                        return data
         except Exception as e:
             logger.warning(f"GitHub API dan o'quvchilarni yuklashda ogohlantirish: {e}")
 
     try:
         if os.path.exists("/tmp/students.json"):
             with open("/tmp/students.json", "r", encoding="utf-8") as f:
-                data = json.load(f)
-                _students_cache = data
-                _students_cache_time = now
-                return data
+                content = f.read()
+                data = safe_parse_students_json(content)
+                if data:
+                    _students_cache = data
+                    _students_cache_time = now
+                    return data
     except Exception:
         pass
 
     try:
         if os.path.exists(STUDENTS_FILE):
             with open(STUDENTS_FILE, "r", encoding="utf-8") as f:
-                data = json.load(f)
-                _students_cache = data
-                _students_cache_time = now
-                return data
+                content = f.read()
+                data = safe_parse_students_json(content)
+                if data:
+                    _students_cache = data
+                    _students_cache_time = now
+                    return data
     except Exception as e:
         logger.error(f"Error loading students: {e}")
+
+    if _students_cache:
+        return _students_cache
     return []
 
 
@@ -2009,8 +2051,10 @@ async def process_update(update_data: dict):
                 else:
                     lines = [f"{TG_EMOJIS['NERD']} <b>Ulangan Ustozlar Ro'yxati:</b>\n━━━━━━━━━━━━━━━━━━━━━"]
                     for uid, t in teachers.items():
+                        is_adm = (t.get("class") == "Super Admin" or str(uid) == str(ROOT_ID))
+                        count_str = "Boshqaruvchi (Root)" if is_adm else f"{t.get('students_count', 0)} o'quvchi"
                         lines.append(
-                            f"{TG_EMOJIS['NERD']} <b>{t.get('name')}</b> ({t.get('class')}) — {t.get('students_count')} o'quvchi\n"
+                            f"{TG_EMOJIS['NERD']} <b>{t.get('name')}</b> ({t.get('class')}) — {count_str}\n"
                             f"ID: <code>{uid}</code> | {TG_EMOJIS['TIMER']} {t.get('expires_at')}"
                         )
                     lines.append("\n<i>Yangi qo'shish: /qosh | Uzaytirish: /uzaytir</i>")

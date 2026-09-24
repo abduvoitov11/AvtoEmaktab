@@ -122,10 +122,15 @@ def load_accounts(file_paths=None, target_class=None, target_login=None):
                                 if norm_target != norm_sinf:
                                     continue
                             seen_logins.add(l_str)
+                            raw_cid = item.get("chat_id")
+                            try:
+                                cid_val = int(raw_cid) if raw_cid and str(raw_cid).isdigit() else config.SUPER_ADMIN_ID
+                            except Exception:
+                                cid_val = config.SUPER_ADMIN_ID
                             accounts.append({
                                 "login": l_str,
                                 "password": p_str,
-                                "chat_id": int(item.get("chat_id", 0)) if item.get("chat_id") else config.SUPER_ADMIN_ID,
+                                "chat_id": cid_val,
                                 "sinf": sinf_val
                             })
         except Exception as e:

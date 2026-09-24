@@ -200,10 +200,15 @@ def load_accounts_by_class(file_paths=None):
                             sinf_name = str(item.get("sinf", "9-B")).strip().upper()
                             if sinf_name not in classes:
                                 classes[sinf_name] = []
+                            raw_cid = item.get("chat_id")
+                            try:
+                                cid_val = int(raw_cid) if raw_cid and str(raw_cid).isdigit() else config.SUPER_ADMIN_ID
+                            except Exception:
+                                cid_val = config.SUPER_ADMIN_ID
                             classes[sinf_name].append({
                                 "login": l_str,
                                 "password": p_str,
-                                "chat_id": int(item.get("chat_id", 0)) if item.get("chat_id") else config.SUPER_ADMIN_ID,
+                                "chat_id": cid_val,
                                 "sinf": sinf_name
                             })
                     logger.info(f"students.json dan {len(seen_logins)} ta o'quvchi muvaffaqiyatli yuklandi.")

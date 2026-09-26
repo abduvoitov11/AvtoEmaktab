@@ -2555,6 +2555,7 @@ async def process_update(update_data: dict):
             photo_to_send = DEFAULT_TEACHER_AVATAR_FILE_ID
             tg_full_name = t.get('name', 'Ustoz')
             tg_username = ""
+            tg_bio = ""
             if str(t_uid).isdigit():
                 try:
                     chat_info = await app.bot.get_chat(chat_id=int(t_uid))
@@ -2565,6 +2566,8 @@ async def process_update(update_data: dict):
                         tg_full_name = full_n
                     if chat_info.username:
                         tg_username = f"@{chat_info.username}"
+                    if chat_info.bio:
+                        tg_bio = chat_info.bio
                 except Exception as ex:
                     logger.warning(f"Could not get_chat for {t_uid}: {ex}")
 
@@ -2575,13 +2578,18 @@ async def process_update(update_data: dict):
                 except Exception as ex:
                     logger.warning(f"Could not get_user_profile_photos for {t_uid}: {ex}")
 
-            uname_str = tg_username if tg_username else "O'rnatilmagan"
+            uname_str = f"<a href=\"https://t.me/{tg_username[1:]}\">{tg_username}</a>" if tg_username else "<i>O'rnatilmagan</i>"
+            phone_str = f"📱 <b>Mobil:</b> <code>{html.escape(t.get('phone'))}</code>\n" if t.get("phone") else ""
+            bio_str = f"📝 <b>Bio:</b> <i>{html.escape(tg_bio)}</i>\n" if tg_bio else ""
+
             t_card = (
                 f"{TG_EMOJIS['NERD']} <b>USTOZNING TELEGRAM PROFIL KARTASI</b>\n"
                 f"━━━━━━━━━━━━━━━━━━━━━\n"
-                f"👤 <b>Telegramdagi ismi:</b> <b>{html.escape(tg_full_name)}</b>\n"
+                f"👤 <b>Telegramdagi ismi:</b> <a href=\"tg://user?id={t_uid}\"><b>{html.escape(tg_full_name)}</b></a>\n"
                 f"🆔 <b>Telegram ID:</b> <code>{t_uid}</code>\n"
                 f"🏷 <b>Username:</b> {uname_str}\n"
+                f"{phone_str}"
+                f"{bio_str}"
                 f"━━━━━━━━━━━━━━━━━━━━━\n"
                 f"👩‍🏫 <b>Tizimdagi ismi:</b> {html.escape(t.get('name', ''))}\n"
                 f"{TG_EMOJIS['HOME']} <b>Sinf:</b> {html.escape(t.get('class', ''))} ({t.get('students_count', 0)} o'quvchi)\n"
@@ -2589,10 +2597,15 @@ async def process_update(update_data: dict):
                 f"<b>Holati:</b> {st_text}"
             )
 
+            if tg_username:
+                prof_btn = InlineKeyboardButton("👤 Telegram Profil", url=f"https://t.me/{tg_username[1:]}")
+            else:
+                prof_btn = InlineKeyboardButton("👤 Profil (Username yo'q)", callback_data=f"no_uname:{t_uid}")
+
             tch_kb = [
                 [
                     InlineKeyboardButton("✉️ Ustozga Xabar Yuborish", callback_data=f"msg_to:{t_uid}", icon_custom_emoji_id=TG_ICONS["CONTACT"]),
-                    InlineKeyboardButton("👤 Profil (Chat)", url=f"tg://openmessage?user_id={t_uid}")
+                    prof_btn
                 ],
                 [
                     InlineKeyboardButton("+30 kun", callback_data=f"sub_ext:30:{t_uid}", icon_custom_emoji_id=TG_ICONS["TIMESAVER"]),
@@ -2631,6 +2644,18 @@ async def process_update(update_data: dict):
             except Exception as e:
                 logger.warning(f"Failed to display teacher photo card: {e}")
                 await edit_or_send_msg(query, app, t_card, InlineKeyboardMarkup(tch_kb), user_id)
+
+        elif data.startswith("no_uname:"):
+            t_uid = data.split(":")[1]
+            teachers = load_teachers()
+            t_name = teachers.get(t_uid, {}).get("name", "Ustoz")
+            await query.answer(
+                f"ℹ️ {t_name} Telegramda @username o'rnatmagan.\n\n"
+                f"Telegram qoidasiga ko'ra, ustoz sizga 1 marta xabar yozishi yoki telefon raqami kontaktingizda bo'lishi kerak.",
+                show_alert=True
+            )
+            await app.shutdown()
+            return
 
         elif data.startswith("sub_ext:"):
             if user_id != ROOT_ID:

@@ -2536,7 +2536,8 @@ async def process_update(update_data: dict):
 
             tch_kb = [
                 [
-                    InlineKeyboardButton("👤 Ustoz Telegram Profili", url=f"tg://openmessage?user_id={t_uid}")
+                    InlineKeyboardButton("✉️ Ustozga Xabar Yuborish", callback_data=f"msg_to:{t_uid}", icon_custom_emoji_id=TG_ICONS["CONTACT"]),
+                    InlineKeyboardButton("👤 Profil (Chat)", url=f"tg://openmessage?user_id={t_uid}")
                 ],
                 [
                     InlineKeyboardButton("+30 kun", callback_data=f"sub_ext:30:{t_uid}", icon_custom_emoji_id=TG_ICONS["TIMESAVER"]),

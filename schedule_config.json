@@ -9,13 +9,13 @@
     "yakshanba"
   ],
   "daily_schedule": {
-    "dushanba": "11:40",
-    "seshanba": "14:45",
-    "chorshanba": "10:35",
-    "payshanba": "18:50",
-    "juma": "20:15",
-    "shanba": "21:00",
-    "yakshanba": "12:30"
+    "dushanba": "16:40",
+    "seshanba": "15:45",
+    "chorshanba": "16:35",
+    "payshanba": "17:50",
+    "juma": "18:15",
+    "shanba": "17:00",
+    "yakshanba": "15:30"
   },
   "cycles": {
     "cycle_1": {

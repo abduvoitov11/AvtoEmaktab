@@ -1085,16 +1085,20 @@ def get_status_text() -> str:
         status_desc = "Haftalik maxsus tasodifiy grafik bo'yicha hisobotlar shakllantirilmoqda."
 
     day_idx = now.weekday()
-    day_times = {
-        0: "11:40 (Dushanba)",
-        1: "14:45 (Seshanba)",
-        2: "10:35 (Chorshanba)",
-        3: "18:50 (Payshanba)",
-        4: "20:15 (Juma)",
-        5: "21:00 (Shanba)",
-        6: "12:30 (Yakshanba)"
-    }
-    today_time = day_times.get(day_idx, "12:30 (Bugun)")
+    day_keys = ["dushanba", "seshanba", "chorshanba", "payshanba", "juma", "shanba", "yakshanba"]
+    day_names = ["Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma", "Shanba", "Yakshanba"]
+
+    sch_data = load_schedule()
+    daily_sch = sch_data.get("daily_schedule", {})
+    t_dush = daily_sch.get("dushanba", "16:40")
+    t_sesh = daily_sch.get("seshanba", "15:45")
+    t_chor = daily_sch.get("chorshanba", "16:35")
+    t_pay = daily_sch.get("payshanba", "17:50")
+    t_jum = daily_sch.get("juma", "18:15")
+    t_shan = daily_sch.get("shanba", "17:00")
+    t_yak = daily_sch.get("yakshanba", "15:30")
+
+    today_time = daily_sch.get(day_keys[day_idx], "17:00")
 
     return (
         f"{TG_EMOJIS['CHART']} <b>AvtoEmaktab Tizim Monitoringi:</b>\n"
@@ -1102,11 +1106,11 @@ def get_status_text() -> str:
         f"{TG_EMOJIS['TIMER']} Hozirgi Toshkent vaqti: <b>{now.strftime('%H:%M:%S')}</b>\n"
         f"Sana: <b>{now.strftime('%Y-%m-%d')}</b>\n"
         f"Holat: {status_badge}\n\n"
-        f"{TG_EMOJIS['PIN']} <b>Bugungi ishga tushish vaqti:</b> <b>{today_time}</b>\n\n"
+        f"{TG_EMOJIS['PIN']} <b>Bugungi ishga tushish vaqti:</b> <b>{today_time} ({day_names[day_idx]})</b>\n\n"
         f"{TG_EMOJIS['BOOK']} <b>Haftalik Maxsus Ish Grafigi:</b>\n"
-        "• Dushanba: 11:40 | Seshanba: 14:45\n"
-        "• Chorshanba: 10:35 | Payshanba: 18:50\n"
-        "• Juma: 20:15 | Shanba: 21:00 | Yakshanba: 12:30\n\n"
+        f"• Dushanba: {t_dush} | Seshanba: {t_sesh}\n"
+        f"• Chorshanba: {t_chor} | Payshanba: {t_pay}\n"
+        f"• Juma: {t_jum} | Shanba: {t_shan} | Yakshanba: {t_yak}\n\n"
         f"{status_desc}\n\n"
         f"<i>Xizmat serverlari 24/7 rejimida uzluksiz ishlamoqda.</i> {TG_EMOJIS['STRONG']}"
     )
@@ -1119,14 +1123,27 @@ def get_schedule_text() -> str:
     day_names = ["Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma", "Shanba", "Yakshanba"]
     today_name = day_names[day_idx]
 
+    sch_data = load_schedule()
+    daily_sch = sch_data.get("daily_schedule", {})
+    t_dush = daily_sch.get("dushanba", "16:40")
+    t_sesh = daily_sch.get("seshanba", "15:45")
+    t_chor = daily_sch.get("chorshanba", "16:35")
+    t_pay = daily_sch.get("payshanba", "17:50")
+    t_jum = daily_sch.get("juma", "18:15")
+    t_shan = daily_sch.get("shanba", "17:00")
+    t_yak = daily_sch.get("yakshanba", "15:30")
+
+    students = load_students()
+    total_students = len(students) if students else 94
+
     schedule_data = [
-        ("Dushanba", "11:40", "1-tsikl boshlanishi (17 ta hisob)"),
-        ("Seshanba", "14:45", "1-tsikl davomi (16 ta hisob)"),
-        ("Chorshanba", "10:35", "1-tsikl davomi (16 ta hisob)"),
-        ("Payshanba", "18:50", "1-tsikl yakuni (15 ta hisob)"),
-        ("Juma", "20:15", "2-tsikl boshlanishi (22 ta hisob)"),
-        ("Shanba", "21:00", "2-tsikl davomi (21 ta hisob)"),
-        ("Yakshanba", "12:30", "2-tsikl yakuni (21 ta hisob)")
+        ("Dushanba", t_dush, "1-tsikl boshlanishi (25 ta hisob)"),
+        ("Seshanba", t_sesh, "1-tsikl davomi (24 ta hisob)"),
+        ("Chorshanba", t_chor, "1-tsikl davomi (23 ta hisob)"),
+        ("Payshanba", t_pay, "1-tsikl yakuni (22 ta hisob)"),
+        ("Juma", t_jum, "2-tsikl boshlanishi (32 ta hisob)"),
+        ("Shanba", t_shan, "2-tsikl davomi (31 ta hisob)"),
+        ("Yakshanba", t_yak, "2-tsikl yakuni (31 ta hisob)")
     ]
 
     lines = []
@@ -1147,7 +1164,7 @@ def get_schedule_text() -> str:
         f"{TG_EMOJIS['SYNC']} <b>2 Bosqichli (Tsikl) Qamrov Tizimi:</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━\n"
         f"{TG_EMOJIS['NUM_1']} <b>1-Tsikl (Dushanba — Payshanba):</b>\n"
-        f"Dushanbadan payshanbagacha barcha sinflardagi jami 64 ta o'quvchi hisobiga 100% to'liq kirib chiqiladi.\n\n"
+        f"Dushanbadan payshanbagacha barcha sinflardagi jami {total_students} ta o'quvchi hisobiga 100% to'liq kirib chiqiladi.\n\n"
         f"{TG_EMOJIS['NUM_2']} <b>2-Tsikl (Juma — Yakshanba):</b>\n"
         f"Juma kuni qayta sekin boshlanib, yakshanba kuniga qadar barcha hisoblar yana bir bor to'liq aylanadi.\n\n"
         f"{TG_EMOJIS['SHIELD']} <b>Xavfsizlik va Anti-BAN Rejasi:</b>\n"

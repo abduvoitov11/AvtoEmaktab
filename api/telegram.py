@@ -2054,8 +2054,8 @@ async def process_update(update_data: dict):
                         is_adm = (t.get("class") == "Super Admin" or str(uid) == str(ROOT_ID))
                         count_str = "Boshqaruvchi (Root)" if is_adm else f"{t.get('students_count', 0)} o'quvchi"
                         lines.append(
-                            f"{TG_EMOJIS['NERD']} <b>{t.get('name')}</b> ({t.get('class')}) — {count_str}\n"
-                            f"ID: <code>{uid}</code> | {TG_EMOJIS['TIMER']} {t.get('expires_at')}"
+                            f"{TG_EMOJIS['NERD']} <a href=\"tg://user?id={uid}\"><b>{html.escape(t.get('name', 'Ustoz'))}</b></a> ({html.escape(t.get('class', ''))}) — {count_str}\n"
+                            f"ID: <code>{uid}</code> (<a href=\"tg://user?id={uid}\">Profil</a>) | {TG_EMOJIS['TIMER']} {t.get('expires_at')}"
                         )
                     lines.append("\n<i>Yangi qo'shish: /qosh | Uzaytirish: /uzaytir</i>")
                     await msg.reply_text("\n\n".join(lines), parse_mode=ParseMode.HTML)
@@ -2527,14 +2527,17 @@ async def process_update(update_data: dict):
             t_card = (
                 f"{TG_EMOJIS['NERD']} <b>USTOZNI BOSHQARISH KARTASI</b>\n"
                 f"━━━━━━━━━━━━━━━━━━━━━\n"
-                f"<b>Ustoz:</b> {html.escape(t.get('name', ''))}\n"
-                f"<b>Telegram ID:</b> <code>{t_uid}</code>\n"
+                f"<b>Ustoz:</b> <a href=\"tg://user?id={t_uid}\"><b>{html.escape(t.get('name', ''))}</b></a>\n"
+                f"<b>Telegram ID:</b> <code>{t_uid}</code> (<a href=\"tg://user?id={t_uid}\">Profilni ochish</a>)\n"
                 f"{TG_EMOJIS['HOME']} <b>Sinf:</b> {html.escape(t.get('class', ''))} ({t.get('students_count', 0)} o'quvchi)\n"
                 f"{TG_EMOJIS['TIMER']} <b>Obuna muddati:</b> {t.get('expires_at')}\n"
                 f"<b>Holati:</b> {st_text}\n"
             )
 
             tch_kb = [
+                [
+                    InlineKeyboardButton("👤 Ustoz Telegram Profili", url=f"tg://openmessage?user_id={t_uid}")
+                ],
                 [
                     InlineKeyboardButton("+30 kun", callback_data=f"sub_ext:30:{t_uid}", icon_custom_emoji_id=TG_ICONS["TIMESAVER"]),
                     InlineKeyboardButton("+90 kun", callback_data=f"sub_ext:90:{t_uid}", icon_custom_emoji_id=TG_ICONS["STAR"], style="primary")
@@ -3167,7 +3170,7 @@ async def process_update(update_data: dict):
                 f"{TG_EMOJIS['NERD']} <b>Login:</b> <code>{html.escape(student.get('login', ''))}</code>\n"
                 f"{TG_EMOJIS['UNLOCK']} <b>Parol:</b> <tg-spoiler>{html.escape(student.get('password', ''))}</tg-spoiler>\n"
                 f"{TG_EMOJIS['HOME']} <b>Sinf:</b> <b>{html.escape(sinf)}</b>\n"
-                f"{TG_EMOJIS['TEACHER']} <b>Ustoz:</b> <b>{html.escape(student.get('teacher_name', ''))}</b> (<code>{student.get('chat_id', '')}</code>)\n"
+                f"{TG_EMOJIS['TEACHER']} <b>Ustoz:</b> <a href=\"tg://user?id={student.get('chat_id', '')}\"><b>{html.escape(student.get('teacher_name', ''))}</b></a> (<code>{student.get('chat_id', '')}</code>)\n"
                 f"{TG_EMOJIS['TIMER']} <b>Qo'shilgan sana:</b> {html.escape(student.get('added_at', 'Aniqlanmagan'))}\n\n"
                 f"<i>Quyidagi tugmalar orqali ma'lumotlarni tahrirlashingiz mumkin:</i>"
             )

@@ -1095,10 +1095,10 @@ def get_status_text() -> str:
     t_chor = daily_sch.get("chorshanba", "16:35")
     t_pay = daily_sch.get("payshanba", "17:50")
     t_jum = daily_sch.get("juma", "18:15")
-    t_shan = daily_sch.get("shanba", "17:00")
+    t_shan = daily_sch.get("shanba", "17:25")
     t_yak = daily_sch.get("yakshanba", "15:30")
 
-    today_time = daily_sch.get(day_keys[day_idx], "17:00")
+    today_time = daily_sch.get(day_keys[day_idx], "17:25")
 
     return (
         f"{TG_EMOJIS['CHART']} <b>AvtoEmaktab Tizim Monitoringi:</b>\n"
@@ -1130,7 +1130,7 @@ def get_schedule_text() -> str:
     t_chor = daily_sch.get("chorshanba", "16:35")
     t_pay = daily_sch.get("payshanba", "17:50")
     t_jum = daily_sch.get("juma", "18:15")
-    t_shan = daily_sch.get("shanba", "17:00")
+    t_shan = daily_sch.get("shanba", "17:25")
     t_yak = daily_sch.get("yakshanba", "15:30")
 
     students = load_students()

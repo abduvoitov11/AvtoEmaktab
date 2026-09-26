@@ -15,6 +15,14 @@ TEACHERS = {
     "3D": {
         "name": "Muhayyo",
         "chat_id": 624782674
+    },
+    "9-D": {
+        "name": "Sevara",
+        "chat_id": 1055658274
+    },
+    "9D": {
+        "name": "Sevara",
+        "chat_id": 1055658274
     }
 }
 

@@ -69,6 +69,22 @@ _schedule_cache = None
 _schedule_cache_time = 0
 CACHE_TTL = 3
 WIZARD_FILE = "/tmp/admin_wizard_state.json"
+DEFAULT_TEACHER_AVATAR_FILE_ID = "AgACAgIAAxkDAAIf1mq3o2LuIz2ZFbw5oBVRnQABfvSU1gAC8SRrG4l7wUkJLiMqowxYqwEAAwIAA3gAAz0E"
+
+async def edit_or_send_msg(query, app, text: str, reply_markup=None, user_id: int = 0):
+    try:
+        if query.message.photo:
+            await query.edit_message_caption(caption=text, reply_markup=reply_markup, parse_mode=ParseMode.HTML)
+        else:
+            await query.edit_message_text(text=text, reply_markup=reply_markup, parse_mode=ParseMode.HTML)
+    except Exception:
+        try:
+            await query.message.delete()
+        except Exception:
+            pass
+        uid = user_id or (query.from_user.id if query.from_user else ROOT_ID)
+        await app.bot.send_message(chat_id=uid, text=text, reply_markup=reply_markup, parse_mode=ParseMode.HTML)
+
 
 def load_wizard_state(user_id: int) -> dict:
     try:
@@ -2485,11 +2501,23 @@ async def process_update(update_data: dict):
             tch_buttons.append([InlineKeyboardButton("Yangi Ustoz Qo'shish", callback_data="btn_add_teacher", icon_custom_emoji_id=TG_ICONS["ADD_TEACHER"], style="success")])
             tch_buttons.append([InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])])
 
-            await query.edit_message_text(
-                text="\n".join(lines),
-                reply_markup=InlineKeyboardMarkup(tch_buttons),
-                parse_mode=ParseMode.HTML
-            )
+            try:
+                if query.message.photo:
+                    await query.message.delete()
+                    await app.bot.send_message(
+                        chat_id=user_id,
+                        text="\n".join(lines),
+                        reply_markup=InlineKeyboardMarkup(tch_buttons),
+                        parse_mode=ParseMode.HTML
+                    )
+                else:
+                    await query.edit_message_text(
+                        text="\n".join(lines),
+                        reply_markup=InlineKeyboardMarkup(tch_buttons),
+                        parse_mode=ParseMode.HTML
+                    )
+            except Exception:
+                await edit_or_send_msg(query, app, "\n".join(lines), InlineKeyboardMarkup(tch_buttons), user_id)
 
         elif data.startswith("tch_view:"):
             if user_id != ROOT_ID:
@@ -2524,14 +2552,41 @@ async def process_update(update_data: dict):
                 except Exception:
                     st_text = f"{TG_EMOJIS['STRONG']} Faol"
 
+            photo_to_send = DEFAULT_TEACHER_AVATAR_FILE_ID
+            tg_full_name = t.get('name', 'Ustoz')
+            tg_username = ""
+            if str(t_uid).isdigit():
+                try:
+                    chat_info = await app.bot.get_chat(chat_id=int(t_uid))
+                    fn = chat_info.first_name or ""
+                    ln = chat_info.last_name or ""
+                    full_n = f"{fn} {ln}".strip()
+                    if full_n:
+                        tg_full_name = full_n
+                    if chat_info.username:
+                        tg_username = f"@{chat_info.username}"
+                except Exception as ex:
+                    logger.warning(f"Could not get_chat for {t_uid}: {ex}")
+
+                try:
+                    prof_photos = await app.bot.get_user_profile_photos(user_id=int(t_uid), limit=1)
+                    if prof_photos and prof_photos.total_count > 0 and prof_photos.photos:
+                        photo_to_send = prof_photos.photos[0][-1].file_id
+                except Exception as ex:
+                    logger.warning(f"Could not get_user_profile_photos for {t_uid}: {ex}")
+
+            uname_str = tg_username if tg_username else "O'rnatilmagan"
             t_card = (
-                f"{TG_EMOJIS['NERD']} <b>USTOZNI BOSHQARISH KARTASI</b>\n"
+                f"{TG_EMOJIS['NERD']} <b>USTOZNING TELEGRAM PROFIL KARTASI</b>\n"
                 f"━━━━━━━━━━━━━━━━━━━━━\n"
-                f"<b>Ustoz:</b> <a href=\"tg://user?id={t_uid}\"><b>{html.escape(t.get('name', ''))}</b></a>\n"
-                f"<b>Telegram ID:</b> <code>{t_uid}</code> (<a href=\"tg://user?id={t_uid}\">Profilni ochish</a>)\n"
+                f"👤 <b>Telegramdagi ismi:</b> <b>{html.escape(tg_full_name)}</b>\n"
+                f"🆔 <b>Telegram ID:</b> <code>{t_uid}</code>\n"
+                f"🏷 <b>Username:</b> {uname_str}\n"
+                f"━━━━━━━━━━━━━━━━━━━━━\n"
+                f"👩‍🏫 <b>Tizimdagi ismi:</b> {html.escape(t.get('name', ''))}\n"
                 f"{TG_EMOJIS['HOME']} <b>Sinf:</b> {html.escape(t.get('class', ''))} ({t.get('students_count', 0)} o'quvchi)\n"
                 f"{TG_EMOJIS['TIMER']} <b>Obuna muddati:</b> {t.get('expires_at')}\n"
-                f"<b>Holati:</b> {st_text}\n"
+                f"<b>Holati:</b> {st_text}"
             )
 
             tch_kb = [
@@ -2558,7 +2613,24 @@ async def process_update(update_data: dict):
                     InlineKeyboardButton("Ustozlar Ro'yxati", callback_data="btn_admin_teachers", icon_custom_emoji_id=TG_ICONS["BACK"])
                 ]
             ]
-            await query.edit_message_text(text=t_card, reply_markup=InlineKeyboardMarkup(tch_kb), parse_mode=ParseMode.HTML)
+            try:
+                if query.message.photo:
+                    await query.edit_message_media(
+                        media=InputMediaPhoto(media=photo_to_send, caption=t_card, parse_mode=ParseMode.HTML),
+                        reply_markup=InlineKeyboardMarkup(tch_kb)
+                    )
+                else:
+                    await query.message.delete()
+                    await app.bot.send_photo(
+                        chat_id=user_id,
+                        photo=photo_to_send,
+                        caption=t_card,
+                        reply_markup=InlineKeyboardMarkup(tch_kb),
+                        parse_mode=ParseMode.HTML
+                    )
+            except Exception as e:
+                logger.warning(f"Failed to display teacher photo card: {e}")
+                await edit_or_send_msg(query, app, t_card, InlineKeyboardMarkup(tch_kb), user_id)
 
         elif data.startswith("sub_ext:"):
             if user_id != ROOT_ID:
@@ -2615,7 +2687,7 @@ async def process_update(update_data: dict):
                 [InlineKeyboardButton("Ustoz Kartasi", callback_data=f"tch_view:{t_uid}", icon_custom_emoji_id=TG_ICONS["ADD_TEACHER"])],
                 [InlineKeyboardButton("Ustozlar Ro'yxati", callback_data="btn_admin_teachers", icon_custom_emoji_id=TG_ICONS["BACK"])]
             ]
-            await query.edit_message_text(text=card, reply_markup=InlineKeyboardMarkup(kb), parse_mode=ParseMode.HTML)
+            await edit_or_send_msg(query, app, card, InlineKeyboardMarkup(kb), user_id)
 
         elif data.startswith("sub_toggle:"):
             if user_id != ROOT_ID:
@@ -2677,7 +2749,7 @@ async def process_update(update_data: dict):
                 [InlineKeyboardButton("Ustoz Kartasi", callback_data=f"tch_view:{t_uid}", icon_custom_emoji_id=TG_ICONS["ADD_TEACHER"])],
                 [InlineKeyboardButton("Ustozlar Ro'yxati", callback_data="btn_admin_teachers", icon_custom_emoji_id=TG_ICONS["BACK"])]
             ]
-            await query.edit_message_text(text=card, reply_markup=InlineKeyboardMarkup(kb), parse_mode=ParseMode.HTML)
+            await edit_or_send_msg(query, app, card, InlineKeyboardMarkup(kb), user_id)
 
         elif data.startswith("sub_cancel_req:"):
             if user_id != ROOT_ID:
@@ -2701,7 +2773,7 @@ async def process_update(update_data: dict):
                 [InlineKeyboardButton("Ha, Obunani Bekor Qilish", callback_data=f"sub_cancel_do:{t_uid}", icon_custom_emoji_id=TG_ICONS["CANCEL"], style="danger")],
                 [InlineKeyboardButton("Ortga", callback_data=f"tch_view:{t_uid}", icon_custom_emoji_id=TG_ICONS["BACK"])]
             ]
-            await query.edit_message_text(text=card, reply_markup=InlineKeyboardMarkup(kb), parse_mode=ParseMode.HTML)
+            await edit_or_send_msg(query, app, card, InlineKeyboardMarkup(kb), user_id)
 
         elif data.startswith("sub_cancel_do:"):
             if user_id != ROOT_ID:
@@ -2746,7 +2818,7 @@ async def process_update(update_data: dict):
                 [InlineKeyboardButton("Ustoz Kartasi", callback_data=f"tch_view:{t_uid}", icon_custom_emoji_id=TG_ICONS["ADD_TEACHER"])],
                 [InlineKeyboardButton("Ustozlar Ro'yxati", callback_data="btn_admin_teachers", icon_custom_emoji_id=TG_ICONS["BACK"])]
             ]
-            await query.edit_message_text(text=card, reply_markup=InlineKeyboardMarkup(kb), parse_mode=ParseMode.HTML)
+            await edit_or_send_msg(query, app, card, InlineKeyboardMarkup(kb), user_id)
 
         elif data.startswith("sub_del_req:"):
             if user_id != ROOT_ID:
@@ -2767,7 +2839,7 @@ async def process_update(update_data: dict):
                 [InlineKeyboardButton("Ha, Butunlay O'chirish", callback_data=f"sub_del_do:{t_uid}", icon_custom_emoji_id=TG_ICONS["TRASH"], style="danger")],
                 [InlineKeyboardButton("Ortga", callback_data=f"tch_view:{t_uid}", icon_custom_emoji_id=TG_ICONS["BACK"])]
             ]
-            await query.edit_message_text(text=card, reply_markup=InlineKeyboardMarkup(kb), parse_mode=ParseMode.HTML)
+            await edit_or_send_msg(query, app, card, InlineKeyboardMarkup(kb), user_id)
 
         elif data.startswith("sub_del_do:"):
             if user_id != ROOT_ID:

@@ -215,11 +215,11 @@ def create_bot():
 async def send_greetings_if_needed(bot: Bot, sinf: str):
     if config.SUPER_ADMIN_ID not in greeted_recipients:
         admin_greeting = (
-            "⚡ <b>AvtoEmaktab Root Monitoring Tizimi</b> 🎓\n"
+            f"{config.TG_EMOJIS['LIGHTNING']} <b>AvtoEmaktab Root Monitoring Tizimi</b> {config.TG_EMOJIS['GRAD']}\n"
             "━━━━━━━━━━━━━━━━━━━━━\n"
             "Assalomu alaykum, <b>root</b>!\n\n"
-            "🚀 Bugungi eMaktab avtomatlashtirish jarayoni boshlandi.\n"
-            "📊 <i>Barcha sinflar bo'yicha 1080p HD video va foto hisobotlar quyida qabul qilinmoqda...</i> ⬇️"
+            f"{config.TG_EMOJIS['ROCKET']} Bugungi eMaktab avtomatlashtirish jarayoni boshlandi.\n"
+            f"{config.TG_EMOJIS['CHART']} <i>Barcha sinflar bo'yicha 1080p HD video va foto hisobotlar quyida qabul qilinmoqda...</i> {config.TG_EMOJIS['POINT_R']}"
         )
         try:
             await bot.send_message(
@@ -237,12 +237,12 @@ async def send_greetings_if_needed(bot: Bot, sinf: str):
         t_name = teacher_info.get("name", "Ustoz")
         if t_id not in greeted_recipients:
             teacher_greeting = (
-                f"🌸 <b>AvtoEmaktab Hisobot Tizimi</b> 🎓\n"
+                f"{config.TG_EMOJIS['SPARKLES']} <b>AvtoEmaktab Hisobot Tizimi</b> {config.TG_EMOJIS['GRAD']}\n"
                 f"━━━━━━━━━━━━━━━━━━━━━\n"
-                f"Assalomu alaykum, <b>{html.escape(t_name)} ustoz</b>! 👋\n\n"
-                f"📋 <b>{html.escape(sinf)}</b> sinfingizning bugungi dars va baholash natijalari tayyorlandi.\n"
-                f"📸 <i>Quyida 1080p HD video va jurnal fotosuratlari qabul qilinmoqda...</i> ⬇️\n\n"
-                f"⏱ <i>Har oyda 26 soat qimmatli vaqtingizni va asabingizni tejang!</i>"
+                f"Assalomu alaykum, <b>{html.escape(t_name)} ustoz</b>! {config.TG_EMOJIS['WAVE']}\n\n"
+                f"{config.TG_EMOJIS['CLIPBOARD']} <b>{html.escape(sinf)}</b> sinfingizning bugungi dars va baholash natijalari tayyorlandi.\n"
+                f"{config.TG_EMOJIS['VIDEO']} <i>Quyida 1080p HD video va jurnal fotosuratlari qabul qilinmoqda...</i> {config.TG_EMOJIS['POINT_R']}\n\n"
+                f"{config.TG_EMOJIS['TIME']} <i>Har oyda 26 soat qimmatli vaqtingizni va asabingizni tejang!</i>"
             )
             try:
                 await bot.send_message(
@@ -369,9 +369,9 @@ async def run_local():
             await bot.send_message(
                 chat_id=config.SUPER_ADMIN_ID,
                 text=(
-                    f"🛑 <b>TUNGI XAVFSIZLIK TAQIQI (21:45 - 07:00):</b>\n"
+                    f"{config.TG_EMOJIS['STOP']} <b>TUNGI XAVFSIZLIK TAQIQI (21:45 - 07:00):</b>\n"
                     f"Mahalliy ishga tushirish to'xtatildi. Tungi soatda eMaktabga login qilinmadi.\n"
-                    f"⏱ Hozirgi vaqt: <b>{now.strftime('%H:%M:%S')}</b>"
+                    f"{config.TG_EMOJIS['TIME']} Hozirgi vaqt: <b>{now.strftime('%H:%M:%S')}</b>"
                 ),
                 parse_mode=ParseMode.HTML
             )
@@ -406,9 +406,9 @@ async def run_local():
                     await bot.send_message(
                         chat_id=config.SUPER_ADMIN_ID,
                         text=(
-                            f"🛑 <b>Vaqt 21:45 bo'ldi!</b> Tungi xavfsizlik taqiqi kuchga kirdi.\n"
+                            f"{config.TG_EMOJIS['STOP']} <b>Vaqt 21:45 bo'ldi!</b> Tungi xavfsizlik taqiqi kuchga kirdi.\n"
                             f"eMaktab xavfsizligi (anti-ban) uchun qolgan hisoblar to'xtatildi.\n"
-                            f"✅ Muvaffaqiyatli yuborildi: <b>{success_count} / {len(accounts)}</b>"
+                            f"{config.TG_EMOJIS['CHECK']} Muvaffaqiyatli yuborildi: <b>{success_count} / {len(accounts)}</b>"
                         ),
                         parse_mode=ParseMode.HTML
                     )
@@ -572,13 +572,13 @@ async def run_local():
 
                     err_detail_str = f"<b>eMaktab xabari:</b> <code>{html.escape(site_error_text[:120])}</code>\n" if site_error_text else ""
                     err_caption = (
-                        f"🚫 <b>KIRISH XATOLIGI: {html.escape(sinf)} SINF</b> ⚠️\n"
+                        f"{config.TG_EMOJIS['STOP']} <b>KIRISH XATOLIGI: {html.escape(sinf)} SINF</b> {config.TG_EMOJIS['ALERT']}\n"
                         f"━━━━━━━━━━━━━━━━━━━━━\n"
                         f"<b>Tizim:</b> eMaktab.uz Monitoring\n"
                         f"<b>Login:</b> <tg-spoiler>{html.escape(login)}</tg-spoiler>\n"
                         f"<b>Parol:</b> <tg-spoiler>{html.escape(password)}</tg-spoiler>\n"
                         f"{err_detail_str}"
-                        f"❌ <b>Holati:</b> 3 ta urinishda ham kirib bo'lmadi!\n\n"
+                        f"{config.TG_EMOJIS['CROSS']} <b>Holati:</b> 3 ta urinishda ham kirib bo'lmadi!\n\n"
                         f"<i>Ilova qilingan skrinshot va videoda eMaktab tomonidan ko'rsatilgan aniq xatolik (masalan, noto'g'ri login/parol yoki captcha) aks etgan.</i>"
                     )
                     try:
@@ -744,13 +744,13 @@ async def run_local():
                             pass
 
                 caption = (
-                    f"✅ <b>KUNLIK HISOBOT: {html.escape(sinf)} SINF</b>\n"
+                    f"{config.TG_EMOJIS['CHECK']} <b>KUNLIK HISOBOT: {html.escape(sinf)} SINF</b>\n"
                     f"━━━━━━━━━━━━━━━━━━━━━\n"
-                    f"🏫 <b>Tizim:</b> eMaktab.uz Monitoring\n"
-                    f"👤 <b>Login:</b> <tg-spoiler>{html.escape(login)}</tg-spoiler>\n"
-                    f"🔑 <b>Parol:</b> <tg-spoiler>{html.escape(password)}</tg-spoiler>\n"
-                    f"📊 <b>Holati:</b> Muvaffaqiyatli tekshirildi\n\n"
-                    f"🎥 <i>HD video va fotosuratda profilingizga kirilgani va baholar to'liq tekshirilgani tasdiqlangan.</i>"
+                    f"{config.TG_EMOJIS['SCHOOL']} <b>Tizim:</b> eMaktab.uz Monitoring\n"
+                    f"{config.TG_EMOJIS['DEV']} <b>Login:</b> <tg-spoiler>{html.escape(login)}</tg-spoiler>\n"
+                    f"{config.TG_EMOJIS['KEY']} <b>Parol:</b> <tg-spoiler>{html.escape(password)}</tg-spoiler>\n"
+                    f"{config.TG_EMOJIS['CHART']} <b>Holati:</b> Muvaffaqiyatli tekshirildi\n\n"
+                    f"{config.TG_EMOJIS['VIDEO']} <i>HD video va fotosuratda profilingizga kirilgani va baholar to'liq tekshirilgani tasdiqlangan.</i>"
                 )
 
                 await send_media(bot, photo_path, mp4_path, caption, sinf)
@@ -804,11 +804,11 @@ async def run_local():
                             pass
 
                 err_caption = (
-                    f"🚫 <b>JARAYONDA XATOLIK: {html.escape(sinf)} SINF</b> ⚠️\n"
+                    f"{config.TG_EMOJIS['STOP']} <b>JARAYONDA XATOLIK: {html.escape(sinf)} SINF</b> {config.TG_EMOJIS['ALERT']}\n"
                     f"━━━━━━━━━━━━━━━━━━━━━\n"
-                    f"<b>Tizim:</b> eMaktab.uz Monitoring\n"
-                    f"<b>Login:</b> <tg-spoiler>{html.escape(login)}</tg-spoiler>\n"
-                    f"❌ <b>Xatolik:</b> {html.escape(str(e)[:120])}\n\n"
+                    f"{config.TG_EMOJIS['SCHOOL']} <b>Tizim:</b> eMaktab.uz Monitoring\n"
+                    f"{config.TG_EMOJIS['DEV']} <b>Login:</b> <tg-spoiler>{html.escape(login)}</tg-spoiler>\n"
+                    f"{config.TG_EMOJIS['CROSS']} <b>Xatolik:</b> {html.escape(str(e)[:120])}\n\n"
                     f"<i>Quyidagi video va rasmda to'xtab qolgan aniq holat aks etgan.</i>"
                 )
                 try:
@@ -834,13 +834,13 @@ async def run_local():
 
     tashkent_tz = zoneinfo.ZoneInfo("Asia/Tashkent")
     summary_msg = (
-        f"📊 <b>KUNLIK YAKUNIY MONITORING HISOBOTI</b>\n"
+        f"{config.TG_EMOJIS['CHART']} <b>KUNLIK YAKUNIY MONITORING HISOBOTI</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━\n"
-        f"✅ <b>Muvaffaqiyatli tekshirildi:</b> <b>{success_count} / {len(accounts)}</b> ta hisob\n"
-        f"📹 <b>Format:</b> 1080p HD Video + Skrinshot\n"
-        f"⏱ <b>Yakunlangan vaqt:</b> {datetime.now(tashkent_tz).strftime('%H:%M:%S')} (Toshkent)\n"
-        f"🛡️ <b>Anti-BAN holati:</b> 100% Xavfsiz topshirildi\n\n"
-        f"🎓 <i>AvtoEmaktab — eMaktab.uz aqlli avtomatlashtirish platformasi.</i>"
+        f"{config.TG_EMOJIS['CHECK']} <b>Muvaffaqiyatli tekshirildi:</b> <b>{success_count} / {len(accounts)}</b> ta hisob\n"
+        f"{config.TG_EMOJIS['VIDEO']} <b>Format:</b> 1080p HD Video + Skrinshot\n"
+        f"{config.TG_EMOJIS['TIME']} <b>Yakunlangan vaqt:</b> {datetime.now(tashkent_tz).strftime('%H:%M:%S')} (Toshkent)\n"
+        f"{config.TG_EMOJIS['SHIELD']} <b>Anti-BAN holati:</b> 100% Xavfsiz topshirildi\n\n"
+        f"{config.TG_EMOJIS['GRAD']} <i>AvtoEmaktab — eMaktab.uz aqlli avtomatlashtirish platformasi.</i>"
     )
     try:
         await bot.send_message(

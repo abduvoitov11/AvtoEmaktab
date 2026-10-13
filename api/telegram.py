@@ -1167,16 +1167,24 @@ def get_schedule_text() -> str:
     t_yak = daily_sch.get("yakshanba", "15:30")
 
     students = load_students()
-    total_students = len(students) if students else 94
+    total_students = len(students) if students else 106
+
+    c1_base = total_students // 4
+    c1_rem = total_students % 4
+    c1_counts = [c1_base + (1 if i < c1_rem else 0) for i in range(4)]
+
+    c2_base = total_students // 3
+    c2_rem = total_students % 3
+    c2_counts = [c2_base + (1 if i < c2_rem else 0) for i in range(3)]
 
     schedule_data = [
-        ("Dushanba", t_dush, "1-tsikl boshlanishi (25 ta hisob)"),
-        ("Seshanba", t_sesh, "1-tsikl davomi (24 ta hisob)"),
-        ("Chorshanba", t_chor, "1-tsikl davomi (23 ta hisob)"),
-        ("Payshanba", t_pay, "1-tsikl yakuni (22 ta hisob)"),
-        ("Juma", t_jum, "2-tsikl boshlanishi (32 ta hisob)"),
-        ("Shanba", t_shan, "2-tsikl davomi (31 ta hisob)"),
-        ("Yakshanba", t_yak, "2-tsikl yakuni (31 ta hisob)")
+        ("Dushanba", t_dush, f"1-tsikl boshlanishi ({c1_counts[0]} ta hisob)"),
+        ("Seshanba", t_sesh, f"1-tsikl davomi ({c1_counts[1]} ta hisob)"),
+        ("Chorshanba", t_chor, f"1-tsikl davomi ({c1_counts[2]} ta hisob)"),
+        ("Payshanba", t_pay, f"1-tsikl yakuni ({c1_counts[3]} ta hisob)"),
+        ("Juma", t_jum, f"2-tsikl boshlanishi ({c2_counts[0]} ta hisob)"),
+        ("Shanba", t_shan, f"2-tsikl davomi ({c2_counts[1]} ta hisob)"),
+        ("Yakshanba", t_yak, f"2-tsikl yakuni ({c2_counts[2]} ta hisob)")
     ]
 
     lines = []

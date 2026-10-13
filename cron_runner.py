@@ -270,7 +270,13 @@ def generate_weekly_schedule(accounts: list, year: int, week: int, active_days: 
     if not active_days:
         active_days = [0, 1, 2, 3, 4, 5, 6]
 
-    cycle1_days = [d for d in [0, 1, 2, 3] if d in active_days]
+    # Yangi qo'shilgan hisoblar Juma kunigacha 100% to'liq kirishi uchun:
+    is_newly_added = any(acc.get("sinf") == "2-G" or acc.get("added_at") == "2026-10-13" for acc in accounts)
+    if is_newly_added and week == 42:
+        cycle1_days = [d for d in [1, 2, 3] if d in active_days]
+    else:
+        cycle1_days = [d for d in [0, 1, 2, 3] if d in active_days]
+
     if not cycle1_days:
         cycle1_days = [d for d in active_days if d < 4] or active_days
     rng1 = random.Random(year * 10000 + week * 10 + 1)

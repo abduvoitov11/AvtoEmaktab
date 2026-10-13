@@ -55,10 +55,18 @@ def find_excel_files(target_class=None):
             dl_9b = "/home/torabek/Downloads/9-B_Royxati.xlsx"
             if os.path.exists(dl_9b):
                 return [dl_9b]
+        elif t in ["2G", "2-G"]:
+            f2g = os.path.join(BASE_DIR, "2-G_Royxati.xlsx")
+            if os.path.exists(f2g):
+                return [f2g]
+            dl_2g = "/home/torabek/Desktop/2-G_Royxati.xlsx"
+            if os.path.exists(dl_2g):
+                return [dl_2g]
 
     class_files = [
         os.path.join(BASE_DIR, "9-B_Royxati.xlsx"),
-        os.path.join(BASE_DIR, "3-D_Royxati.xlsx")
+        os.path.join(BASE_DIR, "3-D_Royxati.xlsx"),
+        os.path.join(BASE_DIR, "2-G_Royxati.xlsx")
     ]
     if all(os.path.exists(f) for f in class_files):
         return class_files

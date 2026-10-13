@@ -910,6 +910,7 @@ def get_main_keyboard(user_id: int) -> InlineKeyboardMarkup:
         ])
         keyboard.append([
             InlineKeyboardButton("Ustozlar Ro'yxati", callback_data="btn_admin_teachers", icon_custom_emoji_id=TG_ICONS["TEACHERS"]),
+            InlineKeyboardButton("Faol Sinflar", callback_data="btn_admin_classes", icon_custom_emoji_id=TG_ICONS["STUDENTS"]),
             InlineKeyboardButton("O'quvchilar Ro'yxati", callback_data="btn_admin_students", icon_custom_emoji_id=TG_ICONS["STUDENTS"])
         ])
         keyboard.append([
@@ -980,6 +981,30 @@ def get_cabinet_text(user_id: int, user_first_name: str) -> str:
     teachers = load_teachers()
     uid_str = str(user_id)
 
+    if user_id == ROOT_ID:
+        students = load_students()
+        by_sinf = {}
+        for s in students:
+            sf = s.get("sinf", "Boshqa")
+            by_sinf[sf] = by_sinf.get(sf, 0) + 1
+        sinf_lines = []
+        for sf, cnt in sorted(by_sinf.items()):
+            # find teacher for this class
+            t_obj = next((t for t in teachers.values() if t.get("class", "").upper() == sf.upper()), None)
+            t_name = t_obj.get("name", "Ustoz") if t_obj else "—"
+            sinf_lines.append(f"• <b>{sf} sinfi:</b> {cnt} ta o'quvchi (Ustoz: {t_name})")
+        sinfs_str = "\n".join(sinf_lines) if sinf_lines else "Hozircha sinflar yo'q"
+        return (
+            f"{TG_EMOJIS['CROWN']} <b>BOSH ADMINISTRATOR KABINETI (Root)</b> {TG_EMOJIS['WAVE']}\n"
+            f"━━━━━━━━━━━━━━━━━━━━━\n"
+            f"Siz tizimning mutlaq boshqaruvchisisiz. {TG_EMOJIS['UNLOCK']}\n\n"
+            f"{TG_EMOJIS['HOME']} <b>Faol Sinflar ({len(by_sinf)} ta):</b>\n"
+            f"{sinfs_str}\n\n"
+            f"{TG_EMOJIS['GRAD']} <b>Jami o'quvchilar:</b> <b>{len(students)} ta</b>\n"
+            f"{TG_EMOJIS['TEACHER']} <b>Ulangan ustozlar:</b> <b>{len([t for t in teachers.values() if t.get('class') != 'Super Admin'])} ta</b>\n\n"
+            f"<i>Quyidagi tugmalar orqali sinflar va hisoblarni boshqaring:</i>"
+        )
+
     if uid_str in teachers:
         t = teachers[uid_str]
         name = t.get("name", user_first_name)
@@ -1016,15 +1041,6 @@ def get_cabinet_text(user_id: int, user_first_name: str) -> str:
             f"{TG_EMOJIS['SHIELD']} <b>Shartnoma (Oferta):</b> {terms_text}\n"
             f"{TG_EMOJIS['TIMER']} <b>Obuna tugash sanasi:</b> {exp} {days_left_str}\n\n"
             f"<i>Hisobingiz bo'yicha hisobotlar dars yakunida avtomatik yetkaziladi.</i> {TG_EMOJIS['CLAP']}"
-        )
-    elif user_id == ROOT_ID:
-        return (
-            f"{TG_EMOJIS['CROWN']} <b>Hurmatli Bosh Administrator (Root)!</b> {TG_EMOJIS['WAVE']}\n"
-            f"━━━━━━━━━━━━━━━━━━━━━\n"
-            f"Siz tizimning mutlaq boshqaruvchisisiz. {TG_EMOJIS['UNLOCK']}\n\n"
-            f"{TG_EMOJIS['TEACHER']} Ustozlar ro'yxatini ko'rish uchun: /ustozlar\n"
-            f"{TG_EMOJIS['WRITE']} Yangi ustoz qo'shish uchun: /qosh\n"
-            f"{TG_EMOJIS['SHIELD']} Xavfsizlik audit jurnali: /xavfsizlik_jurnali"
         )
     else:
         return (
@@ -1826,11 +1842,61 @@ async def process_update(update_data: dict):
             )
 
         elif text.lower() in ["mening hisobim", "hisobim"] or text.startswith("/kabinet"):
-            await msg.reply_text(
-                text=get_cabinet_text(user_id, name),
-                reply_markup=get_back_keyboard(),
-                parse_mode=ParseMode.HTML
-            )
+            if user_id == ROOT_ID:
+                students = load_students()
+                by_sinf = {}
+                for s in students:
+                    sf = s.get("sinf", "Boshqa")
+                    by_sinf[sf] = by_sinf.get(sf, 0) + 1
+                cls_btns = []
+                for sf, cnt in sorted(by_sinf.items()):
+                    cls_btns.append([InlineKeyboardButton(f"{sf} sinfi ({cnt} ta o'quvchi)", callback_data=f"stu_cls:{sf}:0", icon_custom_emoji_id=TG_ICONS["STUDENTS"])])
+                admin_kb = InlineKeyboardMarkup(
+                    cls_btns + [
+                        [
+                            InlineKeyboardButton("Ustozlar Ro'yxati", callback_data="btn_admin_teachers", icon_custom_emoji_id=TG_ICONS["TEACHERS"]),
+                            InlineKeyboardButton("O'quvchilar Ro'yxati", callback_data="btn_admin_students", icon_custom_emoji_id=TG_ICONS["STUDENTS"])
+                        ],
+                        [
+                            InlineKeyboardButton("Haftalik Rejalar", callback_data="btn_schedule", icon_custom_emoji_id=TG_ICONS["SYNC"]),
+                            InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])
+                        ]
+                    ]
+                )
+                await msg.reply_text(
+                    text=get_cabinet_text(user_id, name),
+                    reply_markup=admin_kb,
+                    parse_mode=ParseMode.HTML
+                )
+            else:
+                await msg.reply_text(
+                    text=get_cabinet_text(user_id, name),
+                    reply_markup=get_back_keyboard(),
+                    parse_mode=ParseMode.HTML
+                )
+
+        elif text.lower() in ["sinflar", "sinflar ro'yxati", "sinf", "faol sinflar"] or text.startswith("/sinflar") or text.startswith("/classes"):
+            students = load_students()
+            teachers = load_teachers()
+            by_sinf = {}
+            for s in students:
+                sf = s.get("sinf", "Boshqa")
+                by_sinf[sf] = by_sinf.get(sf, 0) + 1
+            lines = [
+                f"{TG_EMOJIS['GRAD']} <b>TIZIMDAGI FAOL SINFLAR:</b>",
+                "━━━━━━━━━━━━━━━━━━━━━",
+                f"{TG_EMOJIS['CHART']} <b>Jami sinflar:</b> <b>{len(by_sinf)} ta sinf</b> ({len(students)} ta o'quvchi)\n",
+                "<i>O'quvchilarni ko'rish va boshqarish uchun sinfni tanlang:</i>"
+            ]
+            cls_btns = []
+            for sf, cnt in sorted(by_sinf.items()):
+                t_obj = next((t for t in teachers.values() if t.get("class", "").upper() == sf.upper()), None)
+                t_name = t_obj.get("name", "Ustoz") if t_obj else "—"
+                cls_btns.append([InlineKeyboardButton(f"{sf} sinfi ({cnt} ta o'quvchi • {t_name})", callback_data=f"stu_cls:{sf}:0", icon_custom_emoji_id=TG_ICONS["STUDENTS"])])
+            cls_btns.append([InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])])
+            await msg.reply_text("\n".join(lines), reply_markup=InlineKeyboardMarkup(cls_btns), parse_mode=ParseMode.HTML)
+            await app.shutdown()
+            return
 
         elif text.lower() in ["tizim holati", "holat"] or text.startswith("/status"):
             await msg.reply_text(
@@ -2339,7 +2405,33 @@ async def process_update(update_data: dict):
         elif data == "btn_cabinet":
             teachers = load_teachers()
             uid_str = str(user_id)
-            if uid_str in teachers:
+            if user_id == ROOT_ID:
+                students = load_students()
+                by_sinf = {}
+                for s in students:
+                    sf = s.get("sinf", "Boshqa")
+                    by_sinf[sf] = by_sinf.get(sf, 0) + 1
+                cls_btns = []
+                for sf, cnt in sorted(by_sinf.items()):
+                    cls_btns.append([InlineKeyboardButton(f"{sf} sinfi ({cnt} ta o'quvchi)", callback_data=f"stu_cls:{sf}:0", icon_custom_emoji_id=TG_ICONS["STUDENTS"])])
+                admin_kb = InlineKeyboardMarkup(
+                    cls_btns + [
+                        [
+                            InlineKeyboardButton("Ustozlar Ro'yxati", callback_data="btn_admin_teachers", icon_custom_emoji_id=TG_ICONS["TEACHERS"]),
+                            InlineKeyboardButton("O'quvchilar Ro'yxati", callback_data="btn_admin_students", icon_custom_emoji_id=TG_ICONS["STUDENTS"])
+                        ],
+                        [
+                            InlineKeyboardButton("Haftalik Rejalar", callback_data="btn_schedule", icon_custom_emoji_id=TG_ICONS["SYNC"]),
+                            InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])
+                        ]
+                    ]
+                )
+                await query.edit_message_text(
+                    text=get_cabinet_text(user_id, name),
+                    reply_markup=admin_kb,
+                    parse_mode=ParseMode.HTML
+                )
+            elif uid_str in teachers:
                 t_cls = teachers[uid_str].get("class", "")
                 kb = InlineKeyboardMarkup([
                     [InlineKeyboardButton("Mening O'quvchilarim", callback_data=f"stu_cls:{t_cls}:0", icon_custom_emoji_id=TG_ICONS["STUDENTS"])],
@@ -2349,22 +2441,6 @@ async def process_update(update_data: dict):
                     ],
                     [
                         InlineKeyboardButton("Bog'lanish", url=f"https://t.me/{ADMIN_USERNAME}", icon_custom_emoji_id=TG_ICONS["CONTACT"]),
-                        InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])
-                    ]
-                ])
-                await query.edit_message_text(
-                    text=get_cabinet_text(user_id, name),
-                    reply_markup=kb,
-                    parse_mode=ParseMode.HTML
-                )
-            elif user_id == ROOT_ID:
-                kb = InlineKeyboardMarkup([
-                    [InlineKeyboardButton("O'quvchilar Ro'yxati", callback_data="btn_admin_students", icon_custom_emoji_id=TG_ICONS["STUDENTS"])],
-                    [
-                        InlineKeyboardButton("Ustozlar Ro'yxati", callback_data="btn_admin_teachers", icon_custom_emoji_id=TG_ICONS["TEACHERS"]),
-                        InlineKeyboardButton("Haftalik Rejalar", callback_data="btn_schedule", icon_custom_emoji_id=TG_ICONS["SYNC"])
-                    ],
-                    [
                         InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])
                     ]
                 ])
@@ -2491,6 +2567,35 @@ async def process_update(update_data: dict):
                 reply_markup=InlineKeyboardMarkup(keyboard),
                 parse_mode=ParseMode.HTML
             )
+        elif data == "btn_admin_classes":
+            if user_id != ROOT_ID:
+                await query.answer("Ruxsat yo'q!", show_alert=True)
+                await app.shutdown()
+                return
+            students = load_students()
+            teachers = load_teachers()
+            by_sinf = {}
+            for s in students:
+                sf = s.get("sinf", "Boshqa")
+                by_sinf[sf] = by_sinf.get(sf, 0) + 1
+            lines = [
+                f"{TG_EMOJIS['GRAD']} <b>TIZIMDAGI FAOL SINFLAR:</b>",
+                "━━━━━━━━━━━━━━━━━━━━━",
+                f"{TG_EMOJIS['CHART']} <b>Jami sinflar:</b> <b>{len(by_sinf)} ta sinf</b> ({len(students)} ta o'quvchi)\n",
+                "<i>O'quvchilarni ko'rish va boshqarish uchun sinfni tanlang:</i>"
+            ]
+            cls_btns = []
+            for sf, cnt in sorted(by_sinf.items()):
+                t_obj = next((t for t in teachers.values() if t.get("class", "").upper() == sf.upper()), None)
+                t_name = t_obj.get("name", "Ustoz") if t_obj else "—"
+                cls_btns.append([InlineKeyboardButton(f"{sf} sinfi ({cnt} ta o'quvchi • {t_name})", callback_data=f"stu_cls:{sf}:0", icon_custom_emoji_id=TG_ICONS["STUDENTS"])])
+            cls_btns.append([InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])])
+            await query.edit_message_text(
+                text="\n".join(lines),
+                reply_markup=InlineKeyboardMarkup(cls_btns),
+                parse_mode=ParseMode.HTML
+            )
+
         elif data == "btn_admin_teachers":
             if user_id != ROOT_ID:
                 inc = record_security_incident(user_id, name, uname_str, f"callback:{data}", "CALLBACK_TAMPERING")

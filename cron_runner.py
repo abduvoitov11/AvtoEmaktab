@@ -100,7 +100,8 @@ greeted_recipients = set()
 def find_excel_files():
     class_files = [
         os.path.join(BASE_DIR, "9-B_Royxati.xlsx"),
-        os.path.join(BASE_DIR, "3-D_Royxati.xlsx")
+        os.path.join(BASE_DIR, "3-D_Royxati.xlsx"),
+        os.path.join(BASE_DIR, "2-G_Royxati.xlsx")
     ]
     if all(os.path.exists(f) for f in class_files):
         return class_files

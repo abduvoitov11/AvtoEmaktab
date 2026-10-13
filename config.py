@@ -23,6 +23,14 @@ TEACHERS = {
     "9D": {
         "name": "Sevara",
         "chat_id": 1055658274
+    },
+    "2-G": {
+        "name": "Charos opa",
+        "chat_id": 7715340280
+    },
+    "2G": {
+        "name": "Charos opa",
+        "chat_id": 7715340280
     }
 }
 

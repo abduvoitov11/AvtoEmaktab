@@ -946,7 +946,24 @@ def get_back_keyboard() -> InlineKeyboardMarkup:
 
 
 
-def get_welcome_text(user_first_name: str) -> str:
+def get_welcome_text(user_first_name: str, user_id: int = 0) -> str:
+    teachers = load_teachers()
+    uid_str = str(user_id) if user_id else ""
+    if uid_str in teachers and uid_str != str(ROOT_ID):
+        t = teachers[uid_str]
+        t_name = t.get("name", user_first_name)
+        t_cls = t.get("class", "")
+        cnt = t.get("students_count", 0)
+        exp = t.get("expires_at", "—")
+        return (
+            f"{TG_EMOJIS['PARTY']} <b>Assalomu alaykum, {html.escape(t_name)} ustoz!</b> {TG_EMOJIS['WAVE']}\n"
+            f"━━━━━━━━━━━━━━━━━━━━━\n"
+            f"Siz <b>AvtoEmaktab</b> tizimida muvaffaqiyatli tanildingiz! {TG_EMOJIS['STRONG']}\n\n"
+            f"{TG_EMOJIS['HOME']} <b>Sizning sinfingiz:</b> <b>{html.escape(t_cls)}</b>\n"
+            f"{TG_EMOJIS['GRAD']} <b>Biriktirilgan o'quvchilar:</b> <b>{cnt} nafar</b>\n"
+            f"{TG_EMOJIS['TIMER']} <b>Monitoring faollik muddati:</b> <b>{exp} gacha</b>\n\n"
+            f"<i>O'quvchilaringiz ro'yxati va monitoring holatini ko'rish uchun <b>«Mening Hisobim»</b> tugmasini bosing yoki /kabinet buyrug'ini yuboring.</i>"
+        )
     return (
         f"{TG_EMOJIS['STUDENT']} <b>Assalomu alaykum, {user_first_name}!</b> {TG_EMOJIS['WAVE']}\n"
         f"━━━━━━━━━━━━━━━━━━━━━\n"
@@ -1788,7 +1805,7 @@ async def process_update(update_data: dict):
             except Exception:
                 pass
             await msg.reply_text(
-                text=get_welcome_text(name),
+                text=get_welcome_text(name, user_id),
                 reply_markup=get_main_keyboard(user_id),
                 parse_mode=ParseMode.HTML
             )
@@ -1824,7 +1841,7 @@ async def process_update(update_data: dict):
 
         elif text.lower() in ["asosiy menyu", "menyu"] or text.startswith("/menu"):
             await msg.reply_text(
-                text=get_welcome_text(name),
+                text=get_welcome_text(name, user_id),
                 reply_markup=get_main_keyboard(user_id),
                 parse_mode=ParseMode.HTML
             )
@@ -2315,7 +2332,7 @@ async def process_update(update_data: dict):
 
         if data == "btn_main_menu":
             await query.edit_message_text(
-                text=get_welcome_text(name),
+                text=get_welcome_text(name, user_id),
                 reply_markup=get_main_keyboard(user_id),
                 parse_mode=ParseMode.HTML
             )

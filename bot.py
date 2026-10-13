@@ -1,3 +1,5 @@
+import os
+import json
 import logging
 import zoneinfo
 from datetime import datetime
@@ -86,7 +88,31 @@ def get_back_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(keyboard)
 
 
-def get_welcome_text(user_first_name: str) -> str:
+def get_welcome_text(user_first_name: str, user_id: int = 0) -> str:
+    teachers_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "teachers.json")
+    if os.path.exists(teachers_file) and user_id:
+        try:
+            import json
+            with open(teachers_file, "r", encoding="utf-8") as f:
+                teachers = json.load(f)
+            uid_str = str(user_id)
+            if uid_str in teachers and uid_str != str(config.SUPER_ADMIN_ID):
+                t = teachers[uid_str]
+                t_name = t.get("name", user_first_name)
+                t_cls = t.get("class", "")
+                cnt = t.get("students_count", 0)
+                exp = t.get("expires_at", "—")
+                return (
+                    f"🎉 <b>Assalomu alaykum, {t_name} ustoz!</b> 👋\n"
+                    f"━━━━━━━━━━━━━━━━━━━━━\n"
+                    f"Siz <b>AvtoEmaktab</b> tizimida muvaffaqiyatli tanildingiz! 💪\n\n"
+                    f"🏠 <b>Sizning sinfingiz:</b> <b>{t_cls}</b>\n"
+                    f"🎓 <b>Biriktirilgan o'quvchilar:</b> <b>{cnt} nafar</b>\n"
+                    f"⏱ <b>Monitoring faollik muddati:</b> <b>{exp} gacha</b>\n\n"
+                    f"<i>Sinfingiz bo'yicha ma'lumotlar to'liq biriktirilgan. Xizmatimizdan foydalanishingiz mumkin!</i>"
+                )
+        except Exception:
+            pass
     return (
         f"{config.TG_EMOJIS['GRAD']} <b>Assalomu alaykum, {user_first_name}!</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━\n"
@@ -196,8 +222,9 @@ async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         except Exception:
             pass
     name = user.first_name if user else "Hurmatli Ustoz"
+    user_id = user.id if user else 0
     await update.message.reply_text(
-        text=get_welcome_text(name),
+        text=get_welcome_text(name, user_id),
         reply_markup=get_main_keyboard(),
         parse_mode=ParseMode.HTML
     )
@@ -251,10 +278,11 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     data = query.data
     user = update.effective_user
     name = user.first_name if user else "Hurmatli Ustoz"
+    user_id = user.id if user else 0
 
     if data == "btn_main_menu":
         await query.edit_message_text(
-            text=get_welcome_text(name),
+            text=get_welcome_text(name, user_id),
             reply_markup=get_main_keyboard(),
             parse_mode=ParseMode.HTML
         )

@@ -62,7 +62,7 @@ def get_main_keyboard() -> InlineKeyboardMarkup:
             InlineKeyboardButton("Tizim Holati", callback_data="btn_status", icon_custom_emoji_id=config.TG_ICONS["CHART"])
         ],
         [
-            InlineKeyboardButton("📥 Excel Shablon", callback_data="btn_shablon", icon_custom_emoji_id=config.TG_ICONS["WRITE"]),
+            InlineKeyboardButton("Excel Shablon", callback_data="btn_shablon", icon_custom_emoji_id=config.TG_ICONS["WRITE"]),
             InlineKeyboardButton("Ommaviy Oferta", url=OFERTA_URL, icon_custom_emoji_id=config.TG_ICONS["DOC"])
         ],
         [
@@ -117,13 +117,13 @@ def get_welcome_text(user_first_name: str, user_id: int = 0) -> str:
                 cnt = t.get("students_count", 0)
                 exp = t.get("expires_at", "—")
                 return (
-                    f"🎉 <b>Assalomu alaykum, {t_name} ustoz!</b> 👋\n"
+                    f"{config.TG_EMOJIS['SPARKLES']} <b>Assalomu alaykum, {t_name} ustoz!</b> {config.TG_EMOJIS['WAVE']}\n"
                     f"━━━━━━━━━━━━━━━━━━━━━\n"
-                    f"Siz <b>AvtoEmaktab</b> tizimida muvaffaqiyatli tanildingiz! 💪\n\n"
-                    f"🏠 <b>Sizning sinfingiz:</b> <b>{t_cls}</b>\n"
-                    f"🎓 <b>Biriktirilgan o'quvchilar:</b> <b>{cnt} nafar</b>\n"
-                    f"⏱ <b>Monitoring faollik muddati:</b> <b>{exp} gacha</b>\n\n"
-                    f"📥 <b>O'quvchi qo'shish:</b> Excel (.xlsx) faylingizni to'g'ridan-to'g'ri botga yuborsangiz, bot o'quvchilarni sinfingizga avtomatik qo'shadi! Namunaviy fayl: /shablon"
+                    f"Siz <b>AvtoEmaktab</b> tizimida muvaffaqiyatli tanildingiz! {config.TG_EMOJIS['LIGHTNING']}\n\n"
+                    f"{config.TG_EMOJIS['SCHOOL']} <b>Sizning sinfingiz:</b> <b>{t_cls}</b>\n"
+                    f"{config.TG_EMOJIS['GRAD']} <b>Biriktirilgan o'quvchilar:</b> <b>{cnt} nafar</b>\n"
+                    f"{config.TG_EMOJIS['TIME']} <b>Monitoring faollik muddati:</b> <b>{exp} gacha</b>\n\n"
+                    f"{config.TG_EMOJIS['DOC']} <b>O'quvchi qo'shish:</b> Excel (.xlsx) faylingizni to'g'ridan-to'g'ri botga yuborsangiz, bot o'quvchilarni sinfingizga avtomatik qo'shadi! Namunaviy fayl: /shablon"
                 )
         except Exception:
             pass
@@ -327,9 +327,9 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     elif data == "btn_shablon":
         template_path = create_excel_template()
         caption = (
-            "📥 <b>O'quvchilar ro'yxati uchun namunaviy Excel shablon</b>\n"
-            "━━━━━━━━━━━━━━━━━━━━━\n"
-            "Ushbu faylga o'quvchilar <b>Login</b> va <b>Parollarini</b> kiritib, botga qayta jo'natsangiz kifoya."
+            f"{config.TG_EMOJIS['DOC']} <b>O'quvchilar ro'yxati uchun namunaviy Excel shablon</b>\n"
+            f"━━━━━━━━━━━━━━━━━━━━━\n"
+            f"Ushbu faylga o'quvchilar <b>Login</b> va <b>Parollarini</b> kiritib, botga qayta jo'natsangiz kifoya."
         )
         with open(template_path, "rb") as f:
             await query.message.reply_document(
@@ -342,7 +342,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         cls_name = data.split("adm_cls:", 1)[1]
         import_info = context.user_data.get("admin_import")
         if not import_info:
-            return await query.edit_message_text("⚠️ Import muddati tugagan yoki bekor qilingan. Excel faylni qayta yuboring.")
+            return await query.edit_message_text(f"{config.TG_EMOJIS['ALERT']} Import muddati tugagan yoki bekor qilingan. Excel faylni qayta yuboring.")
 
         context.user_data["admin_import"]["selected_class"] = cls_name
         context.user_data["admin_import_step"] = "waiting_teacher"
@@ -351,9 +351,9 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         keyboard = get_admin_teacher_keyboard(teachers)
 
         await query.edit_message_text(
-            f"🏠 <b>Tanlangan sinf:</b> <b>{cls_name}</b>\n"
+            f"{config.TG_EMOJIS['SCHOOL']} <b>Tanlangan sinf:</b> <b>{cls_name}</b>\n"
             f"━━━━━━━━━━━━━━━━━━━━━\n"
-            f"🧑‍🏫 <b>2-QADAM:</b> Ushbu sinfga <b>qaysi ustoz</b> mas'ul etib biriktirilsin?\n\n"
+            f"{config.TG_EMOJIS['NUM_2']} <b>2-QADAM:</b> Ushbu sinfga <b>qaysi ustoz</b> mas'ul etib biriktirilsin?\n\n"
             f"<i>Quyidagi ustozlardan birini tanlang yoki yangi ism yozib yuboring:</i>",
             reply_markup=keyboard,
             parse_mode=ParseMode.HTML
@@ -361,15 +361,15 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     elif data == "adm_cls_custom":
         context.user_data["admin_import_step"] = "waiting_class_text"
         await query.edit_message_text(
-            "✍️ <b>Yangi sinf nomini kiriting:</b>\n\n"
-            "Masalan: <code>8-A</code> yoki <code>11-B</code> deb yozib yuboring.",
+            f"{config.TG_EMOJIS['WRITE']} <b>Yangi sinf nomini kiriting:</b>\n\n"
+            f"Masalan: <code>8-A</code> yoki <code>11-B</code> deb yozib yuboring.",
             parse_mode=ParseMode.HTML
         )
     elif data.startswith("adm_tch:"):
         tid = data.split("adm_tch:", 1)[1]
         import_info = context.user_data.get("admin_import")
         if not import_info:
-            return await query.edit_message_text("⚠️ Import muddati tugagan. Excel faylni qayta yuboring.")
+            return await query.edit_message_text(f"{config.TG_EMOJIS['ALERT']} Import muddati tugagan. Excel faylni qayta yuboring.")
 
         teachers = load_json_file(TEACHERS_FILE, default={})
         t_info = teachers.get(tid, {})
@@ -397,38 +397,38 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
         preview_text = ""
         if preview:
-            preview_text = "\n\n📋 <b>Qo'shilganlardan namunalar:</b>\n" + "\n".join(f"• {html.escape(str(name))}" for name in preview)
+            preview_text = f"\n\n{config.TG_EMOJIS['DOC']} <b>Qo'shilganlardan namunalar:</b>\n" + "\n".join(f"• {html.escape(str(name))}" for name in preview)
 
         info_notes = []
         if skipped > 0:
-            info_notes.append(f"⚠️ <b>Mavjud bo'lgani uchun o'tkazildi:</b> <b>{skipped} nafar</b>")
+            info_notes.append(f"{config.TG_EMOJIS['ALERT']} <b>Mavjud bo'lgani uchun o'tkazildi:</b> <b>{skipped} nafar</b>")
         if upd_p > 0:
-            info_notes.append(f"🔑 <b>Paroli yangilandi:</b> <b>{upd_p} nafar</b>")
+            info_notes.append(f"{config.TG_EMOJIS['KEY']} <b>Paroli yangilandi:</b> <b>{upd_p} nafar</b>")
         extra_text = ("\n" + "\n".join(info_notes)) if info_notes else ""
 
         response_text = (
-            f"🎉 <b>ADMIN: O'QUVCHILAR MUVAFFAQIYATLI QO'SHILDI!</b>\n"
+            f"{config.TG_EMOJIS['SPARKLES']} <b>ADMIN: O'QUVCHILAR MUVAFFAQIYATLI QO'SHILDI!</b>\n"
             f"━━━━━━━━━━━━━━━━━━━━━\n"
-            f"🏠 <b>Sinf:</b> <b>{selected_class}</b>\n"
-            f"🧑‍🏫 <b>Mas'ul ustoz:</b> <b>{t_name}</b>\n"
-            f"➕ <b>Yangi qo'shildi:</b> <b>{added} nafar</b>"
+            f"{config.TG_EMOJIS['SCHOOL']} <b>Sinf:</b> <b>{selected_class}</b>\n"
+            f"{config.TG_EMOJIS['TEACHER']} <b>Mas'ul ustoz:</b> <b>{t_name}</b>\n"
+            f"{config.TG_EMOJIS['CHECK']} <b>Yangi qo'shildi:</b> <b>{added} nafar</b>"
             f"{extra_text}\n"
-            f"🎓 <b>Sinfdagi jami o'quvchilar:</b> <b>{total_cls} nafar</b>"
+            f"{config.TG_EMOJIS['GRAD']} <b>Sinfdagi jami o'quvchilar:</b> <b>{total_cls} nafar</b>"
             f"{preview_text}\n\n"
-            f"✅ <i>O'quvchilar tizimga kiritildi va monitoringga ulandi!</i>"
+            f"{config.TG_EMOJIS['CHECK']} <i>O'quvchilar tizimga kiritildi va monitoringga ulandi!</i>"
         )
         await query.edit_message_text(response_text, parse_mode=ParseMode.HTML)
     elif data == "adm_tch_custom":
         context.user_data["admin_import_step"] = "waiting_teacher_text"
         await query.edit_message_text(
-            "✍️ <b>Ustoz ism-sharifini kiriting:</b>\n\n"
-            "Masalan: <code>Gulbahor opa</code> deb yozib yuboring.",
+            f"{config.TG_EMOJIS['WRITE']} <b>Ustoz ism-sharifini kiriting:</b>\n\n"
+            f"Masalan: <code>Gulbahor opa</code> deb yozib yuboring.",
             parse_mode=ParseMode.HTML
         )
     elif data == "adm_cancel":
         context.user_data.pop("admin_import", None)
         context.user_data.pop("admin_import_step", None)
-        await query.edit_message_text("❌ <b>O'quvchilarni yuklash bekor qilindi.</b>", parse_mode=ParseMode.HTML)
+        await query.edit_message_text(f"{config.TG_EMOJIS['CROSS']} <b>O'quvchilarni yuklash bekor qilindi.</b>", parse_mode=ParseMode.HTML)
 
 
 def get_admin_class_keyboard(teachers: dict) -> InlineKeyboardMarkup:
@@ -441,15 +441,15 @@ def get_admin_class_keyboard(teachers: dict) -> InlineKeyboardMarkup:
     buttons = []
     row = []
     for c in classes:
-        row.append(InlineKeyboardButton(f"🏫 {c}", callback_data=f"adm_cls:{c}"))
+        row.append(InlineKeyboardButton(c, callback_data=f"adm_cls:{c}", icon_custom_emoji_id=config.TG_ICONS["SCHOOL"]))
         if len(row) == 2:
             buttons.append(row)
             row = []
     if row:
         buttons.append(row)
 
-    buttons.append([InlineKeyboardButton("✍️ Boshqa sinf yozish", callback_data="adm_cls_custom")])
-    buttons.append([InlineKeyboardButton("❌ Bekor qilish", callback_data="adm_cancel")])
+    buttons.append([InlineKeyboardButton("Boshqa sinf yozish", callback_data="adm_cls_custom", icon_custom_emoji_id=config.TG_ICONS["WRITE"])])
+    buttons.append([InlineKeyboardButton("Bekor qilish", callback_data="adm_cancel", icon_custom_emoji_id=config.TG_ICONS["CROSS"])])
     return InlineKeyboardMarkup(buttons)
 
 
@@ -459,25 +459,27 @@ def get_admin_teacher_keyboard(teachers: dict) -> InlineKeyboardMarkup:
         tname = t.get("name", "Ustoz")
         tcls = t.get("class", "")
         if tcls == "Super Admin":
-            label = f"👑 {tname} (Admin)"
+            label = f"{tname} (Admin)"
+            icon = config.TG_ICONS["CROWN"]
         else:
-            label = f"🧑‍🏫 {tname} ({tcls})" if tcls else f"🧑‍🏫 {tname}"
-        buttons.append([InlineKeyboardButton(label, callback_data=f"adm_tch:{tid}")])
+            label = f"{tname} ({tcls})" if tcls else tname
+            icon = config.TG_ICONS["TEACHER"]
+        buttons.append([InlineKeyboardButton(label, callback_data=f"adm_tch:{tid}", icon_custom_emoji_id=icon)])
 
-    buttons.append([InlineKeyboardButton("✍️ Boshqa ustoz yozish", callback_data="adm_tch_custom")])
-    buttons.append([InlineKeyboardButton("❌ Bekor qilish", callback_data="adm_cancel")])
+    buttons.append([InlineKeyboardButton("Boshqa ustoz yozish", callback_data="adm_tch_custom", icon_custom_emoji_id=config.TG_ICONS["WRITE"])])
+    buttons.append([InlineKeyboardButton("Bekor qilish", callback_data="adm_cancel", icon_custom_emoji_id=config.TG_ICONS["CROSS"])])
     return InlineKeyboardMarkup(buttons)
 
 
 async def shablon_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     template_path = create_excel_template()
     caption = (
-        "📥 <b>O'quvchilar ro'yxati uchun namunaviy Excel shablon</b>\n"
-        "━━━━━━━━━━━━━━━━━━━━━\n"
-        "1. Ushbu shablonni yuklab oling;\n"
-        "2. O'quvchilar <b>Login</b> va <b>Parollarini</b> kiriting;\n"
-        "3. To'ldirilgan faylni botga yuboring (fayl sifatida).\n\n"
-        "• Bot har bir o'quvchini avtomatik sinfingizga qo'shadi va hisobot beradi."
+        f"{config.TG_EMOJIS['DOC']} <b>O'quvchilar ro'yxati uchun namunaviy Excel shablon</b>\n"
+        f"━━━━━━━━━━━━━━━━━━━━━\n"
+        f"{config.TG_EMOJIS['NUM_1']} Ushbu shablonni yuklab oling;\n"
+        f"{config.TG_EMOJIS['NUM_2']} O'quvchilar <b>Login</b> va <b>Parollarini</b> kiriting;\n"
+        f"{config.TG_EMOJIS['NUM_3']} To'ldirilgan faylni botga yuboring (fayl sifatida).\n\n"
+        f"{config.TG_EMOJIS['CHECK']} Bot har bir o'quvchini avtomatik sinfingizga qo'shadi va hisobot beradi."
     )
     with open(template_path, "rb") as f:
         await update.message.reply_document(
@@ -497,7 +499,7 @@ async def document_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     fname = doc.file_name.lower()
     if not (fname.endswith(".xlsx") or fname.endswith(".xls")):
         return await update.message.reply_text(
-            "⚠️ <b>Noto'g'ri fayl formati!</b>\nIltimos, faqat Excel (.xlsx yoki .xls) formatidagi fayllarni yuboring.",
+            f"{config.TG_EMOJIS['ALERT']} <b>Noto'g'ri fayl formati!</b>\nIltimos, faqat Excel (.xlsx yoki .xls) formatidagi fayllarni yuboring.",
             parse_mode=ParseMode.HTML
         )
 
@@ -508,12 +510,12 @@ async def document_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     if not is_super_admin and not teacher_info:
         return await update.message.reply_text(
-            "⚠️ <b>Ruxsat etilmadi!</b>\nSiz tizimda ro'yxatdan o'tmagansiz. Faqat tasdiqlangan ustozlar yoki admin o'quvchi qo'sha oladi.",
+            f"{config.TG_EMOJIS['ALERT']} <b>Ruxsat etilmadi!</b>\nSiz tizimda ro'yxatdan o'tmagansiz. Faqat tasdiqlangan ustozlar yoki admin o'quvchi qo'sha oladi.",
             parse_mode=ParseMode.HTML
         )
 
     status_msg = await update.message.reply_text(
-        "⏳ <i>Fayl qabul qilindi, tekshirilmoqda...</i>",
+        f"{config.TG_EMOJIS['STATUS_PENDING']} <i>Fayl qabul qilindi, tekshirilmoqda...</i>",
         parse_mode=ParseMode.HTML
     )
 
@@ -531,7 +533,7 @@ async def document_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         if not parse_res.get("success"):
             err_msg = parse_res.get("error", "Fayldan o'quvchilar ro'yxatini o'qib bo'lmadi.")
             return await status_msg.edit_text(
-                f"❌ <b>Xatolik:</b>\n{err_msg}",
+                f"{config.TG_EMOJIS['CROSS']} <b>Xatolik:</b>\n{err_msg}",
                 parse_mode=ParseMode.HTML
             )
 
@@ -560,25 +562,25 @@ async def document_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
             preview_text = ""
             if preview:
-                preview_text = "\n\n📋 <b>Qo'shilganlardan namunalar:</b>\n" + "\n".join(f"• {html.escape(str(name))}" for name in preview)
+                preview_text = f"\n\n{config.TG_EMOJIS['DOC']} <b>Qo'shilganlardan namunalar:</b>\n" + "\n".join(f"• {html.escape(str(name))}" for name in preview)
 
             info_notes = []
             if skipped > 0:
-                info_notes.append(f"⚠️ <b>Mavjud bo'lgani uchun o'tkazildi:</b> <b>{skipped} nafar</b>")
+                info_notes.append(f"{config.TG_EMOJIS['ALERT']} <b>Mavjud bo'lgani uchun o'tkazildi:</b> <b>{skipped} nafar</b>")
             if upd_p > 0:
-                info_notes.append(f"🔑 <b>Paroli yangilandi:</b> <b>{upd_p} nafar</b>")
+                info_notes.append(f"{config.TG_EMOJIS['KEY']} <b>Paroli yangilandi:</b> <b>{upd_p} nafar</b>")
             extra_text = ("\n" + "\n".join(info_notes)) if info_notes else ""
 
             response_text = (
-                f"🎉 <b>O'QUVCHILAR RO'YXATI MUVAFFAQIYATLI QABUL QILINDI!</b>\n"
+                f"{config.TG_EMOJIS['SPARKLES']} <b>O'QUVCHILAR RO'YXATI MUVAFFAQIYATLI QABUL QILINDI!</b>\n"
                 f"━━━━━━━━━━━━━━━━━━━━━\n"
-                f"🏠 <b>Sizning sinfingiz:</b> <b>{target_class}</b>\n"
-                f"🧑‍🏫 <b>Mas'ul:</b> <b>{teacher_name}</b>\n"
-                f"➕ <b>Yangi qo'shildi:</b> <b>{added} nafar</b>"
+                f"{config.TG_EMOJIS['SCHOOL']} <b>Sizning sinfingiz:</b> <b>{target_class}</b>\n"
+                f"{config.TG_EMOJIS['TEACHER']} <b>Mas'ul:</b> <b>{teacher_name}</b>\n"
+                f"{config.TG_EMOJIS['CHECK']} <b>Yangi qo'shildi:</b> <b>{added} nafar</b>"
                 f"{extra_text}\n"
-                f"🎓 <b>Sinfdagi jami o'quvchilar:</b> <b>{total_cls} nafar</b>"
+                f"{config.TG_EMOJIS['GRAD']} <b>Sinfdagi jami o'quvchilar:</b> <b>{total_cls} nafar</b>"
                 f"{preview_text}\n\n"
-                f"✅ <i>Tizim bazasi va o'quvchilar monitoringi yangilandi!</i>"
+                f"{config.TG_EMOJIS['CHECK']} <i>Tizim bazasi va o'quvchilar monitoringi yangilandi!</i>"
             )
             return await status_msg.edit_text(response_text, parse_mode=ParseMode.HTML)
 
@@ -592,16 +594,16 @@ async def document_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
         keyboard = get_admin_class_keyboard(teachers)
         admin_prompt = (
-            f"✅ <b>Fayl tekshirildi:</b> <b>{total_found} nafar</b> o'quvchi ma'lumoti topildi!\n"
+            f"{config.TG_EMOJIS['CHECK']} <b>Fayl tekshirildi:</b> <b>{total_found} nafar</b> o'quvchi ma'lumoti topildi!\n"
             f"━━━━━━━━━━━━━━━━━━━━━\n"
-            f"🏢 <b>1-QADAM:</b> Ushbu o'quvchilar <b>qaysi sinfga</b> qo'shilsin?\n\n"
+            f"{config.TG_EMOJIS['NUM_1']} <b>1-QADAM:</b> Ushbu o'quvchilar <b>qaysi sinfga</b> qo'shilsin?\n\n"
             f"<i>Quyidagi sinflardan birini tanlang yoki yangi sinf nomini yozib yuboring (Masalan: 8-A):</i>"
         )
         await status_msg.edit_text(admin_prompt, reply_markup=keyboard, parse_mode=ParseMode.HTML)
 
     except Exception as ex:
         logger.exception("Excel yuklashda xatolik: %s", ex)
-        await status_msg.edit_text(f"❌ Faylni qayta ishlashda kutilmagan xatolik: {ex}")
+        await status_msg.edit_text(f"{config.TG_EMOJIS['CROSS']} Faylni qayta ishlashda kutilmagan xatolik: {ex}")
     finally:
         if os.path.exists(temp_file):
             try:
@@ -631,9 +633,9 @@ async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
         keyboard = get_admin_teacher_keyboard(teachers)
         await update.message.reply_text(
-            f"🏠 <b>Tanlangan sinf:</b> <b>{text}</b>\n"
+            f"{config.TG_EMOJIS['SCHOOL']} <b>Tanlangan sinf:</b> <b>{text}</b>\n"
             f"━━━━━━━━━━━━━━━━━━━━━\n"
-            f"🧑‍🏫 <b>2-QADAM:</b> Ushbu sinfga <b>qaysi ustoz</b> mas'ul etib biriktirilsin?\n\n"
+            f"{config.TG_EMOJIS['NUM_2']} <b>2-QADAM:</b> Ushbu sinfga <b>qaysi ustoz</b> mas'ul etib biriktirilsin?\n\n"
             f"<i>Quyidagi ustozlardan birini tanlang yoki yangi ism yozib yuboring:</i>",
             reply_markup=keyboard,
             parse_mode=ParseMode.HTML
@@ -670,25 +672,25 @@ async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
         preview_text = ""
         if preview:
-            preview_text = "\n\n📋 <b>Qo'shilganlardan namunalar:</b>\n" + "\n".join(f"• {html.escape(str(name))}" for name in preview)
+            preview_text = f"\n\n{config.TG_EMOJIS['DOC']} <b>Qo'shilganlardan namunalar:</b>\n" + "\n".join(f"• {html.escape(str(name))}" for name in preview)
 
         info_notes = []
         if skipped > 0:
-            info_notes.append(f"⚠️ <b>Mavjud bo'lgani uchun o'tkazildi:</b> <b>{skipped} nafar</b>")
+            info_notes.append(f"{config.TG_EMOJIS['ALERT']} <b>Mavjud bo'lgani uchun o'tkazildi:</b> <b>{skipped} nafar</b>")
         if upd_p > 0:
-            info_notes.append(f"🔑 <b>Paroli yangilandi:</b> <b>{upd_p} nafar</b>")
+            info_notes.append(f"{config.TG_EMOJIS['KEY']} <b>Paroli yangilandi:</b> <b>{upd_p} nafar</b>")
         extra_text = ("\n" + "\n".join(info_notes)) if info_notes else ""
 
         response_text = (
-            f"🎉 <b>ADMIN: O'QUVCHILAR MUVAFFAQIYATLI QO'SHILDI!</b>\n"
+            f"{config.TG_EMOJIS['SPARKLES']} <b>ADMIN: O'QUVCHILAR MUVAFFAQIYATLI QO'SHILDI!</b>\n"
             f"━━━━━━━━━━━━━━━━━━━━━\n"
-            f"🏠 <b>Sinf:</b> <b>{selected_class}</b>\n"
-            f"🧑‍🏫 <b>Mas'ul ustoz:</b> <b>{text}</b>\n"
-            f"➕ <b>Yangi qo'shildi:</b> <b>{added} nafar</b>"
+            f"{config.TG_EMOJIS['SCHOOL']} <b>Sinf:</b> <b>{selected_class}</b>\n"
+            f"{config.TG_EMOJIS['TEACHER']} <b>Mas'ul ustoz:</b> <b>{text}</b>\n"
+            f"{config.TG_EMOJIS['CHECK']} <b>Yangi qo'shildi:</b> <b>{added} nafar</b>"
             f"{extra_text}\n"
-            f"🎓 <b>Sinfdagi jami o'quvchilar:</b> <b>{total_cls} nafar</b>"
+            f"{config.TG_EMOJIS['GRAD']} <b>Sinfdagi jami o'quvchilar:</b> <b>{total_cls} nafar</b>"
             f"{preview_text}\n\n"
-            f"✅ <i>O'quvchilar tizimga kiritildi va monitoringga ulandi!</i>"
+            f"{config.TG_EMOJIS['CHECK']} <i>O'quvchilar tizimga kiritildi va monitoringga ulandi!</i>"
         )
         await update.message.reply_text(response_text, parse_mode=ParseMode.HTML)
 

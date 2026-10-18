@@ -23,15 +23,15 @@ def create_excel_template(output_path: str = None) -> str:
     ws = wb.active
     ws.title = "O'quvchilar Ro'yxati"
 
-    # Sarlavhalar
-    headers = ["T/r", "O'quvchi F.I.SH (yoki Login)", "ID raqami", "Sinf", "Ota-ona telefoni / Izoh"]
+    # Sarlavhalar: Parol ustuni bilan birga
+    headers = ["T/r", "Foydalanuvchi nomi (Login)", "Parol", "ID raqami", "Sinf", "Ota-ona telefoni / Izoh"]
     ws.append(headers)
 
     # Namunaviy ma'lumotlar
     samples = [
-        [1, "Aliyev Vali Alisherovich", "1001", "10-A", "+998901234567"],
-        [2, "Karimova Ziyoda Botirovna", "1002", "10-A", "+998912345678"],
-        [3, "Tursunov Jamshid Akramovich", "1003", "10-A", "Ota-ona telegrami mavjud"]
+        [1, "ali.valiyev", "12345678", "1001", "10-A", "+998901234567"],
+        [2, "ziyoda.karimova", "87654321", "1002", "10-A", "+998912345678"],
+        [3, "jamshid.tursunov", "pass2026", "1003", "10-A", "Ota-ona telegrami mavjud"]
     ]
     for row in samples:
         ws.append(row)
@@ -56,13 +56,14 @@ def create_excel_template(output_path: str = None) -> str:
     for row in ws.iter_rows(min_row=2, max_row=len(samples) + 1):
         for idx, cell in enumerate(row):
             cell.border = thin_border
-            if idx == 0 or idx == 2 or idx == 3:
+            # T/r, Parol, ID, Sinf markazda; Login va Izoh chapda
+            if idx in (0, 2, 3, 4):
                 cell.alignment = center_align
             else:
                 cell.alignment = left_align
 
     # Ustunlar kengligi
-    col_widths = {"A": 8, "B": 35, "C": 15, "D": 12, "E": 28}
+    col_widths = {"A": 8, "B": 30, "C": 18, "D": 15, "E": 12, "F": 28}
     for col_letter, width in col_widths.items():
         ws.column_dimensions[col_letter].width = width
 
@@ -128,19 +129,30 @@ def import_students_from_excel(file_path: str, user_id: int, user_first_name: st
             "error": "Excel fayl bo'sh yoki unda o'quvchilar ro'yxati topilmadi."
         }
 
-    # Sarlavhalarni aniqlash
-    header = [str(c).strip().lower() if c is not None else "" for c in rows[0]]
-    
+    # Sarlavhalar qatorini aniqlash (odatda 0 yoki 1-qatorda bo'ladi)
+    header_row_idx = 0
+    for idx, r in enumerate(rows[:5]):
+        cell_strs = [str(c).strip().lower() for c in r if c is not None]
+        if any(any(k in c for k in ["login", "parol", "password", "f.i.sh", "foydalanuvchi"]) for c in cell_strs):
+            header_row_idx = idx
+            break
+
+    header = [str(c).strip().lower() if c is not None else "" for c in rows[header_row_idx]]
+
     col_login = -1
+    col_password = -1
     col_id = -1
     col_class = -1
     col_phone = -1
 
     for idx, col_name in enumerate(header):
-        if any(k in col_name for k in ["login", "f.i.sh", "foydalanuvchi", "ism", "student", "familiya"]):
+        if any(k in col_name for k in ["parol", "password", "kod", "pin"]):
+            if col_password == -1:
+                col_password = idx
+        elif any(k in col_name for k in ["login", "foydalanuvchi nomi", "foydalanuvchi"]):
             if col_login == -1:
                 col_login = idx
-        elif any(k in col_name for k in ["id raqami", "id", "raqam"]):
+        elif any(k in col_name for k in ["id raqami", "id", "chat_id", "raqam"]):
             if col_id == -1:
                 col_id = idx
         elif any(k in col_name for k in ["sinf", "class"]):
@@ -150,26 +162,37 @@ def import_students_from_excel(file_path: str, user_id: int, user_first_name: st
             if col_phone == -1:
                 col_phone = idx
 
-    # Agar sarlavha topilmasa, standart ustunlar: 1=Ism/Login, 2=ID, 3=Sinf
+    # Agar alohida 'login' topilmasa, f.i.sh yoki ism ustunini login deb olamiz
+    if col_login == -1:
+        for idx, col_name in enumerate(header):
+            if any(k in col_name for k in ["f.i.sh", "f.i.o", "ism", "student", "familiya"]):
+                col_login = idx
+                break
+
+    # Standart zaxira ustun indekslari:
+    # 0=T/r, 1=Login, 2=Parol, 3=ID, 4=Sinf
     if col_login == -1:
         col_login = 1 if len(header) > 1 else 0
-    if col_id == -1 and len(header) > 2:
-        col_id = 2
-    if col_class == -1 and len(header) > 3:
-        col_class = 3
+    if col_password == -1 and len(header) > 2:
+        col_password = 2
+    if col_id == -1 and len(header) > 3:
+        col_id = 3
+    if col_class == -1 and len(header) > 4:
+        col_class = 4
 
     students = load_json_file(STUDENTS_FILE, default=[])
-    
-    # Takrorlanishni tekshirish uchun mavjud login va ID lar to'plami
+
+    # Takrorlanishni tekshirish uchun mavjud loginlar to'plami
     existing_logins = {str(s.get("login", "")).strip().lower() for s in students if s.get("login")}
-    
+
     new_added = []
     skipped = []
+    updated_passwords = 0
     target_class_set = set()
 
     today_str = datetime.now().strftime("%Y-%m-%d")
 
-    for r_idx, r in enumerate(rows[1:], 2):
+    for r_idx, r in enumerate(rows[header_row_idx + 1:], header_row_idx + 2):
         if not r or not any(r):
             continue
 
@@ -178,8 +201,9 @@ def import_students_from_excel(file_path: str, user_id: int, user_first_name: st
         if not student_name:
             continue
 
+        password_val = str(r[col_password]).strip() if (col_password != -1 and col_password < len(r) and r[col_password] is not None) else ""
         student_id_val = str(r[col_id]).strip() if (col_id != -1 and col_id < len(r) and r[col_id] is not None) else ""
-        
+
         # Sinf aniqlash
         row_class = str(r[col_class]).strip() if (col_class != -1 and col_class < len(r) and r[col_class] is not None) else ""
         final_class = row_class or default_class or "Noma'lum"
@@ -188,13 +212,24 @@ def import_students_from_excel(file_path: str, user_id: int, user_first_name: st
         # Takrorlanish tekshiruvi
         login_key = student_name.lower()
         if login_key in existing_logins:
+            if password_val:
+                for s in students:
+                    if str(s.get("login", "")).strip().lower() == login_key:
+                        if s.get("password") != password_val:
+                            s["password"] = password_val
+                            updated_passwords += 1
             skipped.append(student_name)
             continue
 
+        # Chat ID: agar ID raqami Telegram chat_id (7+ xonali son) bo'lsa, undan foydalanamiz
+        final_chat_id = user_id
+        if student_id_val and student_id_val.isdigit() and len(student_id_val) >= 7:
+            final_chat_id = int(student_id_val)
+
         student_record = {
             "login": student_name,
-            "student_id": student_id_val,
-            "chat_id": user_id,
+            "password": password_val,
+            "chat_id": final_chat_id,
             "sinf": final_class,
             "teacher_name": default_teacher_name,
             "added_at": today_str
@@ -205,13 +240,18 @@ def import_students_from_excel(file_path: str, user_id: int, user_first_name: st
         new_added.append(student_name)
 
     if not new_added and skipped:
+        msg = "Fayldagi barcha o'quvchilar allaqachon tizimda mavjud edi."
+        if updated_passwords > 0:
+            save_json_file(STUDENTS_FILE, students)
+            msg += f" ({updated_passwords} ta o'quvchining paroli yangilandi)."
         return {
             "success": True,
             "added_count": 0,
             "skipped_count": len(skipped),
+            "updated_passwords": updated_passwords,
             "class_name": ", ".join(target_class_set),
             "teacher_name": default_teacher_name,
-            "message": "Fayldagi barcha o'quvchilar allaqachon tizimda mavjud edi."
+            "message": msg
         }
 
     if not new_added:

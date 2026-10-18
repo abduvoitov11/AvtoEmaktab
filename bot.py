@@ -339,7 +339,7 @@ async def shablon_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "📥 <b>O'quvchilar ro'yxati uchun namunaviy Excel shablon</b>\n"
         "━━━━━━━━━━━━━━━━━━━━━\n"
         "1. Ushbu shablonni yuklab oling;\n"
-        "2. O'quvchilar ma'lumotlarini (Ism, ID, Sinf) kiriting;\n"
+        "2. O'quvchilar ma'lumotlarini (Login, Parol, ID, Sinf) kiriting;\n"
         "3. To'ldirilgan faylni botga yuboring (fayl sifatida).\n\n"
         "• Bot har bir o'quvchini avtomatik sinfingizga qo'shadi va hisobot beradi."
     )

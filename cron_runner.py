@@ -262,39 +262,71 @@ def load_accounts_by_class(file_paths=None):
     return classes
 
 
-def generate_weekly_schedule(accounts: list, year: int, week: int, active_days: list = None):
+def generate_weekly_schedule(classes_or_accounts, year: int, week: int, active_days: list = None, sch_cfg: dict = None):
     days = {0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: []}
-    if not accounts:
+    if not classes_or_accounts:
         return days
+
+    if isinstance(classes_or_accounts, dict):
+        classes = classes_or_accounts
+        all_accounts = []
+        for accs in classes.values():
+            all_accounts.extend(accs)
+    else:
+        all_accounts = list(classes_or_accounts)
+        classes = {}
+        for acc in all_accounts:
+            classes.setdefault(acc.get("sinf", "default"), []).append(acc)
 
     if not active_days:
         active_days = [0, 1, 2, 3, 4, 5, 6]
 
-    # Yangi qo'shilgan hisoblar Juma kunigacha 100% to'liq kirishi uchun:
-    is_newly_added = any(acc.get("sinf") == "2-G" or acc.get("added_at") == "2026-10-13" for acc in accounts)
-    if is_newly_added and week == 42:
-        cycle1_days = [d for d in [1, 2, 3] if d in active_days]
-    else:
-        cycle1_days = [d for d in [0, 1, 2, 3] if d in active_days]
-
+    # 1-Sikl: Dushanba - Payshanba (0, 1, 2, 3) -> 100% to'liq kirib chiqiladi (~38 tadan)
+    # Har bir sinf 4 kunga adolatli taqsimlanadi
+    cycle1_days = [d for d in [0, 1, 2, 3] if d in active_days]
     if not cycle1_days:
         cycle1_days = [d for d in active_days if d < 4] or active_days
-    rng1 = random.Random(year * 10000 + week * 10 + 1)
-    shuffled1 = list(accounts)
-    rng1.shuffle(shuffled1)
-    for i, acc in enumerate(shuffled1):
-        target_day = cycle1_days[i % len(cycle1_days)]
-        days[target_day].append(acc)
 
-    cycle2_days = [d for d in [4, 5, 6] if d in active_days]
-    if not cycle2_days:
-        cycle2_days = [d for d in active_days if d >= 4] or active_days
+    rng1 = random.Random(year * 10000 + week * 10 + 1)
+    for sinf_name, acc_list in classes.items():
+        shuffled = list(acc_list)
+        rng1.shuffle(shuffled)
+        for i, acc in enumerate(shuffled):
+            target_day = cycle1_days[i % len(cycle1_days)]
+            days[target_day].append(acc)
+
+    # Kun ichidagi o'quvchilarni ham aralashtiramiz (sinflar aralashib chiqsin)
+    for d in cycle1_days:
+        rng1.shuffle(days[d])
+
+    # 2-Sikl: Juma, Shanba, Yakshanba (4, 5, 6)
+    # Standart: Juma: 15 ta random, Shanba: 23 ta random, Yakshanba: 20 ta random
+    weekend_targets = [(4, 15), (5, 23), (6, 20)]
+    if sch_cfg and "cycles" in sch_cfg and "cycle_2" in sch_cfg["cycles"]:
+        c2_counts = sch_cfg["cycles"]["cycle_2"].get("daily_counts", {})
+        day_key_map = {4: "juma", 5: "shanba", 6: "yakshanba"}
+        weekend_targets = [
+            (d, int(c2_counts.get(day_key_map[d], default_cnt)))
+            for d, default_cnt in [(4, 15), (5, 23), (6, 20)]
+        ]
+
     rng2 = random.Random(year * 10000 + week * 10 + 2)
-    shuffled2 = list(accounts)
-    rng2.shuffle(shuffled2)
-    for i, acc in enumerate(shuffled2):
-        target_day = cycle2_days[i % len(cycle2_days)]
-        days[target_day].append(acc)
+    pool = list(all_accounts)
+    rng2.shuffle(pool)
+
+    cursor = 0
+    for d, target_count in weekend_targets:
+        if d in active_days:
+            needed = min(target_count, len(all_accounts))
+            if cursor + needed <= len(pool):
+                chosen = pool[cursor:cursor + needed]
+                cursor += needed
+            else:
+                remaining = pool[cursor:]
+                rng2.shuffle(pool)
+                cursor = needed - len(remaining)
+                chosen = remaining + pool[:cursor]
+            days[d] = chosen
 
     return days
 
@@ -995,6 +1027,7 @@ async def run():
         weekday = 6
 
     sch_file = os.path.join(BASE_DIR, "schedule_config.json")
+    sch_cfg = {}
     active_weekdays = [0, 1, 2, 3, 4, 5, 6]
     day_name_to_idx = {
         "dushanba": 0, "seshanba": 1, "chorshanba": 2, "payshanba": 3,
@@ -1070,11 +1103,8 @@ async def run():
             today_batch.extend(acc_list)
         logger.info(f"TO'LIQ IERARXIYA REJIMI: Jami {len(today_batch)} ta hisobga kiriladi!")
     else:
-        today_batch = []
-        for sinf_name, accounts in classes.items():
-            schedule = generate_weekly_schedule(accounts, year, week, active_weekdays)
-            today_accs = schedule.get(weekday, [])
-            today_batch.extend(today_accs)
+        schedule = generate_weekly_schedule(classes, year, week, active_weekdays, sch_cfg)
+        today_batch = schedule.get(weekday, [])
 
         if len(today_batch) > config.DAILY_MAX_ACCOUNTS:
             logger.warning(f"Kunlik limit {config.DAILY_MAX_ACCOUNTS} tadan oshmasligi uchun qisqartirildi.")

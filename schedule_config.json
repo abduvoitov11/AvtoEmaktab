@@ -25,7 +25,7 @@
         "chorshanba",
         "payshanba"
       ],
-      "target": "Barcha o'quvchilar hisobiga dushanbadan payshanbagacha to'liq kirib chiqiladi"
+      "target": "Barcha 152 ta o'quvchi hisobiga dushanbadan payshanbagacha 100% to'liq kirib chiqiladi (~38 tadan)"
     },
     "cycle_2": {
       "days": [
@@ -33,7 +33,12 @@
         "shanba",
         "yakshanba"
       ],
-      "target": "Juma kuni qayta sekin boshlanib, yakshanbagacha barcha hisoblar yana to'liq kirib tugatiladi"
+      "target": "Juma 15 ta random, Shanba 23 ta random, Yakshanba 20 ta random hisoblar sekin oshib boruvchi tarzda aylanadi",
+      "daily_counts": {
+        "juma": 15,
+        "shanba": 23,
+        "yakshanba": 20
+      }
     }
   },
   "random_mode": true,

@@ -48,3 +48,4 @@ test_captcha.py
 *.pem
 *.session
 .DS_Store
+dom.txt

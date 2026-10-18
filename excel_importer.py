@@ -15,7 +15,7 @@ TEMPLATE_FILE = os.path.join(BASE_DIR, "shablon_sinf.xlsx")
 
 
 def create_excel_template(output_path: str = None) -> str:
-    """O'qituvchilar va adminlar uchun chiroyli va tushunarli namunaviy Excel shablon yaratadi"""
+    """O'qituvchilar va adminlar uchun sodda va qulay Excel shablon (Faqat Login va Parol)"""
     if not output_path:
         output_path = TEMPLATE_FILE
 
@@ -23,15 +23,15 @@ def create_excel_template(output_path: str = None) -> str:
     ws = wb.active
     ws.title = "O'quvchilar Ro'yxati"
 
-    # Sarlavhalar: Parol ustuni bilan birga
-    headers = ["T/r", "Foydalanuvchi nomi (Login)", "Parol", "ID raqami", "Sinf", "Ota-ona telefoni / Izoh"]
+    # Sarlavhalar: Faqat T/r, Login, Parol
+    headers = ["T/r", "Foydalanuvchi nomi (Login)", "Parol"]
     ws.append(headers)
 
     # Namunaviy ma'lumotlar
     samples = [
-        [1, "ali.valiyev", "12345678", "1001", "10-A", "+998901234567"],
-        [2, "ziyoda.karimova", "87654321", "1002", "10-A", "+998912345678"],
-        [3, "jamshid.tursunov", "pass2026", "1003", "10-A", "Ota-ona telegrami mavjud"]
+        [1, "ali.valiyev", "12345678"],
+        [2, "ziyoda.karimova", "87654321"],
+        [3, "jamshid.tursunov", "pass2026"]
     ]
     for row in samples:
         ws.append(row)
@@ -56,19 +56,18 @@ def create_excel_template(output_path: str = None) -> str:
     for row in ws.iter_rows(min_row=2, max_row=len(samples) + 1):
         for idx, cell in enumerate(row):
             cell.border = thin_border
-            # T/r, Parol, ID, Sinf markazda; Login va Izoh chapda
-            if idx in (0, 2, 3, 4):
+            if idx in (0, 2):  # T/r va Parol markazda
                 cell.alignment = center_align
-            else:
+            else:  # Login chapda
                 cell.alignment = left_align
 
     # Ustunlar kengligi
-    col_widths = {"A": 8, "B": 30, "C": 18, "D": 15, "E": 12, "F": 28}
+    col_widths = {"A": 8, "B": 32, "C": 20}
     for col_letter, width in col_widths.items():
         ws.column_dimensions[col_letter].width = width
 
     wb.save(output_path)
-    logger.info("Namuna shablon yaratildi: %s", output_path)
+    logger.info("Sodda namuna shablon yaratildi: %s", output_path)
     return output_path
 
 
@@ -87,32 +86,11 @@ def save_json_file(file_path: str, data):
         json.dump(data, f, ensure_ascii=False, indent=2)
 
 
-def import_students_from_excel(file_path: str, user_id: int, user_first_name: str = "Ustoz") -> dict:
+def parse_excel_file(file_path: str) -> dict:
     """
-    Excel faylni o'qib, o'quvchilarni students.json va teachers.json ga avtomatik qo'shadi.
+    Excel faylni ochib, tekshiradi va o'quvchilar ro'yxatini (Login, Parol) ajratib oladi.
+    Keraksiz ustunlar (ID, Sinf, Telefon) bo'lsa ham e'tibor bermay, kerakli Login va Parolni topadi.
     """
-    teachers = load_json_file(TEACHERS_FILE, default={})
-    uid_str = str(user_id)
-
-    # Ruxsat tekshiruvi: Super Admin yoki ro'yxatdan o'tgan ustoz
-    is_super_admin = (uid_str == "6291811673")
-    teacher_info = teachers.get(uid_str)
-
-    if not is_super_admin and not teacher_info:
-        return {
-            "success": False,
-            "error": "Siz tizimda ro'yxatdan o'tmagansiz. Faqat tasdiqlangan ustozlar yoki admin o'quvchi qo'sha oladi."
-        }
-
-    default_teacher_name = teacher_info.get("name", user_first_name) if teacher_info else "Super Admin"
-    default_class = teacher_info.get("class", "") if teacher_info else ""
-
-    # Fayldan sinf nomini taxmin qilish (masalan, 10-A_Royxati.xlsx bo'lsa)
-    base_name = os.path.basename(file_path)
-    match_class_in_filename = re.search(r'(\d+[\s\-_]?[A-Za-zА-Яа-я]+)', base_name)
-    if match_class_in_filename and not default_class:
-        default_class = match_class_in_filename.group(1).replace("_", "-").strip()
-
     try:
         wb = openpyxl.load_workbook(file_path, data_only=True)
     except Exception as e:
@@ -126,10 +104,10 @@ def import_students_from_excel(file_path: str, user_id: int, user_first_name: st
     if not rows or len(rows) < 2:
         return {
             "success": False,
-            "error": "Excel fayl bo'sh yoki unda o'quvchilar ro'yxati topilmadi."
+            "error": "Excel fayl bo'sh yoki unda yetarli ma'lumot topilmadi."
         }
 
-    # Sarlavhalar qatorini aniqlash (odatda 0 yoki 1-qatorda bo'ladi)
+    # Sarlavhalar qatorini topish (odatda 0 yoki 1-qatorda)
     header_row_idx = 0
     for idx, r in enumerate(rows[:5]):
         cell_strs = [str(c).strip().lower() for c in r if c is not None]
@@ -141,9 +119,6 @@ def import_students_from_excel(file_path: str, user_id: int, user_first_name: st
 
     col_login = -1
     col_password = -1
-    col_id = -1
-    col_class = -1
-    col_phone = -1
 
     for idx, col_name in enumerate(header):
         if any(k in col_name for k in ["parol", "password", "kod", "pin"]):
@@ -152,15 +127,6 @@ def import_students_from_excel(file_path: str, user_id: int, user_first_name: st
         elif any(k in col_name for k in ["login", "foydalanuvchi nomi", "foydalanuvchi"]):
             if col_login == -1:
                 col_login = idx
-        elif any(k in col_name for k in ["id raqami", "id", "chat_id", "raqam"]):
-            if col_id == -1:
-                col_id = idx
-        elif any(k in col_name for k in ["sinf", "class"]):
-            if col_class == -1:
-                col_class = idx
-        elif any(k in col_name for k in ["telefon", "phone", "ota", "izoh"]):
-            if col_phone == -1:
-                col_phone = idx
 
     # Agar alohida 'login' topilmasa, f.i.sh yoki ism ustunini login deb olamiz
     if col_login == -1:
@@ -169,75 +135,94 @@ def import_students_from_excel(file_path: str, user_id: int, user_first_name: st
                 col_login = idx
                 break
 
-    # Standart zaxira ustun indekslari:
-    # 0=T/r, 1=Login, 2=Parol, 3=ID, 4=Sinf
+    # Standart pozitsiyalar: 0=T/r, 1=Login, 2=Parol
     if col_login == -1:
         col_login = 1 if len(header) > 1 else 0
     if col_password == -1 and len(header) > 2:
         col_password = 2
-    if col_id == -1 and len(header) > 3:
-        col_id = 3
-    if col_class == -1 and len(header) > 4:
-        col_class = 4
 
-    students = load_json_file(STUDENTS_FILE, default=[])
-
-    # Takrorlanishni tekshirish uchun mavjud loginlar to'plami
-    existing_logins = {str(s.get("login", "")).strip().lower() for s in students if s.get("login")}
-
-    new_added = []
-    skipped = []
-    updated_passwords = 0
-    target_class_set = set()
-
-    today_str = datetime.now().strftime("%Y-%m-%d")
+    parsed_students = []
+    seen_in_file = set()
 
     for r_idx, r in enumerate(rows[header_row_idx + 1:], header_row_idx + 2):
         if not r or not any(r):
             continue
 
         raw_name = r[col_login] if col_login < len(r) and r[col_login] is not None else ""
-        student_name = str(raw_name).strip()
-        if not student_name:
+        login_str = str(raw_name).strip()
+        if not login_str:
             continue
 
-        password_val = str(r[col_password]).strip() if (col_password != -1 and col_password < len(r) and r[col_password] is not None) else ""
-        student_id_val = str(r[col_id]).strip() if (col_id != -1 and col_id < len(r) and r[col_id] is not None) else ""
+        pwd_val = str(r[col_password]).strip() if (col_password != -1 and col_password < len(r) and r[col_password] is not None) else ""
 
-        # Sinf aniqlash
-        row_class = str(r[col_class]).strip() if (col_class != -1 and col_class < len(r) and r[col_class] is not None) else ""
-        final_class = row_class or default_class or "Noma'lum"
-        target_class_set.add(final_class)
+        login_key = login_str.lower()
+        if login_key in seen_in_file:
+            continue
+        seen_in_file.add(login_key)
 
-        # Takrorlanish tekshiruvi
-        login_key = student_name.lower()
+        parsed_students.append({
+            "login": login_str,
+            "password": pwd_val
+        })
+
+    if not parsed_students:
+        return {
+            "success": False,
+            "error": "Fayldan birorta ham yaroqli foydalanuvchi (Login) topilmadi."
+        }
+
+    return {
+        "success": True,
+        "students": parsed_students,
+        "total_found": len(parsed_students),
+        "preview": [s["login"] for s in parsed_students[:5]]
+    }
+
+
+def save_students_to_database(students_data: list, target_class: str, teacher_name: str, teacher_chat_id: int) -> dict:
+    """
+    O'quvchilar ro'yxatini berilgan Sinf va Ustoz ma'lumotlari bilan students.json va teachers.json ga saqlaydi.
+    """
+    students = load_json_file(STUDENTS_FILE, default=[])
+    teachers = load_json_file(TEACHERS_FILE, default={})
+
+    existing_logins = {str(s.get("login", "")).strip().lower() for s in students if s.get("login")}
+    
+    new_added = []
+    skipped = []
+    updated_passwords = 0
+    today_str = datetime.now().strftime("%Y-%m-%d")
+
+    for item in students_data:
+        login_str = str(item.get("login", "")).strip()
+        pwd_val = str(item.get("password", "")).strip()
+        if not login_str:
+            continue
+
+        login_key = login_str.lower()
         if login_key in existing_logins:
-            if password_val:
+            # Agar parol berilgan bo'lsa va mavjud paroldan farq qilsa, yangilaymiz
+            if pwd_val:
                 for s in students:
                     if str(s.get("login", "")).strip().lower() == login_key:
-                        if s.get("password") != password_val:
-                            s["password"] = password_val
+                        if s.get("password") != pwd_val:
+                            s["password"] = pwd_val
                             updated_passwords += 1
-            skipped.append(student_name)
+            skipped.append(login_str)
             continue
 
-        # Chat ID: agar ID raqami Telegram chat_id (7+ xonali son) bo'lsa, undan foydalanamiz
-        final_chat_id = user_id
-        if student_id_val and student_id_val.isdigit() and len(student_id_val) >= 7:
-            final_chat_id = int(student_id_val)
-
         student_record = {
-            "login": student_name,
-            "password": password_val,
-            "chat_id": final_chat_id,
-            "sinf": final_class,
-            "teacher_name": default_teacher_name,
+            "login": login_str,
+            "password": pwd_val,
+            "chat_id": int(teacher_chat_id),
+            "sinf": str(target_class).strip(),
+            "teacher_name": str(teacher_name).strip(),
             "added_at": today_str
         }
 
         students.append(student_record)
         existing_logins.add(login_key)
-        new_added.append(student_name)
+        new_added.append(login_str)
 
     if not new_added and skipped:
         msg = "Fayldagi barcha o'quvchilar allaqachon tizimda mavjud edi."
@@ -249,38 +234,67 @@ def import_students_from_excel(file_path: str, user_id: int, user_first_name: st
             "added_count": 0,
             "skipped_count": len(skipped),
             "updated_passwords": updated_passwords,
-            "class_name": ", ".join(target_class_set),
-            "teacher_name": default_teacher_name,
+            "class_name": target_class,
+            "teacher_name": teacher_name,
+            "total_class_students": sum(1 for s in students if s.get("sinf") == target_class),
+            "preview": [],
             "message": msg
-        }
-
-    if not new_added:
-        return {
-            "success": False,
-            "error": "Fayldan birorta ham yaroqli o'quvchi ma'lumoti o'qib olinmadi."
         }
 
     # students.json ni saqlash
     save_json_file(STUDENTS_FILE, students)
 
     # teachers.json dagi o'quvchilar sonini yangilash
-    class_name_str = ", ".join(target_class_set)
-    total_class_students = sum(1 for s in students if s.get("sinf") in target_class_set)
-
-    if uid_str in teachers:
-        teachers[uid_str]["students_count"] = total_class_students
-        if not teachers[uid_str].get("class") or teachers[uid_str]["class"] == "Noma'lum":
-            teachers[uid_str]["class"] = class_name_str
+    total_class_students = sum(1 for s in students if s.get("sinf") == target_class)
+    cid_str = str(teacher_chat_id)
+    if cid_str in teachers:
+        teachers[cid_str]["students_count"] = total_class_students
+        if not teachers[cid_str].get("class") or teachers[cid_str]["class"] in ("Noma'lum", "Super Admin"):
+            teachers[cid_str]["class"] = target_class
         save_json_file(TEACHERS_FILE, teachers)
 
-    logger.info("Excel orqali %d ta yangi o'quvchi qo'shildi (Sinf: %s, Ustoz: %s)", len(new_added), class_name_str, default_teacher_name)
+    logger.info("Tizimga %d ta yangi o'quvchi qo'shildi (Sinf: %s, Ustoz: %s, Chat ID: %s)", len(new_added), target_class, teacher_name, teacher_chat_id)
 
     return {
         "success": True,
         "added_count": len(new_added),
         "skipped_count": len(skipped),
-        "class_name": class_name_str,
-        "teacher_name": default_teacher_name,
+        "updated_passwords": updated_passwords,
+        "class_name": target_class,
+        "teacher_name": teacher_name,
         "total_class_students": total_class_students,
         "preview": new_added[:5]
     }
+
+
+def import_students_from_excel(file_path: str, user_id: int, user_first_name: str = "Ustoz", target_class: str = None, teacher_name: str = None, teacher_chat_id: int = None) -> dict:
+    """
+    Ustoz yoki Admin uchun to'liq avtomatik import wrapper funksiyasi.
+    """
+    teachers = load_json_file(TEACHERS_FILE, default={})
+    uid_str = str(user_id)
+    is_super_admin = (uid_str == "6291811673")
+    teacher_info = teachers.get(uid_str)
+
+    if not is_super_admin and not teacher_info:
+        return {
+            "success": False,
+            "error": "Siz tizimda ro'yxatdan o'tmagansiz. Faqat tasdiqlangan ustozlar yoki admin o'quvchi qo'sha oladi."
+        }
+
+    # Faylni tekshirish va o'quvchilarni ajratish
+    parsed = parse_excel_file(file_path)
+    if not parsed.get("success"):
+        return parsed
+
+    # Sinf va ustozni aniqlash
+    final_class = target_class or (teacher_info.get("class") if teacher_info else "") or "Noma'lum"
+    final_teacher = teacher_name or (teacher_info.get("name") if teacher_info else user_first_name)
+    final_cid = teacher_chat_id if teacher_chat_id is not None else user_id
+
+    return save_students_to_database(
+        students_data=parsed["students"],
+        target_class=final_class,
+        teacher_name=final_teacher,
+        teacher_chat_id=final_cid
+    )

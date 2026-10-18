@@ -22,7 +22,14 @@ from telegram.ext import (
 )
 
 import config
-from excel_importer import import_students_from_excel, create_excel_template
+from excel_importer import (
+    import_students_from_excel,
+    create_excel_template,
+    parse_excel_file,
+    save_students_to_database,
+    load_json_file,
+    TEACHERS_FILE
+)
 
 logging.basicConfig(
     format="%(asctime)s [%(levelname)s] %(message)s",
@@ -322,7 +329,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         caption = (
             "📥 <b>O'quvchilar ro'yxati uchun namunaviy Excel shablon</b>\n"
             "━━━━━━━━━━━━━━━━━━━━━\n"
-            "Ushbu faylni to'ldirib, botga qayta jo'natsangiz, tizim o'quvchilarni avtomatik sinfingizga qo'shadi."
+            "Ushbu faylga o'quvchilar <b>Login</b> va <b>Parollarini</b> kiritib, botga qayta jo'natsangiz kifoya."
         )
         with open(template_path, "rb") as f:
             await query.message.reply_document(
@@ -331,6 +338,135 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 caption=caption,
                 parse_mode=ParseMode.HTML
             )
+    elif data.startswith("adm_cls:"):
+        cls_name = data.split("adm_cls:", 1)[1]
+        import_info = context.user_data.get("admin_import")
+        if not import_info:
+            return await query.edit_message_text("⚠️ Import muddati tugagan yoki bekor qilingan. Excel faylni qayta yuboring.")
+
+        context.user_data["admin_import"]["selected_class"] = cls_name
+        context.user_data["admin_import_step"] = "waiting_teacher"
+
+        teachers = load_json_file(TEACHERS_FILE, default={})
+        keyboard = get_admin_teacher_keyboard(teachers)
+
+        await query.edit_message_text(
+            f"🏠 <b>Tanlangan sinf:</b> <b>{cls_name}</b>\n"
+            f"━━━━━━━━━━━━━━━━━━━━━\n"
+            f"🧑‍🏫 <b>2-QADAM:</b> Ushbu sinfga <b>qaysi ustoz</b> mas'ul etib biriktirilsin?\n\n"
+            f"<i>Quyidagi ustozlardan birini tanlang yoki yangi ism yozib yuboring:</i>",
+            reply_markup=keyboard,
+            parse_mode=ParseMode.HTML
+        )
+    elif data == "adm_cls_custom":
+        context.user_data["admin_import_step"] = "waiting_class_text"
+        await query.edit_message_text(
+            "✍️ <b>Yangi sinf nomini kiriting:</b>\n\n"
+            "Masalan: <code>8-A</code> yoki <code>11-B</code> deb yozib yuboring.",
+            parse_mode=ParseMode.HTML
+        )
+    elif data.startswith("adm_tch:"):
+        tid = data.split("adm_tch:", 1)[1]
+        import_info = context.user_data.get("admin_import")
+        if not import_info:
+            return await query.edit_message_text("⚠️ Import muddati tugagan. Excel faylni qayta yuboring.")
+
+        teachers = load_json_file(TEACHERS_FILE, default={})
+        t_info = teachers.get(tid, {})
+        t_name = t_info.get("name", "Ustoz")
+        t_cid = int(tid) if tid.isdigit() else config.SUPER_ADMIN_ID
+
+        selected_class = import_info.get("selected_class", "Noma'lum")
+        students_found = import_info.get("students", [])
+
+        result = save_students_to_database(
+            students_data=students_found,
+            target_class=selected_class,
+            teacher_name=t_name,
+            teacher_chat_id=t_cid
+        )
+
+        context.user_data.pop("admin_import", None)
+        context.user_data.pop("admin_import_step", None)
+
+        added = result.get("added_count", 0)
+        skipped = result.get("skipped_count", 0)
+        upd_p = result.get("updated_passwords", 0)
+        total_cls = result.get("total_class_students", 0)
+        preview = result.get("preview", [])
+
+        preview_text = ""
+        if preview:
+            preview_text = "\n\n📋 <b>Qo'shilganlardan namunalar:</b>\n" + "\n".join(f"• {html.escape(str(name))}" for name in preview)
+
+        info_notes = []
+        if skipped > 0:
+            info_notes.append(f"⚠️ <b>Mavjud bo'lgani uchun o'tkazildi:</b> <b>{skipped} nafar</b>")
+        if upd_p > 0:
+            info_notes.append(f"🔑 <b>Paroli yangilandi:</b> <b>{upd_p} nafar</b>")
+        extra_text = ("\n" + "\n".join(info_notes)) if info_notes else ""
+
+        response_text = (
+            f"🎉 <b>ADMIN: O'QUVCHILAR MUVAFFAQIYATLI QO'SHILDI!</b>\n"
+            f"━━━━━━━━━━━━━━━━━━━━━\n"
+            f"🏠 <b>Sinf:</b> <b>{selected_class}</b>\n"
+            f"🧑‍🏫 <b>Mas'ul ustoz:</b> <b>{t_name}</b>\n"
+            f"➕ <b>Yangi qo'shildi:</b> <b>{added} nafar</b>"
+            f"{extra_text}\n"
+            f"🎓 <b>Sinfdagi jami o'quvchilar:</b> <b>{total_cls} nafar</b>"
+            f"{preview_text}\n\n"
+            f"✅ <i>O'quvchilar tizimga kiritildi va monitoringga ulandi!</i>"
+        )
+        await query.edit_message_text(response_text, parse_mode=ParseMode.HTML)
+    elif data == "adm_tch_custom":
+        context.user_data["admin_import_step"] = "waiting_teacher_text"
+        await query.edit_message_text(
+            "✍️ <b>Ustoz ism-sharifini kiriting:</b>\n\n"
+            "Masalan: <code>Gulbahor opa</code> deb yozib yuboring.",
+            parse_mode=ParseMode.HTML
+        )
+    elif data == "adm_cancel":
+        context.user_data.pop("admin_import", None)
+        context.user_data.pop("admin_import_step", None)
+        await query.edit_message_text("❌ <b>O'quvchilarni yuklash bekor qilindi.</b>", parse_mode=ParseMode.HTML)
+
+
+def get_admin_class_keyboard(teachers: dict) -> InlineKeyboardMarkup:
+    classes = []
+    for tid, t in teachers.items():
+        cls_val = t.get("class", "").strip()
+        if cls_val and cls_val != "Super Admin" and cls_val not in classes:
+            classes.append(cls_val)
+
+    buttons = []
+    row = []
+    for c in classes:
+        row.append(InlineKeyboardButton(f"🏫 {c}", callback_data=f"adm_cls:{c}"))
+        if len(row) == 2:
+            buttons.append(row)
+            row = []
+    if row:
+        buttons.append(row)
+
+    buttons.append([InlineKeyboardButton("✍️ Boshqa sinf yozish", callback_data="adm_cls_custom")])
+    buttons.append([InlineKeyboardButton("❌ Bekor qilish", callback_data="adm_cancel")])
+    return InlineKeyboardMarkup(buttons)
+
+
+def get_admin_teacher_keyboard(teachers: dict) -> InlineKeyboardMarkup:
+    buttons = []
+    for tid, t in teachers.items():
+        tname = t.get("name", "Ustoz")
+        tcls = t.get("class", "")
+        if tcls == "Super Admin":
+            label = f"👑 {tname} (Admin)"
+        else:
+            label = f"🧑‍🏫 {tname} ({tcls})" if tcls else f"🧑‍🏫 {tname}"
+        buttons.append([InlineKeyboardButton(label, callback_data=f"adm_tch:{tid}")])
+
+    buttons.append([InlineKeyboardButton("✍️ Boshqa ustoz yozish", callback_data="adm_tch_custom")])
+    buttons.append([InlineKeyboardButton("❌ Bekor qilish", callback_data="adm_cancel")])
+    return InlineKeyboardMarkup(buttons)
 
 
 async def shablon_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -339,7 +475,7 @@ async def shablon_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "📥 <b>O'quvchilar ro'yxati uchun namunaviy Excel shablon</b>\n"
         "━━━━━━━━━━━━━━━━━━━━━\n"
         "1. Ushbu shablonni yuklab oling;\n"
-        "2. O'quvchilar ma'lumotlarini (Login, Parol, ID, Sinf) kiriting;\n"
+        "2. O'quvchilar <b>Login</b> va <b>Parollarini</b> kiriting;\n"
         "3. To'ldirilgan faylni botga yuboring (fayl sifatida).\n\n"
         "• Bot har bir o'quvchini avtomatik sinfingizga qo'shadi va hisobot beradi."
     )
@@ -365,8 +501,19 @@ async def document_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
             parse_mode=ParseMode.HTML
         )
 
+    uid_str = str(user.id)
+    is_super_admin = (uid_str == str(config.SUPER_ADMIN_ID))
+    teachers = load_json_file(TEACHERS_FILE, default={})
+    teacher_info = teachers.get(uid_str)
+
+    if not is_super_admin and not teacher_info:
+        return await update.message.reply_text(
+            "⚠️ <b>Ruxsat etilmadi!</b>\nSiz tizimda ro'yxatdan o'tmagansiz. Faqat tasdiqlangan ustozlar yoki admin o'quvchi qo'sha oladi.",
+            parse_mode=ParseMode.HTML
+        )
+
     status_msg = await update.message.reply_text(
-        "⏳ <i>Fayl qabul qilindi, tahlil qilinmoqda...</i>",
+        "⏳ <i>Fayl qabul qilindi, tekshirilmoqda...</i>",
         parse_mode=ParseMode.HTML
     )
 
@@ -379,45 +526,78 @@ async def document_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         tg_file = await context.bot.get_file(doc.file_id)
         await tg_file.download_to_drive(temp_file)
 
-        result = import_students_from_excel(
-            file_path=temp_file,
-            user_id=user.id,
-            user_first_name=user.first_name or "Ustoz"
-        )
-
-        if not result.get("success"):
-            err_msg = result.get("error", "Faylni qayta ishlashda xatolik yuz berdi.")
+        # Faylni tekshirish va o'quvchilar ma'lumotlarini ajratib olish
+        parse_res = parse_excel_file(temp_file)
+        if not parse_res.get("success"):
+            err_msg = parse_res.get("error", "Fayldan o'quvchilar ro'yxatini o'qib bo'lmadi.")
             return await status_msg.edit_text(
                 f"❌ <b>Xatolik:</b>\n{err_msg}",
                 parse_mode=ParseMode.HTML
             )
 
-        added = result.get("added_count", 0)
-        skipped = result.get("skipped_count", 0)
-        cls_name = result.get("class_name", "Noma'lum")
-        t_name = result.get("teacher_name", "Ustoz")
-        total_cls = result.get("total_class_students", 0)
-        preview = result.get("preview", [])
+        students_found = parse_res["students"]
+        total_found = len(students_found)
 
-        preview_text = ""
-        if preview:
-            preview_text = "\n\n📋 <b>Qo'shilganlardan namunalar:</b>\n" + "\n".join(f"• {html.escape(str(name))}" for name in preview)
+        # 1-HOLAT: RO'YXATDAN O'TGAN USTOZ YUKLADI
+        # Agar oddiy ustoz yuborgan bo'lsa -> hech qanday savolsiz avtomatik o'zining sinfiga qo'shiladi!
+        if not is_super_admin:
+            target_class = teacher_info.get("class", "Noma'lum")
+            teacher_name = teacher_info.get("name", user.first_name or "Ustoz")
+            teacher_chat_id = user.id
 
-        skipped_text = f"\n⚠️ <b>Mavjud bo'lgani uchun o'tkazildi:</b> <b>{skipped} nafar</b>" if skipped > 0 else ""
+            result = save_students_to_database(
+                students_data=students_found,
+                target_class=target_class,
+                teacher_name=teacher_name,
+                teacher_chat_id=teacher_chat_id
+            )
 
-        response_text = (
-            f"🎉 <b>O'QUVCHILAR RO'YXATI MUVAFFAQIYATLI QABUL QILINDI!</b>\n"
+            added = result.get("added_count", 0)
+            skipped = result.get("skipped_count", 0)
+            upd_p = result.get("updated_passwords", 0)
+            total_cls = result.get("total_class_students", 0)
+            preview = result.get("preview", [])
+
+            preview_text = ""
+            if preview:
+                preview_text = "\n\n📋 <b>Qo'shilganlardan namunalar:</b>\n" + "\n".join(f"• {html.escape(str(name))}" for name in preview)
+
+            info_notes = []
+            if skipped > 0:
+                info_notes.append(f"⚠️ <b>Mavjud bo'lgani uchun o'tkazildi:</b> <b>{skipped} nafar</b>")
+            if upd_p > 0:
+                info_notes.append(f"🔑 <b>Paroli yangilandi:</b> <b>{upd_p} nafar</b>")
+            extra_text = ("\n" + "\n".join(info_notes)) if info_notes else ""
+
+            response_text = (
+                f"🎉 <b>O'QUVCHILAR RO'YXATI MUVAFFAQIYATLI QABUL QILINDI!</b>\n"
+                f"━━━━━━━━━━━━━━━━━━━━━\n"
+                f"🏠 <b>Sizning sinfingiz:</b> <b>{target_class}</b>\n"
+                f"🧑‍🏫 <b>Mas'ul:</b> <b>{teacher_name}</b>\n"
+                f"➕ <b>Yangi qo'shildi:</b> <b>{added} nafar</b>"
+                f"{extra_text}\n"
+                f"🎓 <b>Sinfdagi jami o'quvchilar:</b> <b>{total_cls} nafar</b>"
+                f"{preview_text}\n\n"
+                f"✅ <i>Tizim bazasi va o'quvchilar monitoringi yangilandi!</i>"
+            )
+            return await status_msg.edit_text(response_text, parse_mode=ParseMode.HTML)
+
+        # 2-HOLAT: SUPER ADMIN YUKLADI
+        # Admin yuklagan bo'lsa: undan avval Sinf, keyin Ustoz so'raladi
+        context.user_data["admin_import"] = {
+            "students": students_found,
+            "file_name": doc.file_name
+        }
+        context.user_data["admin_import_step"] = "waiting_class"
+
+        keyboard = get_admin_class_keyboard(teachers)
+        admin_prompt = (
+            f"✅ <b>Fayl tekshirildi:</b> <b>{total_found} nafar</b> o'quvchi ma'lumoti topildi!\n"
             f"━━━━━━━━━━━━━━━━━━━━━\n"
-            f"🏠 <b>Sinf:</b> <b>{cls_name}</b>\n"
-            f"🧑‍🏫 <b>Mas'ul:</b> <b>{t_name}</b>\n"
-            f"➕ <b>Yangi qo'shildi:</b> <b>{added} nafar</b>"
-            f"{skipped_text}\n"
-            f"🎓 <b>Sinfdagi jami o'quvchilar:</b> <b>{total_cls} nafar</b>"
-            f"{preview_text}\n\n"
-            f"✅ <i>Tizim bazasi va o'quvchilar monitoringi yangilandi!</i>"
+            f"🏢 <b>1-QADAM:</b> Ushbu o'quvchilar <b>qaysi sinfga</b> qo'shilsin?\n\n"
+            f"<i>Quyidagi sinflardan birini tanlang yoki yangi sinf nomini yozib yuboring (Masalan: 8-A):</i>"
         )
-
-        await status_msg.edit_text(response_text, parse_mode=ParseMode.HTML)
+        await status_msg.edit_text(admin_prompt, reply_markup=keyboard, parse_mode=ParseMode.HTML)
 
     except Exception as ex:
         logger.exception("Excel yuklashda xatolik: %s", ex)
@@ -428,6 +608,89 @@ async def document_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 os.remove(temp_file)
             except Exception:
                 pass
+
+
+async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user = update.effective_user
+    text = (update.message.text or "").strip()
+    if not text:
+        return
+
+    step = context.user_data.get("admin_import_step")
+    import_info = context.user_data.get("admin_import")
+
+    if not step or not import_info:
+        return
+
+    teachers = load_json_file(TEACHERS_FILE, default={})
+
+    if step in ("waiting_class", "waiting_class_text"):
+        # Sinf kiritildi
+        context.user_data["admin_import"]["selected_class"] = text
+        context.user_data["admin_import_step"] = "waiting_teacher"
+
+        keyboard = get_admin_teacher_keyboard(teachers)
+        await update.message.reply_text(
+            f"🏠 <b>Tanlangan sinf:</b> <b>{text}</b>\n"
+            f"━━━━━━━━━━━━━━━━━━━━━\n"
+            f"🧑‍🏫 <b>2-QADAM:</b> Ushbu sinfga <b>qaysi ustoz</b> mas'ul etib biriktirilsin?\n\n"
+            f"<i>Quyidagi ustozlardan birini tanlang yoki yangi ism yozib yuboring:</i>",
+            reply_markup=keyboard,
+            parse_mode=ParseMode.HTML
+        )
+
+    elif step in ("waiting_teacher", "waiting_teacher_text"):
+        # Ustoz ismi kiritildi
+        selected_class = import_info.get("selected_class", "Noma'lum")
+        students_found = import_info.get("students", [])
+
+        # Agar kiritilgan ism mavjud ustozlar orasida bo'lsa, uning chat_id sini olamiz
+        t_cid = config.SUPER_ADMIN_ID
+        for tid, t in teachers.items():
+            if t.get("name", "").strip().lower() == text.lower():
+                if tid.isdigit():
+                    t_cid = int(tid)
+                break
+
+        result = save_students_to_database(
+            students_data=students_found,
+            target_class=selected_class,
+            teacher_name=text,
+            teacher_chat_id=t_cid
+        )
+
+        context.user_data.pop("admin_import", None)
+        context.user_data.pop("admin_import_step", None)
+
+        added = result.get("added_count", 0)
+        skipped = result.get("skipped_count", 0)
+        upd_p = result.get("updated_passwords", 0)
+        total_cls = result.get("total_class_students", 0)
+        preview = result.get("preview", [])
+
+        preview_text = ""
+        if preview:
+            preview_text = "\n\n📋 <b>Qo'shilganlardan namunalar:</b>\n" + "\n".join(f"• {html.escape(str(name))}" for name in preview)
+
+        info_notes = []
+        if skipped > 0:
+            info_notes.append(f"⚠️ <b>Mavjud bo'lgani uchun o'tkazildi:</b> <b>{skipped} nafar</b>")
+        if upd_p > 0:
+            info_notes.append(f"🔑 <b>Paroli yangilandi:</b> <b>{upd_p} nafar</b>")
+        extra_text = ("\n" + "\n".join(info_notes)) if info_notes else ""
+
+        response_text = (
+            f"🎉 <b>ADMIN: O'QUVCHILAR MUVAFFAQIYATLI QO'SHILDI!</b>\n"
+            f"━━━━━━━━━━━━━━━━━━━━━\n"
+            f"🏠 <b>Sinf:</b> <b>{selected_class}</b>\n"
+            f"🧑‍🏫 <b>Mas'ul ustoz:</b> <b>{text}</b>\n"
+            f"➕ <b>Yangi qo'shildi:</b> <b>{added} nafar</b>"
+            f"{extra_text}\n"
+            f"🎓 <b>Sinfdagi jami o'quvchilar:</b> <b>{total_cls} nafar</b>"
+            f"{preview_text}\n\n"
+            f"✅ <i>O'quvchilar tizimga kiritildi va monitoringga ulandi!</i>"
+        )
+        await update.message.reply_text(response_text, parse_mode=ParseMode.HTML)
 
 
 def main():
@@ -443,6 +706,7 @@ def main():
     app.add_handler(CommandHandler("shablon", shablon_command))
     app.add_handler(CallbackQueryHandler(button_handler))
     app.add_handler(MessageHandler(filters.Document.ALL, document_handler))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, text_handler))
 
     logger.info("Bot tayyor! Polling boshlanmoqda...")
     app.run_polling()

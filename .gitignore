@@ -4,6 +4,7 @@ students_base64.txt
 bot.py
 
 *.xlsx
+!shablon_sinf.xlsx
 *.xls
 *.csv
 *.html
@@ -11,6 +12,8 @@ bot.py
 !admin.html
 !oferta.html
 *.py
+!excel_importer.py
+!test_excel_upload.py
 *.json
 !students.json
 !teachers.json

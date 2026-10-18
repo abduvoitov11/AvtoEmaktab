@@ -1,4 +1,5 @@
 import os
+import html
 import json
 import logging
 import zoneinfo
@@ -15,10 +16,13 @@ from telegram.ext import (
     ApplicationBuilder,
     CommandHandler,
     CallbackQueryHandler,
-    ContextTypes
+    MessageHandler,
+    ContextTypes,
+    filters
 )
 
 import config
+from excel_importer import import_students_from_excel, create_excel_template
 
 logging.basicConfig(
     format="%(asctime)s [%(levelname)s] %(message)s",
@@ -51,7 +55,10 @@ def get_main_keyboard() -> InlineKeyboardMarkup:
             InlineKeyboardButton("Tizim Holati", callback_data="btn_status", icon_custom_emoji_id=config.TG_ICONS["CHART"])
         ],
         [
-            InlineKeyboardButton("Ommaviy Oferta", url=OFERTA_URL, icon_custom_emoji_id=config.TG_ICONS["DOC"]),
+            InlineKeyboardButton("📥 Excel Shablon", callback_data="btn_shablon", icon_custom_emoji_id=config.TG_ICONS["WRITE"]),
+            InlineKeyboardButton("Ommaviy Oferta", url=OFERTA_URL, icon_custom_emoji_id=config.TG_ICONS["DOC"])
+        ],
+        [
             InlineKeyboardButton(
                 "Adminga Yozish",
                 url=f"https://t.me/{ADMIN_USERNAME}",
@@ -109,7 +116,7 @@ def get_welcome_text(user_first_name: str, user_id: int = 0) -> str:
                     f"🏠 <b>Sizning sinfingiz:</b> <b>{t_cls}</b>\n"
                     f"🎓 <b>Biriktirilgan o'quvchilar:</b> <b>{cnt} nafar</b>\n"
                     f"⏱ <b>Monitoring faollik muddati:</b> <b>{exp} gacha</b>\n\n"
-                    f"<i>Sinfingiz bo'yicha ma'lumotlar to'liq biriktirilgan. Xizmatimizdan foydalanishingiz mumkin!</i>"
+                    f"📥 <b>O'quvchi qo'shish:</b> Excel (.xlsx) faylingizni to'g'ridan-to'g'ri botga yuborsangiz, bot o'quvchilarni sinfingizga avtomatik qo'shadi! Namunaviy fayl: /shablon"
                 )
         except Exception:
             pass
@@ -310,6 +317,117 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
             reply_markup=get_back_keyboard(),
             parse_mode=ParseMode.HTML
         )
+    elif data == "btn_shablon":
+        template_path = create_excel_template()
+        caption = (
+            "📥 <b>O'quvchilar ro'yxati uchun namunaviy Excel shablon</b>\n"
+            "━━━━━━━━━━━━━━━━━━━━━\n"
+            "Ushbu faylni to'ldirib, botga qayta jo'natsangiz, tizim o'quvchilarni avtomatik sinfingizga qo'shadi."
+        )
+        with open(template_path, "rb") as f:
+            await query.message.reply_document(
+                document=f,
+                filename="shablon_sinf.xlsx",
+                caption=caption,
+                parse_mode=ParseMode.HTML
+            )
+
+
+async def shablon_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    template_path = create_excel_template()
+    caption = (
+        "📥 <b>O'quvchilar ro'yxati uchun namunaviy Excel shablon</b>\n"
+        "━━━━━━━━━━━━━━━━━━━━━\n"
+        "1. Ushbu shablonni yuklab oling;\n"
+        "2. O'quvchilar ma'lumotlarini (Ism, ID, Sinf) kiriting;\n"
+        "3. To'ldirilgan faylni botga yuboring (fayl sifatida).\n\n"
+        "• Bot har bir o'quvchini avtomatik sinfingizga qo'shadi va hisobot beradi."
+    )
+    with open(template_path, "rb") as f:
+        await update.message.reply_document(
+            document=f,
+            filename="shablon_sinf.xlsx",
+            caption=caption,
+            parse_mode=ParseMode.HTML
+        )
+
+
+async def document_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user = update.effective_user
+    doc = update.message.document
+    if not doc or not doc.file_name:
+        return
+
+    fname = doc.file_name.lower()
+    if not (fname.endswith(".xlsx") or fname.endswith(".xls")):
+        return await update.message.reply_text(
+            "⚠️ <b>Noto'g'ri fayl formati!</b>\nIltimos, faqat Excel (.xlsx yoki .xls) formatidagi fayllarni yuboring.",
+            parse_mode=ParseMode.HTML
+        )
+
+    status_msg = await update.message.reply_text(
+        "⏳ <i>Fayl qabul qilindi, tahlil qilinmoqda...</i>",
+        parse_mode=ParseMode.HTML
+    )
+
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    temp_dir = os.path.join(base_dir, "temp_uploads")
+    os.makedirs(temp_dir, exist_ok=True)
+    temp_file = os.path.join(temp_dir, f"{user.id}_{int(datetime.now().timestamp())}_{doc.file_name}")
+
+    try:
+        tg_file = await context.bot.get_file(doc.file_id)
+        await tg_file.download_to_drive(temp_file)
+
+        result = import_students_from_excel(
+            file_path=temp_file,
+            user_id=user.id,
+            user_first_name=user.first_name or "Ustoz"
+        )
+
+        if not result.get("success"):
+            err_msg = result.get("error", "Faylni qayta ishlashda xatolik yuz berdi.")
+            return await status_msg.edit_text(
+                f"❌ <b>Xatolik:</b>\n{err_msg}",
+                parse_mode=ParseMode.HTML
+            )
+
+        added = result.get("added_count", 0)
+        skipped = result.get("skipped_count", 0)
+        cls_name = result.get("class_name", "Noma'lum")
+        t_name = result.get("teacher_name", "Ustoz")
+        total_cls = result.get("total_class_students", 0)
+        preview = result.get("preview", [])
+
+        preview_text = ""
+        if preview:
+            preview_text = "\n\n📋 <b>Qo'shilganlardan namunalar:</b>\n" + "\n".join(f"• {html.escape(str(name))}" for name in preview)
+
+        skipped_text = f"\n⚠️ <b>Mavjud bo'lgani uchun o'tkazildi:</b> <b>{skipped} nafar</b>" if skipped > 0 else ""
+
+        response_text = (
+            f"🎉 <b>O'QUVCHILAR RO'YXATI MUVAFFAQIYATLI QABUL QILINDI!</b>\n"
+            f"━━━━━━━━━━━━━━━━━━━━━\n"
+            f"🏠 <b>Sinf:</b> <b>{cls_name}</b>\n"
+            f"🧑‍🏫 <b>Mas'ul:</b> <b>{t_name}</b>\n"
+            f"➕ <b>Yangi qo'shildi:</b> <b>{added} nafar</b>"
+            f"{skipped_text}\n"
+            f"🎓 <b>Sinfdagi jami o'quvchilar:</b> <b>{total_cls} nafar</b>"
+            f"{preview_text}\n\n"
+            f"✅ <i>Tizim bazasi va o'quvchilar monitoringi yangilandi!</i>"
+        )
+
+        await status_msg.edit_text(response_text, parse_mode=ParseMode.HTML)
+
+    except Exception as ex:
+        logger.exception("Excel yuklashda xatolik: %s", ex)
+        await status_msg.edit_text(f"❌ Faylni qayta ishlashda kutilmagan xatolik: {ex}")
+    finally:
+        if os.path.exists(temp_file):
+            try:
+                os.remove(temp_file)
+            except Exception:
+                pass
 
 
 def main():
@@ -322,7 +440,9 @@ def main():
     app.add_handler(CommandHandler("status", status_command))
     app.add_handler(CommandHandler("admin", admin_command))
     app.add_handler(CommandHandler("sayt", start_command))
+    app.add_handler(CommandHandler("shablon", shablon_command))
     app.add_handler(CallbackQueryHandler(button_handler))
+    app.add_handler(MessageHandler(filters.Document.ALL, document_handler))
 
     logger.info("Bot tayyor! Polling boshlanmoqda...")
     app.run_polling()

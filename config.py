@@ -31,6 +31,18 @@ TEACHERS = {
     "2G": {
         "name": "Charos opa",
         "chat_id": 7715340280
+    },
+    "10 - A": {
+        "name": "Zarifa opa",
+        "chat_id": 5679837787
+    },
+    "10-A": {
+        "name": "Zarifa opa",
+        "chat_id": 5679837787
+    },
+    "10A": {
+        "name": "Zarifa opa",
+        "chat_id": 5679837787
     }
 }
 

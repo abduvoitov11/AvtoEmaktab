@@ -112,8 +112,8 @@ def get_welcome_text(user_first_name: str, user_id: int = 0) -> str:
             uid_str = str(user_id)
             if uid_str in teachers and uid_str != str(config.SUPER_ADMIN_ID):
                 t = teachers[uid_str]
-                t_name = t.get("name", user_first_name)
-                t_cls = t.get("class", "")
+                t_name = html.escape(str(t.get("name", user_first_name)))
+                t_cls = html.escape(str(t.get("class", "")))
                 cnt = t.get("students_count", 0)
                 exp = t.get("expires_at", "—")
                 return (
@@ -127,8 +127,9 @@ def get_welcome_text(user_first_name: str, user_id: int = 0) -> str:
                 )
         except Exception:
             pass
+    safe_name = html.escape(str(user_first_name or "Hurmatli Ustoz"))
     return (
-        f"{config.TG_EMOJIS['GRAD']} <b>Assalomu alaykum, {user_first_name}!</b>\n"
+        f"{config.TG_EMOJIS['GRAD']} <b>Assalomu alaykum, {safe_name}!</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━\n"
         f"<b>AvtoEmaktab</b> — eMaktab.uz tizimi uchun aqlli avtomatlashtirish va monitoring rasmiy botiga xush kelibsiz!\n\n"
         f"{config.TG_EMOJIS['LIGHTNING']} <b>Xizmatimiz nima qiladi?</b>\n"

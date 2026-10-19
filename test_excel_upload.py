@@ -22,8 +22,8 @@ def run_tests():
     twb = openpyxl.Workbook()
     tws = twb.active
     tws.append(["T/r", "O'quvchi F.I.SH", "ID raqami", "Sinf"])
-    tws.append([1, "Test O'quvchi 1", "99001", "10 - A"])
-    tws.append([2, "Test O'quvchi 2", "99002", "10 - A"])
+    tws.append([1, "Test O'quvchi 1", "99001", "11 - A"])
+    tws.append([2, "Test O'quvchi 2", "99002", "11 - A"])
     twb.save(test_excel_path)
 
     # Initial count in students.json

@@ -32,15 +32,15 @@ TEACHERS = {
         "name": "Charos opa",
         "chat_id": 7715340280
     },
-    "10 - A": {
+    "11 - A": {
         "name": "Zarifa opa",
         "chat_id": 5679837787
     },
-    "10-A": {
+    "11-A": {
         "name": "Zarifa opa",
         "chat_id": 5679837787
     },
-    "10A": {
+    "11A": {
         "name": "Zarifa opa",
         "chat_id": 5679837787
     }
@@ -280,7 +280,21 @@ STATIC_MAP = {
 }
 
 STATIC_REGEX = re.compile('|'.join(re.escape(k) for k in sorted(STATIC_MAP.keys(), key=len, reverse=True)))
-EMOJI_PATTERN = re.compile(r'[\U00010000-\U0010ffff\u2600-\u27bf\u2300-\u23ff\u2b50\u2b55\u200d\ufe0f]')
+EMOJI_PATTERN = re.compile(
+    r'('
+    r'[\U0001F300-\U0001FAFF]'  # Misc symbols, pictographs, transport, emoticons, symbols ext, geometric shapes ext
+    r'|[\U0001F1E6-\U0001F1FF]' # Flags (regional indicators)
+    r'|[\U0001F004\U0001F0CF]'  # Mahjong, Playing Card
+    r'|[\u2600-\u27bf]'         # Misc symbols, dingbats
+    r'|[\u2300-\u23ff]'         # Misc technical
+    r'|[\u2b00-\u2bff]'         # Misc symbols and arrows
+    r'|[\u25a0-\u25ff]'         # Geometric shapes
+    r'|[\u2190-\u21ff]'         # Arrows
+    r'|[\u2100-\u214f]'         # Letterlike symbols
+    r'|[\u20d0-\u20ff]'         # Combining enclosing keycap
+    r'|[\u200d\ufe0f]'          # ZWJ, variation selector
+    r')'
+)
 
 def clean_custom_emojis(text: str) -> str:
     if not text:

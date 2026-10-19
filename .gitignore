@@ -26,6 +26,7 @@ screenshots/
 *.jpeg
 *.mp4
 *.webm
+video_tutorial/
 !og-image.png
 
 

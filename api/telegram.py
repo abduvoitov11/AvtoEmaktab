@@ -1131,7 +1131,7 @@ def get_status_text() -> str:
     t_jum = daily_sch.get("juma", "18:15")
 
     is_today_active = day_keys[day_idx] in active_days
-    today_time = daily_sch.get(day_keys[day_idx], "17:25") if is_today_active else "Dam olish kuni (Tizim kirmaydi)"
+    today_time = daily_sch.get(day_keys[day_idx], "17:25") if is_today_active else "Dam olish kuni"
 
     return (
         f"{TG_EMOJIS['CHART']} <b>AvtoEmaktab Tizim Monitoringi:</b>\n"
@@ -1143,7 +1143,7 @@ def get_status_text() -> str:
         f"{TG_EMOJIS['BOOK']} <b>Haftalik Ish Grafigi (Dushanba - Juma):</b>\n"
         f"• Dushanba: {t_dush} | Seshanba: {t_sesh}\n"
         f"• Chorshanba: {t_chor} | Payshanba: {t_pay}\n"
-        f"• Juma: {t_jum} | Shanba, Yak: <i>Dam olish (Tizim kirmaydi)</i>\n\n"
+        f"• Juma: {t_jum} | Shanba, Yak: <i>Dam olish kunlari</i>\n\n"
         f"{status_desc}\n\n"
         f"<i>Xizmat serverlari 24/7 rejimida uzluksiz ishlamoqda.</i> {TG_EMOJIS['STRONG']}"
     )
@@ -1167,9 +1167,9 @@ def get_schedule_text() -> str:
     t_jum = daily_sch.get("juma", "18:15")
 
     students = load_students()
-    total_students = len(students) if students else 152
+    total_students = len(students) if students else 151
 
-    # 5 kunga (Dushanba - Juma) adolatli taqsimlash (~30 tadan)
+    # 5 kunga (Dushanba - Juma) adolatli taqsimlash
     c1_base = total_students // 5
     c1_rem = total_students % 5
     c1_counts = [c1_base + (1 if i < c1_rem else 0) for i in range(5)]
@@ -1180,8 +1180,8 @@ def get_schedule_text() -> str:
         ("Chorshanba", t_chor, f"{c1_counts[2]} ta hisob monitoringi", True),
         ("Payshanba", t_pay, f"{c1_counts[3]} ta hisob monitoringi", True),
         ("Juma", t_jum, f"{c1_counts[4]} ta hisob monitoringi", True),
-        ("Shanba", "—", "Dam olish kuni (Tizim kirmaydi)", False),
-        ("Yakshanba", "—", "Dam olish kuni (Tizim kirmaydi)", False)
+        ("Shanba", "—", "Dam olish kuni", False),
+        ("Yakshanba", "—", "Dam olish kuni", False)
     ]
 
     lines = []
@@ -1193,20 +1193,17 @@ def get_schedule_text() -> str:
             lines.append(f"• <b>{d_name}:</b> {d_time}{active_mark}\n  └ <i>💤 {d_note}</i>")
 
     schedule_table = "\n".join(lines)
-    today_time_str = f"soat {schedule_data[day_idx][1]}" if schedule_data[day_idx][3] else "Dam olish kuni (Tizim kirmaydi)"
+    today_time_str = f"soat {schedule_data[day_idx][1]}" if schedule_data[day_idx][3] else "Dam olish kuni"
 
     return (
         f"{TG_EMOJIS['TIMER']} <b>AvtoEmaktab To'liq Monitoring Rejalari:</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━\n"
         f"{TG_EMOJIS['PIN']} <b>Bugungi holat:</b> <b>{today_name} — {today_time_str}</b>\n\n"
-        f"{TG_EMOJIS['BOOK']} <b>Haftalik Ish Vaqtlari Jadvali (5 kunlik o'quv haftasi):</b>\n"
+        f"{TG_EMOJIS['BOOK']} <b>Haftalik Ish Vaqtlari Jadvali:</b>\n"
         f"{schedule_table}\n\n"
-        f"{TG_EMOJIS['SYNC']} <b>5 Kunlik Qamrov Tizimi (Dushanba — Juma):</b>\n"
+        f"{TG_EMOJIS['SYNC']} <b>Haftalik Qamrov Grafigi:</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━\n"
-        f"{TG_EMOJIS['NUM_1']} <b>Dushanbadan Jumagacha:</b>\n"
-        f"Barcha sinflardagi {total_students} ta hisob teng taqsimlanib (kuniga ~{c1_base}-{c1_base+1} tadan), 100% to'liq kirib chiqiladi.\n\n"
-        f"{TG_EMOJIS['NUM_2']} <b>Shanba va Yakshanba:</b>\n"
-        f"Dam olish kunlari tizim kirmaydi. Bu orqali har oy 30% GitHub Actions resurslari tejaladi va bot faolligi to'liq tabiiy ko'rinadi.\n\n"
+        f"Barcha {total_students} ta hisob haftalik dars kunlariga (Dushanbadan Jumagacha) teng taqsimlangan bo'lib, har bir hisobga muntazam kirib chiqiladi.\n\n"
         f"{TG_EMOJIS['SHIELD']} <b>Xavfsizlik va Anti-BAN Rejasi:</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━\n"
         f"• {TG_EMOJIS['SLEEP']} <b>Tungi taqiq:</b> 21:45 dan 07:00 gacha login qilish qat'iyan to'xtatiladi.\n"
@@ -2256,7 +2253,7 @@ async def process_update(update_data: dict):
                         if resp.status in [200, 204]:
                             await msg.reply_text(
                                 f"{TG_EMOJIS['STRONG']} <b>Monitoring darhol ishga tushirildi!</b> {TG_EMOJIS['STRONG']}\n"
-                                "GitHub Actions fon rejimida eMaktabga kirishni boshladi.\n"
+                                "Tizim fon rejimida eMaktabga kirishni boshladi.\n"
                                 "Natijalar birozdan so'ng Telegramga keladi.",
                                 parse_mode=ParseMode.HTML
                             )
@@ -4227,7 +4224,7 @@ class handler(BaseHTTPRequestHandler):
                     "ok": True,
                     "status": 200,
                     "skipped": True,
-                    "message": f"Bugun {today_day.capitalize()} — Grafikka ko'ra dam olish kuni (Tizim kirmaydi). GitHub Actions daqiqalarini tejash uchun monitoring o'tkazib yuborildi."
+                    "message": f"Bugun {today_day.capitalize()} — Grafikka ko'ra dam olish kuni. Monitoring o'tkazib yuborildi."
                 }).encode())
                 return
 
@@ -4269,7 +4266,7 @@ class handler(BaseHTTPRequestHandler):
                     self.wfile.write(json.dumps({
                         "ok": True,
                         "status": resp.status,
-                        "message": "GitHub Actions muvaffaqiyatli ishga tushirildi"
+                        "message": "Monitoring jarayoni muvaffaqiyatli ishga tushirildi"
                     }).encode())
                 return
             except Exception as ex:

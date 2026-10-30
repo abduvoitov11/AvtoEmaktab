@@ -4,18 +4,14 @@
     "seshanba",
     "chorshanba",
     "payshanba",
-    "juma",
-    "shanba",
-    "yakshanba"
+    "juma"
   ],
   "daily_schedule": {
     "dushanba": "16:40",
     "seshanba": "15:45",
     "chorshanba": "16:35",
     "payshanba": "17:50",
-    "juma": "18:15",
-    "shanba": "17:25",
-    "yakshanba": "15:30"
+    "juma": "18:15"
   },
   "cycles": {
     "cycle_1": {
@@ -23,22 +19,10 @@
         "dushanba",
         "seshanba",
         "chorshanba",
-        "payshanba"
+        "payshanba",
+        "juma"
       ],
-      "target": "Barcha 152 ta o'quvchi hisobiga dushanbadan payshanbagacha 100% to'liq kirib chiqiladi (~38 tadan)"
-    },
-    "cycle_2": {
-      "days": [
-        "juma",
-        "shanba",
-        "yakshanba"
-      ],
-      "target": "Juma 15 ta random, Shanba 23 ta random, Yakshanba 20 ta random hisoblar sekin oshib boruvchi tarzda aylanadi",
-      "daily_counts": {
-        "juma": 15,
-        "shanba": 23,
-        "yakshanba": 20
-      }
+      "target": "Barcha 152 ta o'quvchi hisobiga dushanbadan jumagacha 100% to'liq kirib chiqiladi (kuniga ~30 tadan)"
     }
   },
   "random_mode": true,

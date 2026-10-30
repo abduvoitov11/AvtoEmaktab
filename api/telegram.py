@@ -1122,16 +1122,16 @@ def get_status_text() -> str:
     day_names = ["Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma", "Shanba", "Yakshanba"]
 
     sch_data = load_schedule()
+    active_days = [d.lower() for d in sch_data.get("active_days", ["dushanba", "seshanba", "chorshanba", "payshanba", "juma"])]
     daily_sch = sch_data.get("daily_schedule", {})
     t_dush = daily_sch.get("dushanba", "16:40")
     t_sesh = daily_sch.get("seshanba", "15:45")
     t_chor = daily_sch.get("chorshanba", "16:35")
     t_pay = daily_sch.get("payshanba", "17:50")
     t_jum = daily_sch.get("juma", "18:15")
-    t_shan = daily_sch.get("shanba", "17:25")
-    t_yak = daily_sch.get("yakshanba", "15:30")
 
-    today_time = daily_sch.get(day_keys[day_idx], "17:25")
+    is_today_active = day_keys[day_idx] in active_days
+    today_time = daily_sch.get(day_keys[day_idx], "17:25") if is_today_active else "Dam olish kuni (Tizim kirmaydi)"
 
     return (
         f"{TG_EMOJIS['CHART']} <b>AvtoEmaktab Tizim Monitoringi:</b>\n"
@@ -1140,10 +1140,10 @@ def get_status_text() -> str:
         f"Sana: <b>{now.strftime('%Y-%m-%d')}</b>\n"
         f"Holat: {status_badge}\n\n"
         f"{TG_EMOJIS['PIN']} <b>Bugungi ishga tushish vaqti:</b> <b>{today_time} ({day_names[day_idx]})</b>\n\n"
-        f"{TG_EMOJIS['BOOK']} <b>Haftalik Maxsus Ish Grafigi:</b>\n"
+        f"{TG_EMOJIS['BOOK']} <b>Haftalik Ish Grafigi (Dushanba - Juma):</b>\n"
         f"• Dushanba: {t_dush} | Seshanba: {t_sesh}\n"
         f"• Chorshanba: {t_chor} | Payshanba: {t_pay}\n"
-        f"• Juma: {t_jum} | Shanba: {t_shan} | Yakshanba: {t_yak}\n\n"
+        f"• Juma: {t_jum} | Shanba, Yak: <i>Dam olish (Tizim kirmaydi)</i>\n\n"
         f"{status_desc}\n\n"
         f"<i>Xizmat serverlari 24/7 rejimida uzluksiz ishlamoqda.</i> {TG_EMOJIS['STRONG']}"
     )
@@ -1154,60 +1154,59 @@ def get_schedule_text() -> str:
     now = datetime.now(tashkent_tz)
     day_idx = now.weekday()
     day_names = ["Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma", "Shanba", "Yakshanba"]
+    day_keys = ["dushanba", "seshanba", "chorshanba", "payshanba", "juma", "shanba", "yakshanba"]
     today_name = day_names[day_idx]
 
     sch_data = load_schedule()
+    active_days = [d.lower() for d in sch_data.get("active_days", ["dushanba", "seshanba", "chorshanba", "payshanba", "juma"])]
     daily_sch = sch_data.get("daily_schedule", {})
     t_dush = daily_sch.get("dushanba", "16:40")
     t_sesh = daily_sch.get("seshanba", "15:45")
     t_chor = daily_sch.get("chorshanba", "16:35")
     t_pay = daily_sch.get("payshanba", "17:50")
     t_jum = daily_sch.get("juma", "18:15")
-    t_shan = daily_sch.get("shanba", "17:25")
-    t_yak = daily_sch.get("yakshanba", "15:30")
 
     students = load_students()
-    total_students = len(students) if students else 106
+    total_students = len(students) if students else 152
 
-    c1_base = total_students // 4
-    c1_rem = total_students % 4
-    c1_counts = [c1_base + (1 if i < c1_rem else 0) for i in range(4)]
-
-    c2_base = total_students // 3
-    c2_rem = total_students % 3
-    c2_counts = [c2_base + (1 if i < c2_rem else 0) for i in range(3)]
+    # 5 kunga (Dushanba - Juma) adolatli taqsimlash (~30 tadan)
+    c1_base = total_students // 5
+    c1_rem = total_students % 5
+    c1_counts = [c1_base + (1 if i < c1_rem else 0) for i in range(5)]
 
     schedule_data = [
-        ("Dushanba", t_dush, f"1-tsikl boshlanishi ({c1_counts[0]} ta hisob)"),
-        ("Seshanba", t_sesh, f"1-tsikl davomi ({c1_counts[1]} ta hisob)"),
-        ("Chorshanba", t_chor, f"1-tsikl davomi ({c1_counts[2]} ta hisob)"),
-        ("Payshanba", t_pay, f"1-tsikl yakuni ({c1_counts[3]} ta hisob)"),
-        ("Juma", t_jum, f"2-tsikl boshlanishi ({c2_counts[0]} ta hisob)"),
-        ("Shanba", t_shan, f"2-tsikl davomi ({c2_counts[1]} ta hisob)"),
-        ("Yakshanba", t_yak, f"2-tsikl yakuni ({c2_counts[2]} ta hisob)")
+        ("Dushanba", t_dush, f"{c1_counts[0]} ta hisob monitoringi", True),
+        ("Seshanba", t_sesh, f"{c1_counts[1]} ta hisob monitoringi", True),
+        ("Chorshanba", t_chor, f"{c1_counts[2]} ta hisob monitoringi", True),
+        ("Payshanba", t_pay, f"{c1_counts[3]} ta hisob monitoringi", True),
+        ("Juma", t_jum, f"{c1_counts[4]} ta hisob monitoringi", True),
+        ("Shanba", "—", "Dam olish kuni (Tizim kirmaydi)", False),
+        ("Yakshanba", "—", "Dam olish kuni (Tizim kirmaydi)", False)
     ]
 
     lines = []
-    for idx, (d_name, d_time, d_note) in enumerate(schedule_data):
-        if idx == day_idx:
-            lines.append(f"• <b>{d_name}: {d_time}</b> {TG_EMOJIS['STATUS_ACTIVE']} <b>[BUGUN]</b>\n  └ <i>{d_note}</i>")
+    for idx, (d_name, d_time, d_note, is_active) in enumerate(schedule_data):
+        active_mark = f" {TG_EMOJIS['STATUS_ACTIVE']} <b>[BUGUN]</b>" if idx == day_idx else ""
+        if is_active:
+            lines.append(f"• <b>{d_name}: {d_time}</b>{active_mark}\n  └ <i>{d_note}</i>")
         else:
-            lines.append(f"• <b>{d_name}:</b> {d_time}\n  └ <i>{d_note}</i>")
+            lines.append(f"• <b>{d_name}:</b> {d_time}{active_mark}\n  └ <i>💤 {d_note}</i>")
 
     schedule_table = "\n".join(lines)
+    today_time_str = f"soat {schedule_data[day_idx][1]}" if schedule_data[day_idx][3] else "Dam olish kuni (Tizim kirmaydi)"
 
     return (
         f"{TG_EMOJIS['TIMER']} <b>AvtoEmaktab To'liq Monitoring Rejalari:</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━\n"
-        f"{TG_EMOJIS['PIN']} <b>Bugungi navbat:</b> <b>{today_name} — soat {schedule_data[day_idx][1]}</b>\n\n"
-        f"{TG_EMOJIS['BOOK']} <b>Haftalik Ish Vaqtlari Jadvali:</b>\n"
+        f"{TG_EMOJIS['PIN']} <b>Bugungi holat:</b> <b>{today_name} — {today_time_str}</b>\n\n"
+        f"{TG_EMOJIS['BOOK']} <b>Haftalik Ish Vaqtlari Jadvali (5 kunlik o'quv haftasi):</b>\n"
         f"{schedule_table}\n\n"
-        f"{TG_EMOJIS['SYNC']} <b>2 Bosqichli (Tsikl) Qamrov Tizimi:</b>\n"
+        f"{TG_EMOJIS['SYNC']} <b>5 Kunlik Qamrov Tizimi (Dushanba — Juma):</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━\n"
-        f"{TG_EMOJIS['NUM_1']} <b>1-Tsikl (Dushanba — Payshanba):</b>\n"
-        f"Dushanbadan payshanbagacha barcha sinflardagi jami {total_students} ta o'quvchi hisobiga 100% to'liq kirib chiqiladi.\n\n"
-        f"{TG_EMOJIS['NUM_2']} <b>2-Tsikl (Juma — Yakshanba):</b>\n"
-        f"Juma kuni qayta sekin boshlanib, yakshanba kuniga qadar barcha hisoblar yana bir bor to'liq aylanadi.\n\n"
+        f"{TG_EMOJIS['NUM_1']} <b>Dushanbadan Jumagacha:</b>\n"
+        f"Barcha sinflardagi {total_students} ta hisob teng taqsimlanib (kuniga ~{c1_base}-{c1_base+1} tadan), 100% to'liq kirib chiqiladi.\n\n"
+        f"{TG_EMOJIS['NUM_2']} <b>Shanba va Yakshanba:</b>\n"
+        f"Dam olish kunlari tizim kirmaydi. Bu orqali har oy 30% GitHub Actions resurslari tejaladi va bot faolligi to'liq tabiiy ko'rinadi.\n\n"
         f"{TG_EMOJIS['SHIELD']} <b>Xavfsizlik va Anti-BAN Rejasi:</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━\n"
         f"• {TG_EMOJIS['SLEEP']} <b>Tungi taqiq:</b> 21:45 dan 07:00 gacha login qilish qat'iyan to'xtatiladi.\n"
@@ -4215,6 +4214,20 @@ class handler(BaseHTTPRequestHandler):
                 self.wfile.write(json.dumps({
                     "ok": False,
                     "error": "QAT'IY TUNGI TAQIQ (21:45 - 07:00) FAOL! Tungi soatlarda monitoring qilish taqiqlangan."
+                }).encode())
+                return
+
+            sch_data = load_schedule()
+            active_days = [d.lower() for d in sch_data.get("active_days", ["dushanba", "seshanba", "chorshanba", "payshanba", "juma"])]
+            day_keys = ["dushanba", "seshanba", "chorshanba", "payshanba", "juma", "shanba", "yakshanba"]
+            today_day = day_keys[now_dt.weekday()]
+            force_flag = "force=true" in self.path.lower()
+            if today_day not in active_days and not force_flag:
+                self.wfile.write(json.dumps({
+                    "ok": True,
+                    "status": 200,
+                    "skipped": True,
+                    "message": f"Bugun {today_day.capitalize()} — Grafikka ko'ra dam olish kuni (Tizim kirmaydi). GitHub Actions daqiqalarini tejash uchun monitoring o'tkazib yuborildi."
                 }).encode())
                 return
 

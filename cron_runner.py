@@ -279,13 +279,21 @@ def generate_weekly_schedule(classes_or_accounts, year: int, week: int, active_d
             classes.setdefault(acc.get("sinf", "default"), []).append(acc)
 
     if not active_days:
-        active_days = [0, 1, 2, 3, 4, 5, 6]
+        active_days = [0, 1, 2, 3, 4]
 
-    # 1-Sikl: Dushanba - Payshanba (0, 1, 2, 3) -> 100% to'liq kirib chiqiladi (~38 tadan)
-    # Har bir sinf 4 kunga adolatli taqsimlanadi
-    cycle1_days = [d for d in [0, 1, 2, 3] if d in active_days]
+    # 1-Sikl: Faol kunlar (Dushanba - Juma) bo'yicha 100% to'liq taqsimlash
+    day_name_to_idx = {
+        "dushanba": 0, "seshanba": 1, "chorshanba": 2, "payshanba": 3,
+        "juma": 4, "shanba": 5, "yakshanba": 6
+    }
+    if sch_cfg and "cycles" in sch_cfg and "cycle_1" in sch_cfg["cycles"]:
+        c1_names = sch_cfg["cycles"]["cycle_1"].get("days", [])
+        c1_idxs = [day_name_to_idx[d.lower()] for d in c1_names if d.lower() in day_name_to_idx]
+        cycle1_days = [d for d in c1_idxs if d in active_days]
+    else:
+        cycle1_days = [d for d in active_days if d in [0, 1, 2, 3, 4]]
     if not cycle1_days:
-        cycle1_days = [d for d in active_days if d < 4] or active_days
+        cycle1_days = active_days
 
     rng1 = random.Random(year * 10000 + week * 10 + 1)
     for sinf_name, acc_list in classes.items():
@@ -299,34 +307,35 @@ def generate_weekly_schedule(classes_or_accounts, year: int, week: int, active_d
     for d in cycle1_days:
         rng1.shuffle(days[d])
 
-    # 2-Sikl: Juma, Shanba, Yakshanba (4, 5, 6)
-    # Standart: Juma: 15 ta random, Shanba: 23 ta random, Yakshanba: 20 ta random
-    weekend_targets = [(4, 15), (5, 23), (6, 20)]
+    # 2-Sikl (agar faol kunlar orasida hafta oxiri yoki qo'shimcha kunlar mavjud bo'lsa)
+    weekend_targets = []
     if sch_cfg and "cycles" in sch_cfg and "cycle_2" in sch_cfg["cycles"]:
         c2_counts = sch_cfg["cycles"]["cycle_2"].get("daily_counts", {})
         day_key_map = {4: "juma", 5: "shanba", 6: "yakshanba"}
         weekend_targets = [
             (d, int(c2_counts.get(day_key_map[d], default_cnt)))
-            for d, default_cnt in [(4, 15), (5, 23), (6, 20)]
+            for d, default_cnt in [(5, 23), (6, 20)]
+            if d in active_days and d not in cycle1_days
         ]
 
-    rng2 = random.Random(year * 10000 + week * 10 + 2)
-    pool = list(all_accounts)
-    rng2.shuffle(pool)
+    if weekend_targets:
+        rng2 = random.Random(year * 10000 + week * 10 + 2)
+        pool = list(all_accounts)
+        rng2.shuffle(pool)
 
-    cursor = 0
-    for d, target_count in weekend_targets:
-        if d in active_days:
-            needed = min(target_count, len(all_accounts))
-            if cursor + needed <= len(pool):
-                chosen = pool[cursor:cursor + needed]
-                cursor += needed
-            else:
-                remaining = pool[cursor:]
-                rng2.shuffle(pool)
-                cursor = needed - len(remaining)
-                chosen = remaining + pool[:cursor]
-            days[d] = chosen
+        cursor = 0
+        for d, target_count in weekend_targets:
+            if d in active_days and d not in cycle1_days:
+                needed = min(target_count, len(all_accounts))
+                if cursor + needed <= len(pool):
+                    chosen = pool[cursor:cursor + needed]
+                    cursor += needed
+                else:
+                    remaining = pool[cursor:]
+                    rng2.shuffle(pool)
+                    cursor = needed - len(remaining)
+                    chosen = remaining + pool[:cursor]
+                days[d] = chosen
 
     return days
 
@@ -1042,8 +1051,8 @@ async def run():
                 if active_days:
                     active_weekdays = [day_name_to_idx[d.lower()] for d in active_days if d.lower() in day_name_to_idx]
                 day_name_uz = day_names.get(weekday, "").lower()
-                if active_days and (day_name_uz not in [d.lower() for d in active_days]) and not force_run:
-                    logger.info(f"Bugun {day_name_uz.upper()} — Admin grafik sozlamalariga ko'ra dam olish kuni. eMaktabga kirish to'xtatildi.")
+                if active_days and (day_name_uz not in [d.lower() for d in active_days]) and (custom_day == "auto" or not force_run):
+                    logger.info(f"Bugun {day_name_uz.upper()} — Admin grafik sozlamalariga ko'ra dam olish kuni (Tizim kirmaydi). eMaktabga kirish to'xtatildi.")
                     return
         except Exception as e:
             logger.warning(f"schedule_config.json tekshirishda ogohlantirish: {e}")

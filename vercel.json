@@ -48,6 +48,13 @@
     { "src": "/system", "dest": "/admin.html" },
     { "src": "/backup", "dest": "/admin.html" },
     { "src": "/auth", "dest": "/admin.html" },
+    { "src": "/admin.php", "dest": "/admin.html" },
+    { "src": "/wp-admin", "dest": "/admin.html" },
+    { "src": "/api/admin", "dest": "/admin.html" },
+    { "src": "/config", "dest": "/admin.html" },
+    { "src": "/env", "dest": "/admin.html" },
+    { "src": "/\\.env", "dest": "/admin.html" },
+    { "src": "/api/secret", "dest": "/admin.html" },
     {
       "src": "/(.*)",
       "dest": "/$1"

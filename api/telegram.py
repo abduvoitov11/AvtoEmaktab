@@ -4746,11 +4746,23 @@ class handler(BaseHTTPRequestHandler):
             }).encode())
             return
 
-        # Har qanday foydalanuvchi yoki brauzer /api/telegram ga kirsa, uni darhol /admin qo'rqituvchi ekraniga yo'naltiramiz:
-        self.send_response(302)
+        # Har qanday foydalanuvchi yoki brauzer /api/telegram ga kirsa, uni darhol /admin sahifasiga yo'naltiramiz:
+        redirect_html = (
+            "<!DOCTYPE html><html><head>"
+            "<meta charset='utf-8'>"
+            "<meta http-equiv='refresh' content='0;url=/admin'>"
+            "<script>window.location.replace('/admin');</script>"
+            "</head><body style='background:#0d1117;color:#ff4757;text-align:center;padding:50px;font-family:sans-serif;'>"
+            "<p>[XAVFSIZLIK]: Ruxsatsiz murojaat. /admin sahifasiga yo'naltirilmoqda...</p>"
+            "<script>window.location.replace('/admin');</script>"
+            "</body></html>"
+        )
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Location", "/admin")
         self.send_header("Access-Control-Allow-Origin", "*")
         self.end_headers()
+        self.wfile.write(redirect_html.encode("utf-8"))
 
     def do_POST(self):
         try:

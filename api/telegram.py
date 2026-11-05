@@ -685,7 +685,6 @@ def save_active_bans(bans_data):
     try:
         with open(IP_BANS_FILE, "w", encoding="utf-8") as f:
             json.dump(bans_data, f, ensure_ascii=False, indent=2)
-        sync_file_to_github("ip_bans.json", bans_data, "security: update ip bans")
     except Exception as ex:
         logger.warning(f"Could not persist ip bans: {ex}")
 

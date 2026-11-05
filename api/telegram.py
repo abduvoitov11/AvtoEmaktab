@@ -4593,7 +4593,7 @@ class handler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-GitHub-PAT, X-Admin-Key")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-GitHub-PAT, X-Admin-Key, X-Telegram-Bot-Api-Secret-Token")
         self.end_headers()
 
     def do_GET(self):
@@ -5484,6 +5484,27 @@ class handler(BaseHTTPRequestHandler):
                     self.wfile.write(json.dumps({"ok": True, "teachers": teachers, "synced": synced}).encode())
                 else:
                     self.wfile.write(json.dumps({"ok": False, "error": "Ustoz topilmadi"}).encode())
+                return
+
+            # Telegram Webhook Secret Token tekshiruvi (Anti-Spoofing):
+            telegram_secret = getattr(config, "TELEGRAM_WEBHOOK_SECRET", "AvtoEmaktab_Sec_7f8c9b2a1e3d4f5061728394a5b6c7d8")
+            received_secret = self.headers.get("X-Telegram-Bot-Api-Secret-Token", "").strip()
+
+            if telegram_secret and received_secret != telegram_secret:
+                client_ip = self.headers.get("x-forwarded-for", "").split(",")[0].strip() or self.client_address[0]
+                logger.warning(f"XAVFSIZLIK: Ruxsatsiz Webhook so'rovi to'xtatildi! IP: {client_ip}")
+                record_security_incident(
+                    0,
+                    f"Fake-Telegram-Webhook ({client_ip})",
+                    "webhook_intruder",
+                    f"Missing or invalid secret token: {received_secret[:10]}...",
+                    "WEBHOOK_SPOOFING_ATTACK"
+                )
+                self.send_response(403)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                self.wfile.write(json.dumps({"ok": False, "error": "Ruxsatsiz murojaat (Invalid Webhook Secret)!"}).encode())
                 return
 
             loop = asyncio.new_event_loop()

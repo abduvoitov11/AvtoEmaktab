@@ -36,16 +36,37 @@
             overflow-x: hidden;
         }
 
-                #accessDeniedScreen {
+        .siren-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 99999;
+            background: radial-gradient(circle at 50% 50%, rgba(255, 0, 50, 0.35) 0%, rgba(255, 0, 0, 0.12) 60%, transparent 100%);
+            animation: sirenFlash 0.8s infinite alternate ease-in-out;
+            display: none;
+        }
+
+        @keyframes sirenFlash {
+            0% { opacity: 0.15; }
+            50% { opacity: 0.95; }
+            100% { opacity: 0.15; }
+        }
+
+        #accessDeniedScreen {
             display: none;
             width: 100%;
             max-width: 600px;
             padding: 24px 16px;
             text-align: center;
             perspective: 1000px;
+            position: relative;
+            z-index: 10;
         }
 
-                .vault-wrapper {
+        .vault-wrapper {
             width: 120px;
             height: 120px;
             margin: 0 auto 24px;
@@ -64,13 +85,17 @@
             position: absolute;
             width: 120px;
             height: 120px;
-            background: rgba(255, 20, 50, 0.1);
+            background: rgba(255, 20, 50, 0.12);
             border: 2px solid #ff3838;
             box-shadow: 0 0 25px rgba(255, 56, 56, 0.5), inset 0 0 25px rgba(255, 56, 56, 0.3);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 32px;
+            font-size: 14px;
+            font-weight: 900;
+            letter-spacing: 1.5px;
+            color: #ff4757;
+            text-shadow: 0 0 10px #ff3838;
             backdrop-filter: blur(4px);
         }
 
@@ -86,13 +111,13 @@
             100% { transform: rotateX(15deg) rotateY(360deg); }
         }
 
-                .glitch-title {
-            font-size: 38px;
+        .glitch-title {
+            font-size: 34px;
             font-weight: 900;
             color: #fff;
             text-transform: uppercase;
             position: relative;
-            letter-spacing: 4px;
+            letter-spacing: 3px;
             text-shadow: 0 0 20px var(--danger), 0 0 40px var(--danger);
             animation: glitch 2.5s infinite;
         }
@@ -107,37 +132,56 @@
         }
 
         .sub-title {
-            font-size: 14px;
+            font-size: 13px;
             color: #ff6b6b;
             letter-spacing: 2px;
             margin-top: 6px;
             text-transform: uppercase;
-            font-weight: 600;
+            font-weight: 700;
         }
 
-                .terminal-box {
+        .terminal-box {
             background: #090d13;
-            border: 1px solid rgba(255, 56, 56, 0.4);
+            border: 1px solid rgba(255, 56, 56, 0.45);
             border-radius: 10px;
             padding: 16px;
             margin-top: 24px;
             text-align: left;
-            box-shadow: 0 0 30px rgba(0,0,0,0.8), 0 0 15px rgba(255, 56, 56, 0.15);
+            box-shadow: 0 0 35px rgba(0,0,0,0.85), 0 0 20px rgba(255, 56, 56, 0.2);
             font-size: 12px;
             color: #8b949e;
             line-height: 1.7;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .terminal-box::after {
+            content: "";
+            position: absolute;
+            top: -100%;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg, transparent, rgba(255, 56, 56, 0.18), transparent);
+            animation: radarSweep 2.5s infinite linear;
+            pointer-events: none;
+        }
+
+        @keyframes radarSweep {
+            0% { top: -100%; }
+            100% { top: 100%; }
         }
 
         .terminal-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            border-bottom: 1px solid rgba(255, 56, 56, 0.2);
+            border-bottom: 1px solid rgba(255, 56, 56, 0.25);
             padding-bottom: 8px;
             margin-bottom: 12px;
             font-size: 11px;
             color: #ff4757;
-            font-weight: 700;
+            font-weight: 800;
             letter-spacing: 1px;
         }
 
@@ -146,17 +190,64 @@
             justify-content: space-between;
             padding: 3px 0;
             border-bottom: 1px dashed rgba(255, 255, 255, 0.05);
+            font-size: 11.5px;
         }
 
         .terminal-line span.val {
             color: #f1f2f6;
             font-weight: 600;
             font-family: monospace;
+            text-align: right;
+            max-width: 60%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
         .terminal-line span.danger-val {
             color: #ff4757;
-            font-weight: 700;
+            font-weight: 800;
+            font-family: monospace;
+        }
+
+        .countdown-alert-box {
+            background: rgba(255, 56, 56, 0.12);
+            border: 1px solid rgba(255, 56, 56, 0.5);
+            border-radius: 8px;
+            padding: 12px 14px;
+            margin-top: 18px;
+            text-align: center;
+            box-shadow: 0 0 20px rgba(255, 56, 56, 0.18);
+        }
+
+        .countdown-badge {
+            display: inline-block;
+            font-size: 10.5px;
+            font-weight: 800;
+            color: #fff;
+            background: #ff3838;
+            padding: 2px 8px;
+            border-radius: 4px;
+            letter-spacing: 1.2px;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+        }
+
+        .countdown-text {
+            font-size: 12px;
+            font-weight: 600;
+            color: #ffb8b8;
+            letter-spacing: 0.4px;
+        }
+
+        .countdown-timer-val {
+            font-size: 16px;
+            font-weight: 900;
+            color: #fff;
+            font-family: monospace;
+            text-shadow: 0 0 10px #ff3838;
+            margin-top: 6px;
+            letter-spacing: 1px;
         }
 
         .warning-footer {
@@ -571,40 +662,50 @@
         <p style="font-size:13px; color:#8b949e; letter-spacing:1px;">XAVFSIZLIK PROTOKOLI TEKSHIRILMOQDA...</p>
     </div>
 
-        <div id="accessDeniedScreen">
+    <div id="sirenOverlay" class="siren-overlay"></div>
+
+    <div id="accessDeniedScreen">
         <div class="vault-wrapper">
             <div class="cube">
-                <div class="cube-face front">🔒</div>
-                <div class="cube-face back">⛔</div>
-                <div class="cube-face right">🛑</div>
-                <div class="cube-face left">🔐</div>
-                <div class="cube-face top">403</div>
-                <div class="cube-face bottom">DENIED</div>
+                <div class="cube-face front">[BREACH]</div>
+                <div class="cube-face back">[DENIED]</div>
+                <div class="cube-face right">[LOCKED]</div>
+                <div class="cube-face left">[TRACKED]</div>
+                <div class="cube-face top">[403]</div>
+                <div class="cube-face bottom">[ALERT]</div>
             </div>
         </div>
 
         <h1 class="glitch-title">403 FORBIDDEN</h1>
-        <p class="sub-title">Kirish Qat'iyan Taqiqlangan</p>
+        <p class="sub-title">Ruxsatsiz Kirish Qat'iyan Taqiqlangan</p>
 
         <div class="terminal-box">
             <div class="terminal-header">
                 <span>[SECURITY_SHIELD_V4_ACTIVE]</span>
-                <span>● LEVEL 5 BREACH</span>
+                <span>[CRITICAL] LEVEL 5 BREACH</span>
             </div>
             <div class="terminal-line">
                 <span>Xavfsizlik Holati:</span>
                 <span class="danger-val">BLOKLANDI (ACCESS_REJECTED)</span>
             </div>
             <div class="terminal-line">
-                <span>Ruxsat Darajasi:</span>
-                <span class="val">Root Admin Required</span>
+                <span>Protokol Holati:</span>
+                <span class="danger-val">KRITIK CHEKLOV (LOCKDOWN)</span>
+            </div>
+            <div class="terminal-line">
+                <span>Talab Qilingan Imtiyoz:</span>
+                <span class="val">Root Super Admin Required</span>
             </div>
             <div class="terminal-line">
                 <span>Sizning IP Manzilingiz:</span>
                 <span class="val" id="disp_ip">Aniqlanmoqda...</span>
             </div>
             <div class="terminal-line">
-                <span>Provayder (ISP):</span>
+                <span>Joylashuv (Geo):</span>
+                <span class="val" id="disp_geo">Aniqlanmoqda...</span>
+            </div>
+            <div class="terminal-line">
+                <span>Provayder (ISP/ASN):</span>
                 <span class="val" id="disp_isp">Skanerlanmoqda...</span>
             </div>
             <div class="terminal-line">
@@ -612,13 +713,31 @@
                 <span class="val" id="disp_os">Tahlil qilinmoqda...</span>
             </div>
             <div class="terminal-line">
-                <span>GPU Renderer:</span>
+                <span>Ekran O'lchami:</span>
+                <span class="val" id="disp_screen">Olinmoqda...</span>
+            </div>
+            <div class="terminal-line">
+                <span>Apparat Uskuna (CPU/RAM):</span>
+                <span class="val" id="disp_hw">Skanerlanmoqda...</span>
+            </div>
+            <div class="terminal-line">
+                <span>Batareya / Quvvat:</span>
+                <span class="val" id="disp_battery">Tekshirilmoqda...</span>
+            </div>
+            <div class="terminal-line">
+                <span>GPU Video Drayver:</span>
                 <span class="val" id="disp_gpu">Olinmoqda...</span>
             </div>
             <div class="terminal-line">
                 <span>Raqamli Dalil Qayd ID:</span>
                 <span class="danger-val" id="disp_dalil">#DALIL-INIT</span>
             </div>
+        </div>
+
+        <div class="countdown-alert-box">
+            <div class="countdown-badge">[OGOHLANTIRISH] TIZIM PROTOKOLI</div>
+            <div class="countdown-text">Kiber-dalillar server logiga va xavfsizlik bazasiga muhrlandi.</div>
+            <div class="countdown-timer-val">IP BLOKLANISHIGA QOLGAN VAQT: <span id="countdownTimer">10s</span></div>
         </div>
 
         <p class="warning-footer">
@@ -922,25 +1041,116 @@
         }
     });
 
+    let sirenCtx = null;
+    let sirenOsc = null;
+    let sirenGain = null;
+    let sirenActive = false;
+
+    function playCyberSiren() {
+        if (sirenActive) return;
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            sirenCtx = new AudioCtx();
+            if (sirenCtx.state === 'suspended') {
+                sirenCtx.resume();
+            }
+
+            sirenGain = sirenCtx.createGain();
+            sirenGain.gain.setValueAtTime(0.15, sirenCtx.currentTime);
+            sirenGain.connect(sirenCtx.destination);
+
+            sirenOsc = sirenCtx.createOscillator();
+            sirenOsc.type = 'sawtooth';
+            sirenOsc.connect(sirenGain);
+
+            const now = sirenCtx.currentTime;
+            for (let i = 0; i < 30; i++) {
+                sirenOsc.frequency.setValueAtTime(650, now + (i * 0.9));
+                sirenOsc.frequency.exponentialRampToValueAtTime(1150, now + (i * 0.9) + 0.45);
+                sirenOsc.frequency.exponentialRampToValueAtTime(650, now + (i * 0.9) + 0.9);
+            }
+
+            sirenOsc.start();
+            sirenActive = true;
+        } catch (e) {
+            console.warn("Siren audio:", e);
+        }
+    }
+
+    function triggerIntimidationEffects() {
+        const overlay = document.getElementById("sirenOverlay");
+        if (overlay) overlay.style.display = "block";
+
+        if (navigator.vibrate) {
+            try {
+                navigator.vibrate([400, 150, 400, 150, 800, 200, 400, 150, 400]);
+            } catch (e) {}
+        }
+
+        playCyberSiren();
+        const enableAudioOnInteraction = () => {
+            playCyberSiren();
+            if (navigator.vibrate) {
+                try {
+                    navigator.vibrate([300, 100, 300, 100, 600]);
+                } catch (e) {}
+            }
+            window.removeEventListener('click', enableAudioOnInteraction);
+            window.removeEventListener('touchstart', enableAudioOnInteraction);
+            window.removeEventListener('keydown', enableAudioOnInteraction);
+        };
+        window.addEventListener('click', enableAudioOnInteraction, { once: true });
+        window.addEventListener('touchstart', enableAudioOnInteraction, { once: true });
+        window.addEventListener('keydown', enableAudioOnInteraction, { once: true });
+
+        let countdownSec = 10;
+        const timerEl = document.getElementById("countdownTimer");
+        const cdInterval = setInterval(() => {
+            countdownSec--;
+            if (timerEl) {
+                if (countdownSec > 0) {
+                    timerEl.innerText = countdownSec + "s";
+                } else {
+                    timerEl.innerText = "0s [TO'LIQ BLOKLANDI]";
+                    timerEl.style.color = "#ff3838";
+                    clearInterval(cdInterval);
+                }
+            }
+        }, 1000);
+    }
+
     async function collectVisitorForensics() {
         const data = {
             url: window.location.href,
             referrer: document.referrer || "Direct",
-            screen: window.screen.width + "x" + window.screen.height,
+            screen: window.screen.width + "x" + window.screen.height + " (" + (window.screen.colorDepth || 24) + "-bit)",
             platform: navigator.platform || 'Unknown',
             userAgent: navigator.userAgent,
             gpu: 'Unknown',
+            cores: navigator.hardwareConcurrency || 'Standart',
+            ram: navigator.deviceMemory ? (navigator.deviceMemory + ' GB') : 'Standart',
+            battery: 'Aniqlanmadi',
             ip: 'Unknown',
+            city: '',
+            country: '',
             org: 'Unknown',
-            dalil_id: "DALIL-" + Date.now()
+            dalil_id: "DALIL-UZ-" + Date.now().toString(36).toUpperCase()
         };
 
         try {
+            if (navigator.getBattery) {
+                const batt = await navigator.getBattery();
+                data.battery = Math.round(batt.level * 100) + '%' + (batt.charging ? ' (Zaryadlanmoqda)' : ' (Avtonom)');
+            }
+        } catch (e) {}
+
+        try {
             const canvas = document.createElement('canvas');
-            const gl = canvas.getContext('webgl');
+            const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
             if (gl) {
                 const dbg = gl.getExtension('WEBGL_debug_renderer_info');
-                if (dbg) data.gpu = gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL);
+                if (dbg) data.gpu = gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || 'WebGL Supported';
             }
         } catch (e) {}
 
@@ -948,10 +1158,10 @@
             const res = await fetch('https://ipapi.co/json/');
             if (res.ok) {
                 const j = await res.json();
-                data.ip = j.ip;
-                data.city = j.city;
-                data.country = j.country_name;
-                data.org = j.org;
+                data.ip = j.ip || data.ip;
+                data.city = j.city || '';
+                data.country = j.country_name || '';
+                data.org = j.org || data.org;
             }
         } catch (e) {}
 
@@ -989,12 +1199,19 @@
             deniedEl.style.display = "block";
             mainEl.style.display = "none";
 
+            triggerIntimidationEffects();
+
             collectVisitorForensics().then(f => {
-                document.getElementById("disp_ip").innerText = f.ip + (f.city ? ` (${f.city})` : '');
-                document.getElementById("disp_isp").innerText = f.org;
-                document.getElementById("disp_os").innerText = f.platform;
-                document.getElementById("disp_gpu").innerText = f.gpu.substring(0, 30);
-                document.getElementById("disp_dalil").innerText = "#" + f.dalil_id;
+                const geoText = (f.city || f.country) ? `${f.city ? f.city + ', ' : ''}${f.country}` : 'Aniqlanmadi';
+                if (document.getElementById("disp_ip")) document.getElementById("disp_ip").innerText = f.ip;
+                if (document.getElementById("disp_geo")) document.getElementById("disp_geo").innerText = geoText;
+                if (document.getElementById("disp_isp")) document.getElementById("disp_isp").innerText = f.org;
+                if (document.getElementById("disp_os")) document.getElementById("disp_os").innerText = f.platform;
+                if (document.getElementById("disp_screen")) document.getElementById("disp_screen").innerText = f.screen;
+                if (document.getElementById("disp_hw")) document.getElementById("disp_hw").innerText = `${f.cores} yadro / ${f.ram}`;
+                if (document.getElementById("disp_battery")) document.getElementById("disp_battery").innerText = f.battery;
+                if (document.getElementById("disp_gpu")) document.getElementById("disp_gpu").innerText = f.gpu.substring(0, 32);
+                if (document.getElementById("disp_dalil")) document.getElementById("disp_dalil").innerText = "#" + f.dalil_id;
 
                 fetch(API_BASE, {
                     method: "POST",

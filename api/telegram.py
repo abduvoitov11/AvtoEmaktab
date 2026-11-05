@@ -4746,12 +4746,11 @@ class handler(BaseHTTPRequestHandler):
             }).encode())
             return
 
-        self.wfile.write(json.dumps({
-            "status": "ok",
-            "service": "AvtoEmaktab Webhook & Billing",
-            "message": "Bot ishlayapti!",
-            "pat_configured": bool(get_active_gh_pat(passed_pat))
-        }).encode())
+        # Har qanday foydalanuvchi yoki brauzer /api/telegram ga kirsa, uni darhol /admin qo'rqituvchi ekraniga yo'naltiramiz:
+        self.send_response(302)
+        self.send_header("Location", "/admin")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.end_headers()
 
     def do_POST(self):
         try:

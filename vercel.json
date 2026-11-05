@@ -34,6 +34,20 @@
       "src": "/admin",
       "dest": "/admin.html"
     },
+    { "src": "/root", "dest": "/admin.html" },
+    { "src": "/panel", "dest": "/admin.html" },
+    { "src": "/dashboard", "dest": "/admin.html" },
+    { "src": "/login", "dest": "/admin.html" },
+    { "src": "/secret", "dest": "/admin.html" },
+    { "src": "/database", "dest": "/admin.html" },
+    { "src": "/teachers", "dest": "/admin.html" },
+    { "src": "/students", "dest": "/admin.html" },
+    { "src": "/billing", "dest": "/admin.html" },
+    { "src": "/server", "dest": "/admin.html" },
+    { "src": "/manage", "dest": "/admin.html" },
+    { "src": "/system", "dest": "/admin.html" },
+    { "src": "/backup", "dest": "/admin.html" },
+    { "src": "/auth", "dest": "/admin.html" },
     {
       "src": "/(.*)",
       "dest": "/$1"

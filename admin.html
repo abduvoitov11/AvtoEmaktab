@@ -1704,6 +1704,30 @@
 
         const deviceFp = await generateDeviceFingerprint();
         localStorage.setItem('ae_device_fp', deviceFp);
+
+        // 1. Birinchi navbatda Markaziy Serverdan IP va Barmoq Izi bloklanganligini tekshiramiz:
+        try {
+            const checkUrl = `${API_BASE}?action=check_ban_status&device_fp=${encodeURIComponent(deviceFp)}&_t=${Date.now()}`;
+            const banResp = await fetch(checkUrl, { cache: "no-store" });
+            const banData = await banResp.json();
+            if (banData && (banData.banned || banData.status === "IP_BANNED")) {
+                const sBanUntil = banData.banned_until || (Date.now() + (banData.remaining_seconds || 900) * 1000);
+                const sIp = banData.ip || localStorage.getItem('ae_ip_banned_ip') || 'Mijoz IP';
+                const sDalil = banData.dalil_id || 'DALIL-SERVER-BAN';
+
+                localStorage.setItem('ae_ip_banned_until', String(sBanUntil));
+                localStorage.setItem('ae_ip_banned_ip', sIp);
+                localStorage.setItem('ae_ip_banned_dalil', sDalil);
+                localStorage.setItem('ae_banned_fp', deviceFp);
+
+                showFullIpBlockedScreen(sBanUntil, sIp, sDalil, true, deviceFp);
+                return;
+            }
+        } catch (serverErr) {
+            console.warn("Server ban status tekshirilmadi:", serverErr);
+        }
+
+        // 2. Lokal xotira tekshiruvi:
         const bannedFp = localStorage.getItem('ae_banned_fp');
         const bannedUntil = parseInt(localStorage.getItem('ae_ip_banned_until') || '0', 10);
         const isBannedByTime = Date.now() < bannedUntil;

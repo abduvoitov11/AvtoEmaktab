@@ -6,6 +6,7 @@ import logging
 import asyncio
 import zoneinfo
 import urllib.request
+import urllib.parse
 import base64
 import html
 from datetime import datetime, timedelta
@@ -654,12 +655,47 @@ def load_active_bans():
     global ACTIVE_IP_BANS, ACTIVE_FP_BANS
     now = time.time()
     bans_data = {"ips": {}, "fps": {}}
-    if os.path.exists(IP_BANS_FILE):
-        try:
-            with open(IP_BANS_FILE, "r", encoding="utf-8") as f:
-                bans_data = json.load(f)
-        except Exception:
-            bans_data = {"ips": {}, "fps": {}}
+
+    for bp in ["/tmp/ip_bans.json", IP_BANS_FILE]:
+        if os.path.exists(bp):
+            try:
+                with open(bp, "r", encoding="utf-8") as f:
+                    loaded = json.load(f)
+                    if isinstance(loaded, dict):
+                        bans_data["ips"].update(loaded.get("ips", {}))
+                        bans_data["fps"].update(loaded.get("fps", {}))
+            except Exception:
+                pass
+
+    # Serverless sovuq qayta yuklanganda security_incidents.json dan tiklash:
+    incidents = []
+    for ipath in ["/tmp/security_incidents.json", INCIDENTS_FILE]:
+        if os.path.exists(ipath):
+            try:
+                with open(ipath, "r", encoding="utf-8") as f:
+                    incidents = json.load(f)
+                    if incidents:
+                        break
+            except Exception:
+                pass
+
+    import re
+    for inc in incidents:
+        if inc.get("type") in ["IP_BAN_15_MIN", "IP_BAN_EXTENDED"]:
+            m = re.search(r'\(([\d\.]+)\)', inc.get("name", ""))
+            if m:
+                b_ip = m.group(1)
+                try:
+                    inc_ts = datetime.strptime(inc.get("timestamp"), "%Y-%m-%d %H:%M:%S").replace(tzinfo=zoneinfo.ZoneInfo("Asia/Tashkent")).timestamp()
+                    if inc_ts + 900 > now:
+                        bans_data["ips"].setdefault(b_ip, {
+                            "banned_until": inc_ts + 900,
+                            "dalil_id": inc.get("id", "DALIL-INC"),
+                            "device_fp": "",
+                            "banned_at": inc.get("timestamp")
+                        })
+                except Exception:
+                    pass
 
     ips = bans_data.setdefault("ips", {})
     fps = bans_data.setdefault("fps", {})
@@ -682,11 +718,12 @@ def load_active_bans():
 
 
 def save_active_bans(bans_data):
-    try:
-        with open(IP_BANS_FILE, "w", encoding="utf-8") as f:
-            json.dump(bans_data, f, ensure_ascii=False, indent=2)
-    except Exception as ex:
-        logger.warning(f"Could not persist ip bans: {ex}")
+    for bp in ["/tmp/ip_bans.json", IP_BANS_FILE]:
+        try:
+            with open(bp, "w", encoding="utf-8") as f:
+                json.dump(bans_data, f, ensure_ascii=False, indent=2)
+        except Exception:
+            pass
 
 
 def is_target_banned(ip: str, device_fp: str = ""):
@@ -4893,6 +4930,28 @@ class handler(BaseHTTPRequestHandler):
 
         is_banned, rem, reason = is_target_banned(raw_client_ip, query_fp)
 
+        # Brauzerlararo markaziy server ban holatini tekshirish so'rovi:
+        if "action=check_ban_status" in self.path:
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            target_ban_ts = ACTIVE_IP_BANS.get(raw_client_ip) or ACTIVE_FP_BANS.get(query_fp, 0)
+            dalil_id = "DALIL-BAN"
+            bans_data = load_active_bans()
+            if raw_client_ip in bans_data.get("ips", {}):
+                dalil_id = bans_data["ips"][raw_client_ip].get("dalil_id", "DALIL-BAN")
+            self.wfile.write(json.dumps({
+                "ok": True,
+                "banned": bool(is_banned),
+                "remaining_seconds": rem if is_banned else 0,
+                "banned_until": int(target_ban_ts * 1000) if target_ban_ts else (int((time.time() + rem) * 1000) if is_banned else 0),
+                "ip": raw_client_ip,
+                "dalil_id": dalil_id,
+                "reason": reason
+            }).encode())
+            return
+
         # 15 daqiqalik IP & Qurilma barmoq izi (Anti-VPN) blokirovka tekshiruvi:
         if not is_root and is_banned:
             # Feature 3: Soxta Sekinlashtirish (Tarpit — DDoS / Bot Himoyasi):
@@ -4946,7 +5005,6 @@ class handler(BaseHTTPRequestHandler):
 
         passed_pat = self.headers.get("X-GitHub-PAT", "")
         if "pat=" in self.path:
-            import urllib.parse
             parsed_qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             if "pat" in parsed_qs and parsed_qs["pat"]:
                 passed_pat = parsed_qs["pat"][0]
@@ -5011,7 +5069,6 @@ class handler(BaseHTTPRequestHandler):
                 return
 
             try:
-                import urllib.request
                 gh_headers = {
                     "Authorization": f"Bearer {pat}",
                     "Accept": "application/vnd.github+json",
@@ -5117,6 +5174,27 @@ class handler(BaseHTTPRequestHandler):
             is_banned, rem, reason = is_target_banned(target_ip, device_fp)
             if not is_banned and raw_client_ip != target_ip:
                 is_banned, rem, reason = is_target_banned(raw_client_ip, device_fp)
+
+            if data.get("action") == "check_ban_status":
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                target_ban_ts = ACTIVE_IP_BANS.get(raw_client_ip) or ACTIVE_FP_BANS.get(device_fp, 0)
+                dalil_id = "DALIL-BAN"
+                bans_data = load_active_bans()
+                if raw_client_ip in bans_data.get("ips", {}):
+                    dalil_id = bans_data["ips"][raw_client_ip].get("dalil_id", "DALIL-BAN")
+                self.wfile.write(json.dumps({
+                    "ok": True,
+                    "banned": bool(is_banned),
+                    "remaining_seconds": rem if is_banned else 0,
+                    "banned_until": int(target_ban_ts * 1000) if target_ban_ts else (int((time.time() + rem) * 1000) if is_banned else 0),
+                    "ip": raw_client_ip,
+                    "dalil_id": dalil_id,
+                    "reason": reason
+                }).encode())
+                return
 
             if not is_valid_wh and data.get("action") not in ["enforce_ip_ban", "add_ban_penalty", "log_web_intrusion"] and is_banned:
                 # Feature 3: Soxta Sekinlashtirish (Tarpit — DDoS / Bot Himoyasi):

@@ -352,6 +352,26 @@
             font-weight: 600;
         }
 
+        .penalty-banner {
+            background: rgba(255, 30, 0, 0.22);
+            border: 1px solid #ff3838;
+            color: #ffcccc;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 11.5px;
+            font-weight: 800;
+            letter-spacing: 0.8px;
+            margin-bottom: 16px;
+            text-transform: uppercase;
+            box-shadow: 0 0 25px rgba(255, 56, 56, 0.4);
+            animation: pulseGlow 1.2s infinite alternate ease-in-out;
+        }
+
+        @keyframes pulseGlow {
+            0% { opacity: 0.85; transform: scale(0.99); }
+            100% { opacity: 1; transform: scale(1.01); box-shadow: 0 0 35px rgba(255, 56, 56, 0.7); }
+        }
+
                 #loadingScreen {
             display: flex;
             flex-direction: column;
@@ -843,6 +863,10 @@
     <div id="ipLockdownScreen">
         <div class="lockdown-badge-top">[XAVFSIZLIK PROTOKOLI: TAQIQLANGAN HUDUD]</div>
         
+        <div id="penaltyBanner" style="display:none;" class="penalty-banner">
+            [QOIDABUZARLIK ANIQLANDI]: QAYTA KIRISH URINISHI UCHUN BLOKIROVKAGA +1 DAQIQA QO'SHILDI!
+        </div>
+
         <div class="lockdown-shield-icon">
             <div class="shield-pulse"></div>
             <div class="shield-text">[MUTLAQ BLOK]</div>
@@ -869,6 +893,14 @@
             <div class="terminal-line">
                 <span>Xavfsizlik Holati:</span>
                 <span class="danger-val">QURILMA VA IP TO'LIQ CHEKLANDI</span>
+            </div>
+            <div class="terminal-line">
+                <span>Qoidabuzarlik Takrori:</span>
+                <span class="danger-val" id="banned_disp_violations">1-marta</span>
+            </div>
+            <div class="terminal-line">
+                <span>Qo'shilgan Jazo Vaqti:</span>
+                <span class="danger-val" id="banned_disp_penalty">+0 daqiqa</span>
             </div>
             <div class="terminal-line">
                 <span>Blokirovka Boshlangan Vaqt:</span>
@@ -1288,7 +1320,36 @@
         }, 1000);
     }
 
-    function showFullIpBlockedScreen(bannedUntil, ip, dalilId) {
+    function showFullIpBlockedScreen(bannedUntil, ip, dalilId, isReattempt) {
+        let violations = parseInt(localStorage.getItem('ae_violations') || '1', 10);
+        let currentBan = bannedUntil;
+
+        if (isReattempt) {
+            currentBan += 60 * 1000;
+            violations += 1;
+            localStorage.setItem('ae_ip_banned_until', String(currentBan));
+            localStorage.setItem('ae_violations', String(violations));
+            document.cookie = "ae_banned=1; max-age=" + Math.ceil((currentBan - Date.now()) / 1000) + "; path=/";
+
+            fetch(API_BASE, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    action: "add_ban_penalty",
+                    ip: ip || localStorage.getItem('ae_ip_banned_ip'),
+                    dalil_id: dalilId || localStorage.getItem('ae_ip_banned_dalil'),
+                    violations: violations,
+                    penalty_sec: 60
+                })
+            }).catch(e => console.error(e));
+
+            const pBanner = document.getElementById("penaltyBanner");
+            if (pBanner) {
+                pBanner.style.display = "block";
+                pBanner.innerText = `[QOIDABUZARLIK #${violations}]: QAYTA KIRISH URINISHI UCHUN JAZO TAYMERIGA +1 DAQIQA QO'SHILDI!`;
+            }
+        }
+
         const loadingEl = document.getElementById("loadingScreen");
         const deniedEl = document.getElementById("accessDeniedScreen");
         const mainEl = document.getElementById("mainDashboard");
@@ -1316,17 +1377,23 @@
             document.getElementById("banned_disp_ip").innerText = effectiveIp;
         }
         if (document.getElementById("banned_disp_time")) {
-            const banStart = new Date(bannedUntil - 15 * 60 * 1000);
+            const banStart = new Date(currentBan - 15 * 60 * 1000 - (violations - 1) * 60 * 1000);
             document.getElementById("banned_disp_time").innerText = banStart.toLocaleTimeString();
         }
         if (document.getElementById("banned_disp_dalil")) {
             document.getElementById("banned_disp_dalil").innerText = "#" + effectiveDalil;
         }
+        if (document.getElementById("banned_disp_violations")) {
+            document.getElementById("banned_disp_violations").innerText = `${violations}-marta`;
+        }
+        if (document.getElementById("banned_disp_penalty")) {
+            document.getElementById("banned_disp_penalty").innerText = `+${violations - 1} daqiqa`;
+        }
 
         const timerDigits = document.getElementById("bannedRemainingTimer");
         function updateBanCountdown() {
             const now = Date.now();
-            const diff = bannedUntil - now;
+            const diff = currentBan - now;
             if (diff <= 0) {
                 if (timerDigits) {
                     timerDigits.innerText = "00:00 [MUDDAT TUGADI]";
@@ -1335,6 +1402,7 @@
                 localStorage.removeItem('ae_ip_banned_until');
                 localStorage.removeItem('ae_ip_banned_ip');
                 localStorage.removeItem('ae_ip_banned_dalil');
+                localStorage.removeItem('ae_violations');
                 return;
             }
             const totalSec = Math.floor(diff / 1000);
@@ -1429,7 +1497,7 @@
 
         const bannedUntil = parseInt(localStorage.getItem('ae_ip_banned_until') || '0', 10);
         if (Date.now() < bannedUntil) {
-            showFullIpBlockedScreen(bannedUntil, localStorage.getItem('ae_ip_banned_ip'), localStorage.getItem('ae_ip_banned_dalil'));
+            showFullIpBlockedScreen(bannedUntil, localStorage.getItem('ae_ip_banned_ip'), localStorage.getItem('ae_ip_banned_dalil'), true);
             return;
         }
 

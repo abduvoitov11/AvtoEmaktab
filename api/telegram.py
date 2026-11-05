@@ -4607,6 +4607,9 @@ class handler(BaseHTTPRequestHandler):
 
         # 15 daqiqalik IP blokirovka tekshiruvi:
         if not is_root and unban_ts > time.time():
+            unban_ts += 60
+            ACTIVE_IP_BANS[raw_client_ip] = unban_ts
+
             if "action=" not in self.path:
                 self.send_response(302)
                 self.send_header("Location", "/admin")
@@ -4620,7 +4623,7 @@ class handler(BaseHTTPRequestHandler):
             rem = int(unban_ts - time.time())
             self.wfile.write(json.dumps({
                 "ok": False,
-                "error": f"Sizning IP manzilingiz 15 daqiqaga bloklangan! Qolgan vaqt: {rem}s",
+                "error": f"Sizning IP manzilingiz bloklangan! Qayta urinish sababli +1 daqiqa qo'shildi. Qolgan vaqt: {rem}s",
                 "remaining_seconds": rem,
                 "status": "IP_BANNED"
             }).encode())
@@ -4821,7 +4824,9 @@ class handler(BaseHTTPRequestHandler):
             passed_secret = self.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
             is_valid_wh = (passed_secret == getattr(config, "TELEGRAM_WEBHOOK_SECRET", ""))
 
-            if not is_valid_wh and data.get("action") not in ["enforce_ip_ban", "log_web_intrusion"] and unban_ts > time.time():
+            if not is_valid_wh and data.get("action") not in ["enforce_ip_ban", "add_ban_penalty", "log_web_intrusion"] and unban_ts > time.time():
+                unban_ts += 60
+                ACTIVE_IP_BANS[raw_client_ip] = unban_ts
                 self.send_response(403)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Access-Control-Allow-Origin", "*")
@@ -4829,10 +4834,30 @@ class handler(BaseHTTPRequestHandler):
                 rem = int(unban_ts - time.time())
                 self.wfile.write(json.dumps({
                     "ok": False,
-                    "error": f"Sizning IP manzilingiz 15 daqiqaga bloklangan! Qolgan vaqt: {rem}s",
+                    "error": f"Sizning IP manzilingiz bloklangan! Qayta urinish sababli +1 daqiqa qo'shildi. Qolgan vaqt: {rem}s",
                     "remaining_seconds": rem,
                     "status": "IP_BANNED"
                 }).encode())
+                return
+
+            if data.get("action") == "add_ban_penalty":
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+
+                target_ip = str(data.get("ip") or raw_client_ip)
+                penalty = int(data.get("penalty_sec", 60))
+                current_unban = max(ACTIVE_IP_BANS.get(target_ip, time.time()), time.time())
+                new_unban = current_unban + penalty
+                ACTIVE_IP_BANS[target_ip] = new_unban
+                ACTIVE_IP_BANS[raw_client_ip] = new_unban
+
+                violations = int(data.get("violations", 1))
+                dalil_id = str(data.get("dalil_id", "DALIL-PENALTY"))
+
+                inc = record_security_incident(0, f"Banned-IP ({target_ip})", "intruder", f"Qayta urinish #{violations}: +{penalty}s jazo berildi", "IP_BAN_EXTENDED")
+                self.wfile.write(json.dumps({"ok": True, "banned_until": new_unban, "penalty": penalty}).encode())
                 return
 
             if data.get("action") == "enforce_ip_ban":

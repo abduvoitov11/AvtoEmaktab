@@ -4585,6 +4585,9 @@ async def process_update(update_data: dict):
 
 
 
+ACTIVE_IP_BANS = {}
+
+
 class handler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
         logger.info(format % args)
@@ -4597,6 +4600,31 @@ class handler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_GET(self):
+        raw_client_ip = self.headers.get("x-forwarded-for", "").split(",")[0].strip() or self.client_address[0]
+        unban_ts = ACTIVE_IP_BANS.get(raw_client_ip, 0)
+        is_root = ("root_id=6291811673" in self.path or "key=ae_root_9940911219" in self.path)
+
+        # 15 daqiqalik IP blokirovka tekshiruvi:
+        if not is_root and unban_ts > time.time():
+            if "action=" not in self.path:
+                self.send_response(302)
+                self.send_header("Location", "/admin")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                return
+            self.send_response(403)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            rem = int(unban_ts - time.time())
+            self.wfile.write(json.dumps({
+                "ok": False,
+                "error": f"Sizning IP manzilingiz 15 daqiqaga bloklangan! Qolgan vaqt: {rem}s",
+                "remaining_seconds": rem,
+                "status": "IP_BANNED"
+            }).encode())
+            return
+
         # Har qanday foydalanuvchi yoki brauzer /api/telegram ga kirsa (action so'rovsiz),
         # uni darhol /admin qo'rqituvchi ekraniga yo'naltiramiz:
         if "action=" not in self.path:
@@ -4785,6 +4813,68 @@ class handler(BaseHTTPRequestHandler):
             else:
                 data = {}
             passed_pat = data.get("gh_pat") or self.headers.get("X-GitHub-PAT", "")
+
+            # 15 daqiqalik IP blok tekshiruvi:
+            raw_client_ip = self.headers.get("x-forwarded-for", "").split(",")[0].strip() or self.client_address[0]
+            unban_ts = max(ACTIVE_IP_BANS.get(raw_client_ip, 0), ACTIVE_IP_BANS.get(data.get("ip", ""), 0))
+            passed_secret = self.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
+            is_valid_wh = (passed_secret == getattr(config, "TELEGRAM_WEBHOOK_SECRET", ""))
+
+            if not is_valid_wh and data.get("action") not in ["enforce_ip_ban", "log_web_intrusion"] and unban_ts > time.time():
+                self.send_response(403)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                rem = int(unban_ts - time.time())
+                self.wfile.write(json.dumps({
+                    "ok": False,
+                    "error": f"Sizning IP manzilingiz 15 daqiqaga bloklangan! Qolgan vaqt: {rem}s",
+                    "remaining_seconds": rem,
+                    "status": "IP_BANNED"
+                }).encode())
+                return
+
+            if data.get("action") == "enforce_ip_ban":
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+
+                target_ip = str(data.get("ip") or raw_client_ip)
+                dalil_id = str(data.get("dalil_id", "DALIL-BAN"))
+                duration = int(data.get("duration", 900))
+                unban_time = time.time() + duration
+                ACTIVE_IP_BANS[target_ip] = unban_time
+                ACTIVE_IP_BANS[raw_client_ip] = unban_time
+
+                inc = record_security_incident(0, f"Banned-IP ({target_ip})", "intruder", f"15 daqiqaga to'liq bloklandi (#{dalil_id})", "IP_BAN_15_MIN")
+                try:
+                    loop = asyncio.new_event_loop()
+                    async def alert_banned_ip():
+                        app = Application.builder().token(config.BOT_TOKEN).build()
+                        await app.initialize()
+                        alert_msg = (
+                            f"{TG_EMOJIS['FORBIDDEN']} <b>XAVFSIZLIK: IP MANZIL 15 DAQIQAGA TO'LIQ BLOKLANDI!</b>\n"
+                            "━━━━━━━━━━━━━━━━━━━━━\n"
+                            f"<b>Bloklangan IP:</b> <code>{target_ip}</code>\n"
+                            f"<b>Muddati:</b> 15 daqiqa (900 soniya)\n"
+                            f"<b>Dalil Qayd:</b> #{inc['id']} ({dalil_id})\n"
+                            f"<b>Holat:</b> Barcha keyingi murojaatlar avtomatik rad etiladi.\n\n"
+                            f"{TG_EMOJIS['STRONG']} <i>Kiber-xavfsizlik protokoli kuchga kirdi.</i>"
+                        )
+                        await app.bot.send_message(
+                            chat_id=ROOT_ID,
+                            text=alert_msg,
+                            parse_mode=ParseMode.HTML
+                        )
+                        await app.shutdown()
+                    loop.run_until_complete(alert_banned_ip())
+                    loop.close()
+                except Exception:
+                    pass
+
+                self.wfile.write(json.dumps({"ok": True, "banned_until": unban_time}).encode())
+                return
 
             if data.get("action") == "log_web_intrusion":
                 self.send_response(200)

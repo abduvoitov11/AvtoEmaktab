@@ -58,6 +58,7 @@ def is_admin_authorized(handler, data=None) -> bool:
 TEACHERS_FILE = os.path.join(os.path.dirname(__file__), "..", "teachers.json")
 STUDENTS_FILE = os.path.join(os.path.dirname(__file__), "..", "students.json")
 INCIDENTS_FILE = os.path.join(os.path.dirname(__file__), "..", "security_incidents.json")
+IP_BANS_FILE = os.path.join(os.path.dirname(__file__), "..", "ip_bans.json")
 SCHEDULE_FILE = os.path.join(os.path.dirname(__file__), "..", "schedule_config.json")
 GITHUB_REPO = "abduvoitov11/AvtoEmaktab"
 GITHUB_PAT = os.getenv("GITHUB_PAT", "")
@@ -645,6 +646,161 @@ def record_security_incident(user_id: int, name: str, username: str, command_tex
     return incident
 
 
+ACTIVE_IP_BANS = {}
+ACTIVE_FP_BANS = {}
+
+
+def load_active_bans():
+    global ACTIVE_IP_BANS, ACTIVE_FP_BANS
+    now = time.time()
+    bans_data = {"ips": {}, "fps": {}}
+    if os.path.exists(IP_BANS_FILE):
+        try:
+            with open(IP_BANS_FILE, "r", encoding="utf-8") as f:
+                bans_data = json.load(f)
+        except Exception:
+            bans_data = {"ips": {}, "fps": {}}
+
+    ips = bans_data.setdefault("ips", {})
+    fps = bans_data.setdefault("fps", {})
+
+    for ip, info in list(ips.items()):
+        unban_ts = info.get("banned_until", 0)
+        if unban_ts > now:
+            ACTIVE_IP_BANS[ip] = unban_ts
+        else:
+            ips.pop(ip, None)
+
+    for fp, info in list(fps.items()):
+        unban_ts = info.get("banned_until", 0)
+        if unban_ts > now:
+            ACTIVE_FP_BANS[fp] = unban_ts
+        else:
+            fps.pop(fp, None)
+
+    return bans_data
+
+
+def save_active_bans(bans_data):
+    try:
+        with open(IP_BANS_FILE, "w", encoding="utf-8") as f:
+            json.dump(bans_data, f, ensure_ascii=False, indent=2)
+        sync_file_to_github("ip_bans.json", bans_data, "security: update ip bans")
+    except Exception as ex:
+        logger.warning(f"Could not persist ip bans: {ex}")
+
+
+def is_target_banned(ip: str, device_fp: str = ""):
+    now = time.time()
+    load_active_bans()
+    if ip and ACTIVE_IP_BANS.get(ip, 0) > now:
+        rem = int(ACTIVE_IP_BANS[ip] - now)
+        return True, rem, f"IP ({ip})"
+    if device_fp and ACTIVE_FP_BANS.get(device_fp, 0) > now:
+        rem = int(ACTIVE_FP_BANS[device_fp] - now)
+        return True, rem, f"Qurilma Barmoq Izi (Anti-VPN: {device_fp[:16]}...)"
+    return False, 0, ""
+
+
+def apply_target_ban(ip: str, device_fp: str = "", duration_sec: int = 900, dalil_id: str = "DALIL-BAN"):
+    now = time.time()
+    unban_ts = now + duration_sec
+    bans_data = load_active_bans()
+    ips = bans_data.setdefault("ips", {})
+    fps = bans_data.setdefault("fps", {})
+
+    now_str = datetime.now(zoneinfo.ZoneInfo("Asia/Tashkent")).strftime("%Y-%m-%d %H:%M:%S")
+
+    if ip:
+        ACTIVE_IP_BANS[ip] = unban_ts
+        ips[ip] = {
+            "banned_until": unban_ts,
+            "dalil_id": dalil_id,
+            "device_fp": device_fp,
+            "banned_at": now_str
+        }
+    if device_fp:
+        ACTIVE_FP_BANS[device_fp] = unban_ts
+        fps[device_fp] = {
+            "banned_until": unban_ts,
+            "last_ip": ip,
+            "dalil_id": dalil_id,
+            "banned_at": now_str
+        }
+
+    save_active_bans(bans_data)
+    return unban_ts
+
+
+def add_target_penalty(ip: str, device_fp: str = "", penalty_sec: int = 60, dalil_id: str = "DALIL-PENALTY"):
+    now = time.time()
+    bans_data = load_active_bans()
+    ips = bans_data.setdefault("ips", {})
+    fps = bans_data.setdefault("fps", {})
+
+    curr_unban = now
+    if ip and ip in ips:
+        curr_unban = max(curr_unban, ips[ip].get("banned_until", now))
+    elif ip and ip in ACTIVE_IP_BANS:
+        curr_unban = max(curr_unban, ACTIVE_IP_BANS[ip])
+
+    if device_fp and device_fp in fps:
+        curr_unban = max(curr_unban, fps[device_fp].get("banned_until", now))
+    elif device_fp and device_fp in ACTIVE_FP_BANS:
+        curr_unban = max(curr_unban, ACTIVE_FP_BANS[device_fp])
+
+    new_unban = max(curr_unban, now) + penalty_sec
+    now_str = datetime.now(zoneinfo.ZoneInfo("Asia/Tashkent")).strftime("%Y-%m-%d %H:%M:%S")
+
+    if ip:
+        ACTIVE_IP_BANS[ip] = new_unban
+        rec = ips.get(ip, {})
+        rec["banned_until"] = new_unban
+        rec["dalil_id"] = dalil_id or rec.get("dalil_id", "DALIL-PENALTY")
+        rec["device_fp"] = device_fp or rec.get("device_fp", "")
+        rec["updated_at"] = now_str
+        ips[ip] = rec
+
+    if device_fp:
+        ACTIVE_FP_BANS[device_fp] = new_unban
+        rec = fps.get(device_fp, {})
+        rec["banned_until"] = new_unban
+        rec["last_ip"] = ip or rec.get("last_ip", "")
+        rec["dalil_id"] = dalil_id or rec.get("dalil_id", "DALIL-PENALTY")
+        rec["updated_at"] = now_str
+        fps[device_fp] = rec
+
+    save_active_bans(bans_data)
+    return new_unban
+
+
+def unban_single_target(target: str):
+    bans_data = load_active_bans()
+    ips = bans_data.setdefault("ips", {})
+    fps = bans_data.setdefault("fps", {})
+
+    removed = False
+    if target in ips:
+        del ips[target]
+        ACTIVE_IP_BANS.pop(target, None)
+        removed = True
+    if target in fps:
+        del fps[target]
+        ACTIVE_FP_BANS.pop(target, None)
+        removed = True
+
+    ACTIVE_IP_BANS.pop(target, None)
+    ACTIVE_FP_BANS.pop(target, None)
+    save_active_bans(bans_data)
+    return removed
+
+
+def unban_all_targets():
+    ACTIVE_IP_BANS.clear()
+    ACTIVE_FP_BANS.clear()
+    save_active_bans({"ips": {}, "fps": {}})
+
+
 TG_EMOJIS = {
     "GRAD": '<tg-emoji emoji-id="5335041554266481048">👨‍🎓</tg-emoji>',
     "STUDENT": '<tg-emoji emoji-id="5335041554266481048">👨‍🎓</tg-emoji>',
@@ -883,6 +1039,59 @@ def get_template_keyboard(tpl_key: str, user_id: int = 0) -> InlineKeyboardMarku
     return None
 
 
+def get_ip_bans_panel_data():
+    bans_data = load_active_bans()
+    ips = bans_data.get("ips", {})
+    fps = bans_data.get("fps", {})
+    now = time.time()
+    active_ips = {k: v for k, v in ips.items() if v.get("banned_until", 0) > now}
+    active_fps = {k: v for k, v in fps.items() if v.get("banned_until", 0) > now}
+
+    if not active_ips and not active_fps:
+        text = (
+            f"{TG_EMOJIS['SHIELD']} <b>KIBER-BLOKIROVKA VA IP NAZORATI:</b>\n"
+            "━━━━━━━━━━━━━━━━━━━━━\n"
+            "Hozirda hech qanday faol bloklangan IP yoki qurilma mavjud emas.\n\n"
+            f"{TG_EMOJIS['STATUS_ACTIVE']} <i>Anti-VPN Barmoq Izi (Canvas/WebGL) va Tarpit (2.0s sun'iy kechikish) filtrlari to'liq faol holatda ishlamoqda.</i>"
+        )
+        btns = [
+            [InlineKeyboardButton("Yangilash", callback_data="btn_admin_ip_bans", icon_custom_emoji_id=TG_ICONS["SYNC"])],
+            [InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])]
+        ]
+        return text, InlineKeyboardMarkup(btns)
+
+    lines = [
+        f"{TG_EMOJIS['ALERT']} <b>KIBER-BLOKIROVKA VA IP NAZORATI ({len(active_ips)} ta IP):</b>\n━━━━━━━━━━━━━━━━━━━━━"
+    ]
+    btns = []
+    idx = 1
+    for ip_addr, info in active_ips.items():
+        rem_min = max(1, int((info.get("banned_until", now) - now) // 60))
+        rem_sec = int(info.get("banned_until", now) - now)
+        d_id = info.get("dalil_id", "DALIL-BAN")
+        fp = info.get("device_fp", "")
+        fp_short = f"\nFP (Anti-VPN): <code>{fp[:14]}...</code>" if fp else ""
+        lines.append(
+            f"<b>{idx}. IP:</b> <code>{ip_addr}</code>\n"
+            f"{TG_EMOJIS['TIMER']} <b>Qolgan vaqt:</b> {rem_min} daqiqa ({rem_sec}s)\n"
+            f"<b>Dalil Qayd:</b> #{d_id}{fp_short}"
+        )
+        btns.append([
+            InlineKeyboardButton(f"[UNBAN: {ip_addr}]", callback_data=f"unban_ip:{ip_addr}", icon_custom_emoji_id=TG_ICONS["CHECK"], style="success"),
+            InlineKeyboardButton(f"[+10 MIN: {ip_addr}]", callback_data=f"extend_ban:{ip_addr}:600", icon_custom_emoji_id=TG_ICONS["SYNC"])
+        ])
+        idx += 1
+
+    btns.append([
+        InlineKeyboardButton("Barcha Bloklarni Bekor Qilish", callback_data="unban_all_ips", icon_custom_emoji_id=TG_ICONS["TRASH"], style="danger")
+    ])
+    btns.append([
+        InlineKeyboardButton("Yangilash", callback_data="btn_admin_ip_bans", icon_custom_emoji_id=TG_ICONS["SYNC"]),
+        InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])
+    ])
+    return "\n\n".join(lines), InlineKeyboardMarkup(btns)
+
+
 def get_main_keyboard(user_id: int) -> InlineKeyboardMarkup:
     keyboard = [
         [InlineKeyboardButton("Haftalik Monitoring Rejalari", callback_data="btn_schedule", icon_custom_emoji_id=TG_ICONS["SYNC"], style="primary")],
@@ -919,6 +1128,9 @@ def get_main_keyboard(user_id: int) -> InlineKeyboardMarkup:
         ])
         keyboard.append([
             InlineKeyboardButton("Ta'tillar Boshqaruvi", callback_data="btn_vacation_menu", icon_custom_emoji_id=TG_ICONS["PIN"])
+        ])
+        keyboard.append([
+            InlineKeyboardButton("Kiber-Blokirovka & IP Nazorati", callback_data="btn_admin_ip_bans", icon_custom_emoji_id=TG_ICONS["SECURITY"], style="danger")
         ])
 
     return InlineKeyboardMarkup(keyboard)
@@ -2261,7 +2473,7 @@ async def process_update(update_data: dict):
             await app.shutdown()
             return
 
-        elif any(text.startswith(cmd) for cmd in ["/qosh", "/uzaytir", "/ochir", "/ustozlar", "/xavfsizlik_jurnali", "/audit", "/boshlash", "/run", "/xabar", "/broadcast", "/yangi_oquvchi", "/oquvchi_qosh", "/oquvchilar"]):
+        elif any(text.startswith(cmd) for cmd in ["/qosh", "/uzaytir", "/ochir", "/ustozlar", "/xavfsizlik_jurnali", "/audit", "/boshlash", "/run", "/xabar", "/broadcast", "/yangi_oquvchi", "/oquvchi_qosh", "/oquvchilar", "/bans", "/ip", "/unban", "/bloklar"]):
             if user_id != ROOT_ID:
                 inc = record_security_incident(user_id, name, uname_str, text, "UNAUTHORIZED_ADMIN_COMMAND")
                 await msg.reply_text(
@@ -2476,6 +2688,19 @@ async def process_update(update_data: dict):
                             f"Buyruq: <code>{item.get('attempted_command')}</code>"
                         )
                     await msg.reply_text("\n\n".join(lines), parse_mode=ParseMode.HTML)
+
+            elif text.startswith("/bans") or text.startswith("/ip") or text.startswith("/bloklar"):
+                panel_text, panel_kb = get_ip_bans_panel_data()
+                await msg.reply_text(panel_text, reply_markup=panel_kb, parse_mode=ParseMode.HTML)
+
+            elif text.startswith("/unban"):
+                parts = text.split()
+                if len(parts) >= 2:
+                    target = parts[1].strip()
+                    unban_single_target(target)
+                    await msg.reply_text(f"{TG_EMOJIS['CHECK']} <code>{target}</code> blokdan muvaffaqiyatli chiqarildi!", parse_mode=ParseMode.HTML)
+                else:
+                    await msg.reply_text("Format: <code>/unban &lt;IP_MANZIL&gt;</code>", parse_mode=ParseMode.HTML)
 
             elif text.startswith("/ustozlar"):
                 teachers = load_teachers()
@@ -3017,6 +3242,64 @@ async def process_update(update_data: dict):
             await query.edit_message_text(
                 text="\n".join(lines),
                 reply_markup=InlineKeyboardMarkup(cls_btns),
+                parse_mode=ParseMode.HTML
+            )
+
+        elif data == "btn_admin_ip_bans":
+            if user_id != ROOT_ID:
+                await query.answer("Ruxsat yo'q!", show_alert=True)
+                await app.shutdown()
+                return
+            panel_text, panel_kb = get_ip_bans_panel_data()
+            await query.edit_message_text(
+                text=panel_text,
+                reply_markup=panel_kb,
+                parse_mode=ParseMode.HTML
+            )
+
+        elif data.startswith("unban_ip:"):
+            if user_id != ROOT_ID:
+                await query.answer("Ruxsat yo'q!", show_alert=True)
+                await app.shutdown()
+                return
+            target_ip = data.split("unban_ip:")[1].strip()
+            unban_single_target(target_ip)
+            await query.answer(f"IP {target_ip} blokdan muvaffaqiyatli chiqarildi!", show_alert=True)
+            panel_text, panel_kb = get_ip_bans_panel_data()
+            await query.edit_message_text(
+                text=panel_text,
+                reply_markup=panel_kb,
+                parse_mode=ParseMode.HTML
+            )
+
+        elif data.startswith("extend_ban:"):
+            if user_id != ROOT_ID:
+                await query.answer("Ruxsat yo'q!", show_alert=True)
+                await app.shutdown()
+                return
+            parts = data.split(":")
+            target_ip = parts[1].strip()
+            sec = int(parts[2]) if len(parts) > 2 else 600
+            add_target_penalty(target_ip, "", sec, "DALIL-ROOT-EXTEND")
+            await query.answer(f"IP {target_ip} muddatiga +{sec // 60} daqiqa qo'shildi!", show_alert=True)
+            panel_text, panel_kb = get_ip_bans_panel_data()
+            await query.edit_message_text(
+                text=panel_text,
+                reply_markup=panel_kb,
+                parse_mode=ParseMode.HTML
+            )
+
+        elif data == "unban_all_ips":
+            if user_id != ROOT_ID:
+                await query.answer("Ruxsat yo'q!", show_alert=True)
+                await app.shutdown()
+                return
+            unban_all_targets()
+            await query.answer("Barcha bloklangan IP lar tozalab tashlandi!", show_alert=True)
+            panel_text, panel_kb = get_ip_bans_panel_data()
+            await query.edit_message_text(
+                text=panel_text,
+                reply_markup=panel_kb,
                 parse_mode=ParseMode.HTML
             )
 
@@ -4586,9 +4869,6 @@ async def process_update(update_data: dict):
 
 
 
-ACTIVE_IP_BANS = {}
-
-
 class handler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
         logger.info(format % args)
@@ -4602,13 +4882,24 @@ class handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         raw_client_ip = self.headers.get("x-forwarded-for", "").split(",")[0].strip() or self.client_address[0]
-        unban_ts = ACTIVE_IP_BANS.get(raw_client_ip, 0)
         is_root = ("root_id=6291811673" in self.path or "key=ae_root_9940911219" in self.path)
 
-        # 15 daqiqalik IP blokirovka tekshiruvi:
-        if not is_root and unban_ts > time.time():
-            unban_ts += 60
-            ACTIVE_IP_BANS[raw_client_ip] = unban_ts
+        query_fp = ""
+        if "device_fp=" in self.path:
+            try:
+                parsed_qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+                query_fp = parsed_qs.get("device_fp", [""])[0]
+            except Exception:
+                pass
+
+        is_banned, rem, reason = is_target_banned(raw_client_ip, query_fp)
+
+        # 15 daqiqalik IP & Qurilma barmoq izi (Anti-VPN) blokirovka tekshiruvi:
+        if not is_root and is_banned:
+            # Feature 3: Soxta Sekinlashtirish (Tarpit — DDoS / Bot Himoyasi):
+            time.sleep(2.0)
+            new_unban = add_target_penalty(raw_client_ip, query_fp, 60, "DALIL-GET-REATTEMPT")
+            rem = int(new_unban - time.time())
 
             if "action=" not in self.path:
                 self.send_response(302)
@@ -4620,10 +4911,9 @@ class handler(BaseHTTPRequestHandler):
             self.send_header("Content-Type", "application/json")
             self.send_header("Access-Control-Allow-Origin", "*")
             self.end_headers()
-            rem = int(unban_ts - time.time())
             self.wfile.write(json.dumps({
                 "ok": False,
-                "error": f"Sizning IP manzilingiz bloklangan! Qayta urinish sababli +1 daqiqa qo'shildi. Qolgan vaqt: {rem}s",
+                "error": f"Sizning IP yoki Qurilmangiz ({reason}) bloklangan! Qayta urinish sababli +1 daqiqa qo'shildi. Qolgan vaqt: {rem}s",
                 "remaining_seconds": rem,
                 "status": "IP_BANNED"
             }).encode())
@@ -4818,23 +5108,30 @@ class handler(BaseHTTPRequestHandler):
                 data = {}
             passed_pat = data.get("gh_pat") or self.headers.get("X-GitHub-PAT", "")
 
-            # 15 daqiqalik IP blok tekshiruvi:
+            # 15 daqiqalik IP & Qurilma barmoq izi (Anti-VPN) blok tekshiruvi:
             raw_client_ip = self.headers.get("x-forwarded-for", "").split(",")[0].strip() or self.client_address[0]
-            unban_ts = max(ACTIVE_IP_BANS.get(raw_client_ip, 0), ACTIVE_IP_BANS.get(data.get("ip", ""), 0))
+            target_ip = str(data.get("ip") or raw_client_ip)
+            device_fp = str(data.get("device_fp") or "")
             passed_secret = self.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
             is_valid_wh = (passed_secret == getattr(config, "TELEGRAM_WEBHOOK_SECRET", ""))
 
-            if not is_valid_wh and data.get("action") not in ["enforce_ip_ban", "add_ban_penalty", "log_web_intrusion"] and unban_ts > time.time():
-                unban_ts += 60
-                ACTIVE_IP_BANS[raw_client_ip] = unban_ts
+            is_banned, rem, reason = is_target_banned(target_ip, device_fp)
+            if not is_banned and raw_client_ip != target_ip:
+                is_banned, rem, reason = is_target_banned(raw_client_ip, device_fp)
+
+            if not is_valid_wh and data.get("action") not in ["enforce_ip_ban", "add_ban_penalty", "log_web_intrusion"] and is_banned:
+                # Feature 3: Soxta Sekinlashtirish (Tarpit — DDoS / Bot Himoyasi):
+                time.sleep(2.0)
+                new_unban = add_target_penalty(raw_client_ip, device_fp, 60, "DALIL-POST-REATTEMPT")
+                rem = int(new_unban - time.time())
+
                 self.send_response(403)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Access-Control-Allow-Origin", "*")
                 self.end_headers()
-                rem = int(unban_ts - time.time())
                 self.wfile.write(json.dumps({
                     "ok": False,
-                    "error": f"Sizning IP manzilingiz bloklangan! Qayta urinish sababli +1 daqiqa qo'shildi. Qolgan vaqt: {rem}s",
+                    "error": f"Sizning IP yoki Qurilmangiz ({reason}) bloklangan! Qayta urinish sababli +1 daqiqa qo'shildi. Qolgan vaqt: {rem}s",
                     "remaining_seconds": rem,
                     "status": "IP_BANNED"
                 }).encode())
@@ -4847,16 +5144,22 @@ class handler(BaseHTTPRequestHandler):
                 self.end_headers()
 
                 target_ip = str(data.get("ip") or raw_client_ip)
+                device_fp = str(data.get("device_fp") or "")
                 penalty = int(data.get("penalty_sec", 60))
-                current_unban = max(ACTIVE_IP_BANS.get(target_ip, time.time()), time.time())
-                new_unban = current_unban + penalty
-                ACTIVE_IP_BANS[target_ip] = new_unban
-                ACTIVE_IP_BANS[raw_client_ip] = new_unban
-
                 violations = int(data.get("violations", 1))
                 dalil_id = str(data.get("dalil_id", "DALIL-PENALTY"))
 
-                inc = record_security_incident(0, f"Banned-IP ({target_ip})", "intruder", f"Qayta urinish #{violations}: +{penalty}s jazo berildi", "IP_BAN_EXTENDED")
+                new_unban = add_target_penalty(target_ip, device_fp, penalty, dalil_id)
+                if raw_client_ip != target_ip:
+                    add_target_penalty(raw_client_ip, device_fp, penalty, dalil_id)
+
+                inc = record_security_incident(
+                    0,
+                    f"Banned-Target ({target_ip})",
+                    "intruder",
+                    f"Qayta urinish #{violations} (+{penalty}s jazo). FP: {device_fp[:16]}",
+                    "IP_BAN_EXTENDED"
+                )
                 self.wfile.write(json.dumps({"ok": True, "banned_until": new_unban, "penalty": penalty}).encode())
                 return
 
@@ -4867,30 +5170,48 @@ class handler(BaseHTTPRequestHandler):
                 self.end_headers()
 
                 target_ip = str(data.get("ip") or raw_client_ip)
+                device_fp = str(data.get("device_fp") or "")
                 dalil_id = str(data.get("dalil_id", "DALIL-BAN"))
                 duration = int(data.get("duration", 900))
-                unban_time = time.time() + duration
-                ACTIVE_IP_BANS[target_ip] = unban_time
-                ACTIVE_IP_BANS[raw_client_ip] = unban_time
 
-                inc = record_security_incident(0, f"Banned-IP ({target_ip})", "intruder", f"15 daqiqaga to'liq bloklandi (#{dalil_id})", "IP_BAN_15_MIN")
+                unban_time = apply_target_ban(target_ip, device_fp, duration, dalil_id)
+                if raw_client_ip != target_ip:
+                    apply_target_ban(raw_client_ip, device_fp, duration, dalil_id)
+
+                inc = record_security_incident(
+                    0,
+                    f"Banned-Target ({target_ip})",
+                    "intruder",
+                    f"15 daqiqaga to'liq bloklandi (#{dalil_id}). Anti-VPN FP: {device_fp[:16]}",
+                    "IP_BAN_15_MIN"
+                )
                 try:
                     loop = asyncio.new_event_loop()
                     async def alert_banned_ip():
                         app = Application.builder().token(config.BOT_TOKEN).build()
                         await app.initialize()
+                        fp_info = f"\n<b>Anti-VPN Barmoq Izi:</b> <code>{device_fp[:24]}...</code>" if device_fp else ""
                         alert_msg = (
-                            f"{TG_EMOJIS['FORBIDDEN']} <b>XAVFSIZLIK: IP MANZIL 15 DAQIQAGA TO'LIQ BLOKLANDI!</b>\n"
+                            f"{TG_EMOJIS['FORBIDDEN']} <b>XAVFSIZLIK: IP VA QURILMA 15 DAQIQAGA TO'LIQ BLOKLANDI!</b>\n"
                             "━━━━━━━━━━━━━━━━━━━━━\n"
                             f"<b>Bloklangan IP:</b> <code>{target_ip}</code>\n"
                             f"<b>Muddati:</b> 15 daqiqa (900 soniya)\n"
-                            f"<b>Dalil Qayd:</b> #{inc['id']} ({dalil_id})\n"
+                            f"<b>Dalil Qayd:</b> #{inc['id']} ({dalil_id}){fp_info}\n"
+                            f"<b>Tarpit Himoyasi:</b> 2.0s sun'iy kechikish faollashtirildi.\n"
                             f"<b>Holat:</b> Barcha keyingi murojaatlar avtomatik rad etiladi.\n\n"
                             f"{TG_EMOJIS['STRONG']} <i>Kiber-xavfsizlik protokoli kuchga kirdi.</i>"
                         )
+                        kb = InlineKeyboardMarkup([
+                            [
+                                InlineKeyboardButton(f"[UNBAN: {target_ip}]", callback_data=f"unban_ip:{target_ip}", icon_custom_emoji_id=TG_ICONS["CHECK"], style="success"),
+                                InlineKeyboardButton(f"[+10 MIN: {target_ip}]", callback_data=f"extend_ban:{target_ip}:600", icon_custom_emoji_id=TG_ICONS["SYNC"])
+                            ],
+                            [InlineKeyboardButton("Kiber-Blokirovka Paneli", callback_data="btn_admin_ip_bans", icon_custom_emoji_id=TG_ICONS["SECURITY"])]
+                        ])
                         await app.bot.send_message(
                             chat_id=ROOT_ID,
                             text=alert_msg,
+                            reply_markup=kb,
                             parse_mode=ParseMode.HTML
                         )
                         await app.shutdown()

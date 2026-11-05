@@ -18,6 +18,8 @@ bot.py
 !students.json
 !teachers.json
 !schedule_config.json
+!security_incidents.json
+!ip_bans.json
 
 media/
 screenshots/

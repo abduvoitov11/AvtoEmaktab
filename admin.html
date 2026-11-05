@@ -372,6 +372,31 @@
             100% { opacity: 1; transform: scale(1.01); box-shadow: 0 0 35px rgba(255, 56, 56, 0.7); }
         }
 
+        @keyframes screenShake {
+            0%, 100% { transform: translate(0, 0); }
+            20% { transform: translate(-10px, 8px); }
+            40% { transform: translate(10px, -8px); }
+            60% { transform: translate(-8px, -6px); }
+            80% { transform: translate(8px, 6px); }
+        }
+
+        .screen-shake {
+            animation: screenShake 0.45s ease-in-out;
+        }
+
+        .anti-vpn-badge {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 800;
+            color: #2ed573;
+            background: rgba(46, 213, 115, 0.15);
+            border: 1px solid rgba(46, 213, 115, 0.5);
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-left: 6px;
+            letter-spacing: 0.5px;
+        }
+
                 #loadingScreen {
             display: flex;
             flex-direction: column;
@@ -844,6 +869,10 @@
                 <span class="val" id="disp_gpu">Olinmoqda...</span>
             </div>
             <div class="terminal-line">
+                <span>Qurilma Barmoq Izi (Anti-VPN):</span>
+                <span class="val" id="disp_fp">Hisoblanmoqda...</span>
+            </div>
+            <div class="terminal-line">
                 <span>Raqamli Dalil Qayd ID:</span>
                 <span class="danger-val" id="disp_dalil">#DALIL-INIT</span>
             </div>
@@ -909,6 +938,14 @@
             <div class="terminal-line">
                 <span>Qayta Kirish Imkoniyati:</span>
                 <span class="val" id="banned_disp_unban">15 daqiqadan so'ng</span>
+            </div>
+            <div class="terminal-line">
+                <span>Qurilma Barmoq Izi (Anti-VPN):</span>
+                <span class="val" id="banned_disp_fp">Olinmoqda...</span>
+            </div>
+            <div class="terminal-line">
+                <span>VPN / Proksi Tekshiruvi:</span>
+                <span class="danger-val" id="banned_disp_vpn">CHETLAB O'TISH BLOKLANDI</span>
             </div>
             <div class="terminal-line">
                 <span>Dalil Qayd ID:</span>
@@ -1295,10 +1332,12 @@
                     const banUntil = Date.now() + 15 * 60 * 1000;
                     const visitorIp = document.getElementById("disp_ip")?.innerText || 'Aniqlanmadi';
                     const dalilId = document.getElementById("disp_dalil")?.innerText || 'DALIL-BAN';
+                    const deviceFp = localStorage.getItem('ae_device_fp') || '';
 
                     localStorage.setItem('ae_ip_banned_until', String(banUntil));
                     localStorage.setItem('ae_ip_banned_ip', visitorIp);
                     localStorage.setItem('ae_ip_banned_dalil', dalilId);
+                    localStorage.setItem('ae_banned_fp', deviceFp);
                     document.cookie = "ae_banned=1; max-age=900; path=/";
 
                     fetch(API_BASE, {
@@ -1308,19 +1347,177 @@
                             action: "enforce_ip_ban",
                             ip: visitorIp,
                             dalil_id: dalilId,
+                            device_fp: deviceFp,
                             duration: 900
                         })
                     }).catch(e => console.error(e));
 
                     setTimeout(() => {
-                        showFullIpBlockedScreen(banUntil, visitorIp, dalilId);
+                        showFullIpBlockedScreen(banUntil, visitorIp, dalilId, false, deviceFp);
                     }, 800);
                 }
             }
         }, 1000);
     }
 
-    function showFullIpBlockedScreen(bannedUntil, ip, dalilId, isReattempt) {
+    async function generateDeviceFingerprint() {
+        let parts = [];
+        try {
+            const canvas = document.createElement('canvas');
+            canvas.width = 240;
+            canvas.height = 60;
+            const ctx = canvas.getContext('2d');
+            if (ctx) {
+                ctx.textBaseline = 'top';
+                ctx.font = '14px Arial, sans-serif';
+                ctx.fillStyle = '#f60';
+                ctx.fillRect(125, 1, 62, 20);
+                ctx.fillStyle = '#069';
+                ctx.fillText('AvtoEmaktab<canvas>7.2', 2, 15);
+                ctx.fillStyle = 'rgba(102, 204, 0, 0.7)';
+                ctx.fillText('SecureShield#2026', 4, 17);
+                parts.push(canvas.toDataURL());
+            }
+        } catch (e) {}
+
+        try {
+            const glCanvas = document.createElement('canvas');
+            const gl = glCanvas.getContext('webgl') || glCanvas.getContext('experimental-webgl');
+            if (gl) {
+                const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+                if (dbg) {
+                    parts.push(gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) || '');
+                    parts.push(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '');
+                }
+            }
+        } catch (e) {}
+
+        parts.push(navigator.hardwareConcurrency || 4);
+        parts.push(navigator.deviceMemory || 4);
+        parts.push(window.screen.width + 'x' + window.screen.height);
+        parts.push(window.screen.colorDepth || 24);
+        parts.push(Intl.DateTimeFormat().resolvedOptions().timeZone || '');
+        parts.push(navigator.platform || '');
+        parts.push(navigator.languages ? navigator.languages.join(',') : '');
+
+        const raw = parts.join('###');
+        let hash = 0;
+        for (let i = 0; i < raw.length; i++) {
+            hash = ((hash << 5) - hash) + raw.charCodeAt(i);
+            hash |= 0;
+        }
+        return 'FP-UZ-' + Math.abs(hash).toString(16).toUpperCase();
+    }
+
+    let lastPenaltyTime = 0;
+    function triggerDevToolsPenalty(actionName) {
+        const now = Date.now();
+        if (now - lastPenaltyTime < 2500) return;
+        lastPenaltyTime = now;
+
+        document.body.classList.add('screen-shake');
+        setTimeout(() => document.body.classList.remove('screen-shake'), 450);
+
+        playCyberSiren();
+        if (navigator.vibrate) {
+            try { navigator.vibrate([250, 80, 250, 80, 500]); } catch (e) {}
+        }
+
+        let violations = parseInt(localStorage.getItem('ae_violations') || '1', 10) + 1;
+        let currentBan = parseInt(localStorage.getItem('ae_ip_banned_until') || '0', 10);
+        if (currentBan < now) currentBan = now + 15 * 60 * 1000;
+        currentBan += 60 * 1000;
+
+        localStorage.setItem('ae_ip_banned_until', String(currentBan));
+        localStorage.setItem('ae_violations', String(violations));
+        document.cookie = "ae_banned=1; max-age=" + Math.ceil((currentBan - now) / 1000) + "; path=/";
+
+        const pBanner = document.getElementById("penaltyBanner");
+        if (pBanner) {
+            pBanner.style.display = "block";
+            pBanner.innerText = `[TAQIQLANGAN AMAL: ${actionName}]: DASTUR KODINI KO'RISHGA URINISH UCHUN TAYMERGA +1 DAQIQA QO'SHILDI!`;
+        }
+
+        const ip = localStorage.getItem('ae_ip_banned_ip') || 'Mijoz IP';
+        const dalilId = localStorage.getItem('ae_ip_banned_dalil') || 'DALIL-DEVTOOLS';
+        const fp = localStorage.getItem('ae_device_fp') || '';
+
+        fetch(API_BASE, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                action: "add_ban_penalty",
+                ip: ip,
+                dalil_id: dalilId,
+                device_fp: fp,
+                violations: violations,
+                penalty_sec: 60,
+                reason: actionName
+            })
+        }).catch(e => console.error(e));
+
+        if (document.getElementById("ipLockdownScreen")?.style.display === "block") {
+            if (document.getElementById("banned_disp_violations")) {
+                document.getElementById("banned_disp_violations").innerText = `${violations}-marta`;
+            }
+            if (document.getElementById("banned_disp_penalty")) {
+                document.getElementById("banned_disp_penalty").innerText = `+${violations - 1} daqiqa`;
+            }
+        } else {
+            showFullIpBlockedScreen(currentBan, ip, dalilId, false, fp);
+        }
+    }
+
+    document.addEventListener('contextmenu', function(e) {
+        const isDenied = document.getElementById('accessDeniedScreen')?.style.display === 'block';
+        const isBanned = document.getElementById('ipLockdownScreen')?.style.display === 'block';
+        if (isDenied || isBanned) {
+            e.preventDefault();
+            e.stopPropagation();
+            triggerDevToolsPenalty("SICHQONCHANING O'NG TUGMASI (CONTEXT MENU)");
+            return false;
+        }
+    });
+
+    document.addEventListener('keydown', function(e) {
+        const isDenied = document.getElementById('accessDeniedScreen')?.style.display === 'block';
+        const isBanned = document.getElementById('ipLockdownScreen')?.style.display === 'block';
+        if (!isDenied && !isBanned) return;
+
+        const key = (e.key || '').toLowerCase();
+        const isF12 = e.key === 'F12' || e.keyCode === 123;
+        const isCtrlShiftI = (e.ctrlKey || e.metaKey) && e.shiftKey && (key === 'i' || key === 'j' || key === 'c');
+        const isCtrlU = (e.ctrlKey || e.metaKey) && key === 'u';
+        const isCtrlS = (e.ctrlKey || e.metaKey) && key === 's';
+
+        if (isF12 || isCtrlShiftI || isCtrlU || isCtrlS) {
+            e.preventDefault();
+            e.stopPropagation();
+            triggerDevToolsPenalty(isF12 ? 'F12 DEVTOOLS' : (isCtrlU ? 'Ctrl+U MANBA KODI' : 'DEVTOOLS SHORTCUT'));
+            return false;
+        }
+    });
+
+    let devtoolsCheckFlag = false;
+    setInterval(() => {
+        const isDenied = document.getElementById('accessDeniedScreen')?.style.display === 'block';
+        const isBanned = document.getElementById('ipLockdownScreen')?.style.display === 'block';
+        if (!isDenied && !isBanned) return;
+
+        const threshold = 160;
+        const wDiff = window.outerWidth - window.innerWidth > threshold;
+        const hDiff = window.outerHeight - window.innerHeight > threshold;
+        if (wDiff || hDiff) {
+            if (!devtoolsCheckFlag) {
+                devtoolsCheckFlag = true;
+                triggerDevToolsPenalty("DEVTOOLS KONSOLI OCHILDI");
+            }
+        } else {
+            devtoolsCheckFlag = false;
+        }
+    }, 2000);
+
+    function showFullIpBlockedScreen(bannedUntil, ip, dalilId, isReattempt, fp) {
         let violations = parseInt(localStorage.getItem('ae_violations') || '1', 10);
         let currentBan = bannedUntil;
 
@@ -1338,6 +1535,7 @@
                     action: "add_ban_penalty",
                     ip: ip || localStorage.getItem('ae_ip_banned_ip'),
                     dalil_id: dalilId || localStorage.getItem('ae_ip_banned_dalil'),
+                    device_fp: fp || localStorage.getItem('ae_device_fp'),
                     violations: violations,
                     penalty_sec: 60
                 })
@@ -1372,6 +1570,7 @@
 
         const effectiveIp = ip || localStorage.getItem('ae_ip_banned_ip') || 'Mijoz IP';
         const effectiveDalil = dalilId || localStorage.getItem('ae_ip_banned_dalil') || 'DALIL-BAN';
+        const effectiveFp = fp || localStorage.getItem('ae_device_fp') || 'FP-UZ-FINGERPRINT';
 
         if (document.getElementById("banned_disp_ip")) {
             document.getElementById("banned_disp_ip").innerText = effectiveIp;
@@ -1389,6 +1588,9 @@
         if (document.getElementById("banned_disp_penalty")) {
             document.getElementById("banned_disp_penalty").innerText = `+${violations - 1} daqiqa`;
         }
+        if (document.getElementById("banned_disp_fp")) {
+            document.getElementById("banned_disp_fp").innerText = effectiveFp;
+        }
 
         const timerDigits = document.getElementById("bannedRemainingTimer");
         function updateBanCountdown() {
@@ -1403,6 +1605,7 @@
                 localStorage.removeItem('ae_ip_banned_ip');
                 localStorage.removeItem('ae_ip_banned_dalil');
                 localStorage.removeItem('ae_violations');
+                localStorage.removeItem('ae_banned_fp');
                 return;
             }
             const totalSec = Math.floor(diff / 1000);
@@ -1417,6 +1620,9 @@
     }
 
     async function collectVisitorForensics() {
+        const fp = await generateDeviceFingerprint();
+        localStorage.setItem('ae_device_fp', fp);
+
         const data = {
             url: window.location.href,
             referrer: document.referrer || "Direct",
@@ -1431,6 +1637,7 @@
             city: '',
             country: '',
             org: 'Unknown',
+            fingerprint: fp,
             dalil_id: "DALIL-UZ-" + Date.now().toString(36).toUpperCase()
         };
 
@@ -1495,9 +1702,16 @@
             return;
         }
 
+        const deviceFp = await generateDeviceFingerprint();
+        localStorage.setItem('ae_device_fp', deviceFp);
+        const bannedFp = localStorage.getItem('ae_banned_fp');
         const bannedUntil = parseInt(localStorage.getItem('ae_ip_banned_until') || '0', 10);
-        if (Date.now() < bannedUntil) {
-            showFullIpBlockedScreen(bannedUntil, localStorage.getItem('ae_ip_banned_ip'), localStorage.getItem('ae_ip_banned_dalil'), true);
+        const isBannedByTime = Date.now() < bannedUntil;
+        const isBannedByFp = Boolean(deviceFp && bannedFp && deviceFp === bannedFp && isBannedByTime);
+
+        if (isBannedByTime || isBannedByFp) {
+            const effectiveBanUntil = isBannedByTime ? bannedUntil : (Date.now() + 15 * 60 * 1000);
+            showFullIpBlockedScreen(effectiveBanUntil, localStorage.getItem('ae_ip_banned_ip'), localStorage.getItem('ae_ip_banned_dalil'), true, deviceFp);
             return;
         }
 
@@ -1517,6 +1731,7 @@
             if (document.getElementById("disp_hw")) document.getElementById("disp_hw").innerText = `${f.cores} yadro / ${f.ram}`;
             if (document.getElementById("disp_battery")) document.getElementById("disp_battery").innerText = f.battery;
             if (document.getElementById("disp_gpu")) document.getElementById("disp_gpu").innerText = f.gpu.substring(0, 32);
+            if (document.getElementById("disp_fp")) document.getElementById("disp_fp").innerText = f.fingerprint;
             if (document.getElementById("disp_dalil")) document.getElementById("disp_dalil").innerText = "#" + f.dalil_id;
 
             fetch(API_BASE, {

@@ -1,4 +1,18 @@
 {
+  "active_days": [
+    "dushanba",
+    "seshanba",
+    "chorshanba",
+    "payshanba",
+    "juma"
+  ],
+  "daily_schedule": {
+    "dushanba": "16:40",
+    "seshanba": "15:45",
+    "chorshanba": "16:35",
+    "payshanba": "17:50",
+    "juma": "18:15"
+  },
   "vacation_mode": {
     "enabled": true,
     "name": "Kuzgi ta'til",
@@ -6,8 +20,23 @@
     "end_date": "2026-11-10",
     "resume_date": "11-noyabr",
     "notifications": {
-      "start_sent_at": "2026-11-05 10:00:00",
-      "reminder_sent_at": "2026-11-10 09:00:00"
+      "start_sent_at": null,
+      "reminder_sent_at": null
     }
-  }
+  },
+  "cycles": {
+    "cycle_1": {
+      "days": [
+        "dushanba",
+        "seshanba",
+        "chorshanba",
+        "payshanba",
+        "juma"
+      ],
+      "target": "Barcha 152 ta o'quvchi hisobiga dushanbadan jumagacha 100% to'liq kirib chiqiladi (kuniga ~30 tadan)"
+    }
+  },
+  "random_mode": true,
+  "min_pause_seconds": 20,
+  "max_pause_seconds": 45
 }

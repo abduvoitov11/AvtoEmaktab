@@ -13,6 +13,13 @@
     "payshanba": "17:50",
     "juma": "18:15"
   },
+  "vacation_mode": {
+    "enabled": true,
+    "name": "Kuzgi ta'til",
+    "start_date": "2026-11-04",
+    "end_date": "2026-11-10",
+    "resume_date": "11-noyabr"
+  },
   "cycles": {
     "cycle_1": {
       "days": [

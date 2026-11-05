@@ -1050,6 +1050,16 @@ async def run():
                 active_days = sch_cfg.get("active_days", [])
                 if active_days:
                     active_weekdays = [day_name_to_idx[d.lower()] for d in active_days if d.lower() in day_name_to_idx]
+
+                # Ta'til rejimi tekshiruvi (Kuzgi ta'til va h.k.)
+                is_vac, vac_info = config.check_vacation_mode(sch_cfg, now)
+                if is_vac and (custom_day == "auto" or not force_run):
+                    vac_name = vac_info.get("name", "Ta'til")
+                    start_d = vac_info.get("start_date", "")
+                    end_d = vac_info.get("end_date", "")
+                    logger.info(f"Bugun {vac_name.upper()} ({start_d} dan {end_d} gacha) — Maktabda ta'til bo'lganligi sababli eMaktabga kirish to'xtatildi.")
+                    return
+
                 day_name_uz = day_names.get(weekday, "").lower()
                 if active_days and (day_name_uz not in [d.lower() for d in active_days]) and (custom_day == "auto" or not force_run):
                     logger.info(f"Bugun {day_name_uz.upper()} — Admin grafik sozlamalariga ko'ra dam olish kuni (Tizim kirmaydi). eMaktabga kirish to'xtatildi.")

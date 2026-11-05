@@ -93,6 +93,42 @@ def enforce_curfew_or_die(action_name="Login"):
         )
 
 
+def check_vacation_mode(sch_cfg: dict, now_dt=None) -> tuple[bool, dict]:
+    """
+    Toshkent vaqti bo'yicha maktab ta'tili faolligini tekshiradi.
+    Format: start_date (YYYY-MM-DD) <= bugun <= end_date (YYYY-MM-DD)
+    Qaytaradi: (is_active: bool, vacation_info: dict)
+    """
+    if not sch_cfg or not isinstance(sch_cfg, dict):
+        return False, {}
+    vac_cfg = sch_cfg.get("vacation_mode", {})
+    if not vac_cfg or not vac_cfg.get("enabled", False):
+        return False, {}
+
+    start_str = vac_cfg.get("start_date")
+    end_str = vac_cfg.get("end_date")
+    if not start_str or not end_str:
+        return False, {}
+
+    if now_dt is None:
+        import zoneinfo
+        from datetime import datetime
+        tz = zoneinfo.ZoneInfo("Asia/Tashkent")
+        now_dt = datetime.now(tz)
+
+    from datetime import date
+    try:
+        start_date = date.fromisoformat(str(start_str).strip())
+        end_date = date.fromisoformat(str(end_str).strip())
+        today = now_dt.date() if hasattr(now_dt, "date") else now_dt
+        if start_date <= today <= end_date:
+            return True, vac_cfg
+    except Exception:
+        pass
+
+    return False, vac_cfg
+
+
 import re
 
 class SafeEmojiDict(dict):

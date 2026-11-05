@@ -1110,18 +1110,27 @@ def get_status_text() -> str:
     tashkent_tz = zoneinfo.ZoneInfo("Asia/Tashkent")
     now = datetime.now(tashkent_tz)
     is_curfew = config.is_curfew_time(now)
-    if is_curfew:
-        status_badge = f"{TG_EMOJIS['SLEEP']} <b>TUNGI TAQIQ FAOL</b> (Dam olish rejimi)"
-        status_desc = "21:45 - 07:00 oralig'ida login qilish xavfsizlik yuzasidan to'xtatilgan."
-    else:
-        status_badge = f"{TG_EMOJIS['STATUS_ACTIVE']} <b>KUNDUZI MONITORING FAOL</b>"
-        status_desc = "Haftalik maxsus tasodifiy grafik bo'yicha hisobotlar shakllantirilmoqda."
 
     day_idx = now.weekday()
     day_keys = ["dushanba", "seshanba", "chorshanba", "payshanba", "juma", "shanba", "yakshanba"]
     day_names = ["Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma", "Shanba", "Yakshanba"]
 
     sch_data = load_schedule()
+    is_vac, vac_info = config.check_vacation_mode(sch_data, now)
+    if is_vac:
+        vac_name = vac_info.get("name", "Kuzgi ta'til")
+        start_d = vac_info.get("start_date", "")
+        end_d = vac_info.get("end_date", "")
+        resume_d = vac_info.get("resume_date", "11-noyabr")
+        status_badge = f"{TG_EMOJIS['SLEEP']} <b>TA'TIL REJIMI FAOL ({vac_name.upper()})</b>"
+        status_desc = f"{start_d} dan {end_d} gacha maktablarda ta'til munosabati bilan tizim kirmaydi. Darslar {resume_d} dan davom etadi."
+    elif is_curfew:
+        status_badge = f"{TG_EMOJIS['SLEEP']} <b>TUNGI TAQIQ FAOL</b> (Dam olish rejimi)"
+        status_desc = "21:45 - 07:00 oralig'ida login qilish xavfsizlik yuzasidan to'xtatilgan."
+    else:
+        status_badge = f"{TG_EMOJIS['STATUS_ACTIVE']} <b>KUNDUZI MONITORING FAOL</b>"
+        status_desc = "Haftalik maxsus tasodifiy grafik bo'yicha hisobotlar shakllantirilmoqda."
+
     active_days = [d.lower() for d in sch_data.get("active_days", ["dushanba", "seshanba", "chorshanba", "payshanba", "juma"])]
     daily_sch = sch_data.get("daily_schedule", {})
     t_dush = daily_sch.get("dushanba", "16:40")
@@ -1131,7 +1140,10 @@ def get_status_text() -> str:
     t_jum = daily_sch.get("juma", "18:15")
 
     is_today_active = day_keys[day_idx] in active_days
-    today_time = daily_sch.get(day_keys[day_idx], "17:25") if is_today_active else "Dam olish kuni"
+    if is_vac:
+        today_time = f"{vac_info.get('name', 'Ta\'tilda')} (Darslar yo'q)"
+    else:
+        today_time = daily_sch.get(day_keys[day_idx], "17:25") if is_today_active else "Dam olish kuni"
 
     return (
         f"{TG_EMOJIS['CHART']} <b>AvtoEmaktab Tizim Monitoringi:</b>\n"
@@ -1158,6 +1170,8 @@ def get_schedule_text() -> str:
     today_name = day_names[day_idx]
 
     sch_data = load_schedule()
+    is_vac, vac_info = config.check_vacation_mode(sch_data, now)
+
     active_days = [d.lower() for d in sch_data.get("active_days", ["dushanba", "seshanba", "chorshanba", "payshanba", "juma"])]
     daily_sch = sch_data.get("daily_schedule", {})
     t_dush = daily_sch.get("dushanba", "16:40")
@@ -1190,10 +1204,17 @@ def get_schedule_text() -> str:
         if is_active:
             lines.append(f"• <b>{d_name}: {d_time}</b>{active_mark}\n  └ <i>{d_note}</i>")
         else:
-            lines.append(f"• <b>{d_name}:</b> {d_time}{active_mark}\n  └ <i>💤 {d_note}</i>")
+            lines.append(f"• <b>{d_name}:</b> {d_time}{active_mark}\n  └ <i>{d_note}</i>")
 
     schedule_table = "\n".join(lines)
-    today_time_str = f"soat {schedule_data[day_idx][1]}" if schedule_data[day_idx][3] else "Dam olish kuni"
+    if is_vac:
+        vac_name = vac_info.get("name", "Kuzgi ta'til")
+        resume_d = vac_info.get("resume_date", "11-noyabr")
+        today_time_str = f"{vac_name} (Darslar {resume_d} dan boshlanadi)"
+        plan_desc = f"{vac_info.get('start_date', '')} dan {vac_info.get('end_date', '')} gacha maktablarda rasmiy ta'til. Darslar va monitoring {resume_d} dan to'liq qayta boshlanadi."
+    else:
+        today_time_str = f"soat {schedule_data[day_idx][1]}" if schedule_data[day_idx][3] else "Dam olish kuni"
+        plan_desc = f"Barcha {total_students} ta hisob haftalik dars kunlariga (Dushanbadan Jumagacha) teng taqsimlangan bo'lib, har bir hisobga muntazam kirib chiqiladi."
 
     return (
         f"{TG_EMOJIS['TIMER']} <b>AvtoEmaktab To'liq Monitoring Rejalari:</b>\n"
@@ -1203,12 +1224,12 @@ def get_schedule_text() -> str:
         f"{schedule_table}\n\n"
         f"{TG_EMOJIS['SYNC']} <b>Haftalik Qamrov Grafigi:</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━\n"
-        f"Barcha {total_students} ta hisob haftalik dars kunlariga (Dushanbadan Jumagacha) teng taqsimlangan bo'lib, har bir hisobga muntazam kirib chiqiladi.\n\n"
+        f"{plan_desc}\n\n"
         f"{TG_EMOJIS['SHIELD']} <b>Xavfsizlik va Anti-BAN Rejasi:</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━\n"
         f"• {TG_EMOJIS['SLEEP']} <b>Tungi taqiq:</b> 21:45 dan 07:00 gacha login qilish qat'iyan to'xtatiladi.\n"
         f"• {TG_EMOJIS['TIMER']} <b>Insoniy kechikish:</b> Har bir hisob oralig'ida 20 — 45 soniya tasodifiy pauza.\n"
-        f"• {TG_EMOJIS['STRONG']} <b>Boshlanish himoyasi:</b> Ishga tushishdan oldin 1 — 5 daqiqa kutiladi.\n\n"
+        f"• {TG_EMOJIS['STRONG']} <b>Boshlanish himoyasi:</b> Ishga tushishdan oldin tasodifiy kutish.\n\n"
         f"<i>Barcha jarayonlar serverda to'liq avtomatik ishlaydi.</i> {TG_EMOJIS['ROCKET']}"
     )
 
@@ -2722,28 +2743,28 @@ async def process_update(update_data: dict):
                     logger.warning(f"Could not get_user_profile_photos for {t_uid}: {ex}")
 
             uname_str = f"<a href=\"https://t.me/{tg_username[1:]}\">{tg_username}</a>" if tg_username else "<i>O'rnatilmagan</i>"
-            phone_str = f"📱 <b>Mobil:</b> <code>{html.escape(t.get('phone'))}</code>\n" if t.get("phone") else ""
-            bio_str = f"📝 <b>Bio:</b> <i>{html.escape(tg_bio)}</i>\n" if tg_bio else ""
+            phone_str = f"{TG_EMOJIS['PHONE']} <b>Mobil:</b> <code>{html.escape(t.get('phone'))}</code>\n" if t.get("phone") else ""
+            bio_str = f"{TG_EMOJIS['WRITE']} <b>Bio:</b> <i>{html.escape(tg_bio)}</i>\n" if tg_bio else ""
 
             t_card = (
                 f"{TG_EMOJIS['NERD']} <b>USTOZNING TELEGRAM PROFIL KARTASI</b>\n"
                 f"━━━━━━━━━━━━━━━━━━━━━\n"
-                f"👤 <b>Telegramdagi ismi:</b> <a href=\"tg://user?id={t_uid}\"><b>{html.escape(tg_full_name)}</b></a>\n"
-                f"🆔 <b>Telegram ID:</b> <code>{t_uid}</code>\n"
-                f"🏷 <b>Username:</b> {uname_str}\n"
+                f"{TG_EMOJIS['TEACHER']} <b>Telegramdagi ismi:</b> <a href=\"tg://user?id={t_uid}\"><b>{html.escape(tg_full_name)}</b></a>\n"
+                f"{TG_EMOJIS['KEY']} <b>Telegram ID:</b> <code>{t_uid}</code>\n"
+                f"{TG_EMOJIS['PIN']} <b>Username:</b> {uname_str}\n"
                 f"{phone_str}"
                 f"{bio_str}"
                 f"━━━━━━━━━━━━━━━━━━━━━\n"
-                f"👩‍🏫 <b>Tizimdagi ismi:</b> {html.escape(t.get('name', ''))}\n"
+                f"{TG_EMOJIS['TEACHER']} <b>Tizimdagi ismi:</b> {html.escape(t.get('name', ''))}\n"
                 f"{TG_EMOJIS['HOME']} <b>Sinf:</b> {html.escape(t.get('class', ''))} ({t.get('students_count', 0)} o'quvchi)\n"
                 f"{TG_EMOJIS['TIMER']} <b>Obuna muddati:</b> {t.get('expires_at')}\n"
                 f"<b>Holati:</b> {st_text}"
             )
 
             if tg_username:
-                prof_btn = InlineKeyboardButton("👤 Telegram Profil", url=f"https://t.me/{tg_username[1:]}")
+                prof_btn = InlineKeyboardButton("Telegram Profil", url=f"https://t.me/{tg_username[1:]}")
             else:
-                prof_btn = InlineKeyboardButton("👤 Profil (Username yo'q)", callback_data=f"no_uname:{t_uid}")
+                prof_btn = InlineKeyboardButton("Profil (Username yo'q)", callback_data=f"no_uname:{t_uid}")
 
             tch_kb = [
                 [
@@ -3362,7 +3383,7 @@ async def process_update(update_data: dict):
             for s in page_items:
                 s_log = str(s.get("login", ""))
                 disp = s_log if len(s_log) <= 14 else s_log[:12] + ".."
-                row.append(InlineKeyboardButton(f"👤 {disp}", callback_data=f"stu_v:{s_log}"))
+                row.append(InlineKeyboardButton(f"{disp}", callback_data=f"stu_v:{s_log}"))
                 if len(row) == 2:
                     stu_btns.append(row)
                     row = []
@@ -4215,10 +4236,26 @@ class handler(BaseHTTPRequestHandler):
                 return
 
             sch_data = load_schedule()
+            force_flag = "force=true" in self.path.lower()
+
+            # Ta'til tekshiruvi (Kuzgi ta'til va h.k.)
+            is_vac, vac_info = config.check_vacation_mode(sch_data, now_dt)
+            if is_vac and not force_flag:
+                vac_name = vac_info.get("name", "Ta'til")
+                start_d = vac_info.get("start_date", "")
+                end_d = vac_info.get("end_date", "")
+                self.wfile.write(json.dumps({
+                    "ok": True,
+                    "status": 200,
+                    "skipped": True,
+                    "vacation": True,
+                    "message": f"Bugun {vac_name} ({start_d} dan {end_d} gacha). Maktabda ta'til bo'lganligi sababli monitoring o'tkazib yuborildi."
+                }).encode())
+                return
+
             active_days = [d.lower() for d in sch_data.get("active_days", ["dushanba", "seshanba", "chorshanba", "payshanba", "juma"])]
             day_keys = ["dushanba", "seshanba", "chorshanba", "payshanba", "juma", "shanba", "yakshanba"]
             today_day = day_keys[now_dt.weekday()]
-            force_flag = "force=true" in self.path.lower()
             if today_day not in active_days and not force_flag:
                 self.wfile.write(json.dumps({
                     "ok": True,

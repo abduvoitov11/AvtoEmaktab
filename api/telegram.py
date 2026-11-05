@@ -916,6 +916,9 @@ def get_main_keyboard(user_id: int) -> InlineKeyboardMarkup:
         keyboard.append([
             InlineKeyboardButton("Ustozlarga Xabar Yuborish", callback_data="btn_msg_menu", icon_custom_emoji_id=TG_ICONS["MSG_MENU"])
         ])
+        keyboard.append([
+            InlineKeyboardButton("Ta'tillar Boshqaruvi", callback_data="btn_vacation_menu", icon_custom_emoji_id=TG_ICONS["PIN"])
+        ])
 
     return InlineKeyboardMarkup(keyboard)
 
@@ -1232,6 +1235,98 @@ def get_schedule_text() -> str:
         f"• {TG_EMOJIS['STRONG']} <b>Boshlanish himoyasi:</b> Ishga tushishdan oldin tasodifiy kutish.\n\n"
         f"<i>Barcha jarayonlar serverda to'liq avtomatik ishlaydi.</i> {TG_EMOJIS['ROCKET']}"
     )
+
+
+VACATION_PRESETS = {
+    "kuzgi": {
+        "name": "Kuzgi ta'til",
+        "start_date": "2026-11-04",
+        "end_date": "2026-11-10",
+        "resume_date": "11-noyabr"
+    },
+    "qishki": {
+        "name": "Qishki ta'til",
+        "start_date": "2026-12-28",
+        "end_date": "2027-01-10",
+        "resume_date": "11-yanvar"
+    },
+    "bahorgi": {
+        "name": "Bahorgi ta'til",
+        "start_date": "2027-03-21",
+        "end_date": "2027-03-27",
+        "resume_date": "28-mart"
+    },
+    "yozgi": {
+        "name": "Yozgi ta'til",
+        "start_date": "2027-05-25",
+        "end_date": "2027-09-01",
+        "resume_date": "2-sentabr"
+    }
+}
+
+
+def get_vacation_text(sch_data: dict) -> str:
+    tashkent_tz = zoneinfo.ZoneInfo("Asia/Tashkent")
+    now = datetime.now(tashkent_tz)
+    is_vac, vac_info = config.check_vacation_mode(sch_data, now)
+
+    vac_cfg = sch_data.get("vacation_mode", {})
+    enabled = vac_cfg.get("enabled", False)
+    name = vac_cfg.get("name", "Kuzgi ta'til")
+    start_d = vac_cfg.get("start_date", "2026-11-04")
+    end_d = vac_cfg.get("end_date", "2026-11-10")
+    resume_d = vac_cfg.get("resume_date", "11-noyabr")
+
+    if is_vac:
+        status_line = f"{TG_EMOJIS['STATUS_ACTIVE']} <b>FAOL (Tizim muzlatilgan, kirmaydi)</b>"
+    elif enabled:
+        status_line = f"{TG_EMOJIS['TIMER']} <b>KUTILMOQDA (Sanasi kelganda faollashadi)</b>"
+    else:
+        status_line = f"{TG_EMOJIS['STATUS_INACTIVE']} <b>O'CHIRILGAN (Tizim odatiy dars rejimida)</b>"
+
+    return (
+        f"{TG_EMOJIS['PIN']} <b>TA'TILLAR VA TAQVIM BOSHQARUVI</b>\n"
+        f"━━━━━━━━━━━━━━━━━━━━━\n"
+        f"<b>Holat:</b> {status_line}\n"
+        f"<b>Ta'til nomi:</b> <b>{name}</b>\n"
+        f"<b>Belgilangan muddat:</b> <code>{start_d}</code> dan <code>{end_d}</code> gacha\n"
+        f"<b>Darslar boshlanishi:</b> <b>{resume_d}</b>\n"
+        f"<b>Hozirgi sana:</b> <code>{now.strftime('%Y-%m-%d %H:%M')}</code>\n\n"
+        f"{TG_EMOJIS['SHIELD']} <b>Avtomatlashtirish qoidasi:</b>\n"
+        f"Ta'til davrida barcha kirishlar muzlatiladi va GitHub Actions daqiqalari 100% tejaladi. "
+        f"Belgilangan muddat yakunlangach, tizim avtomatik ravishda dars grafigiga qaytadi.\n\n"
+        f"<i>Quyidagi tugmalar orqali ta'tilni boshqaring:</i>"
+    )
+
+
+def get_vacation_keyboard(sch_data: dict) -> InlineKeyboardMarkup:
+    vac_cfg = sch_data.get("vacation_mode", {})
+    enabled = vac_cfg.get("enabled", False)
+
+    if enabled:
+        toggle_btn = InlineKeyboardButton("Ta'tilni O'chirish (Rejimni bekor qilish)", callback_data="vac_act:disable", icon_custom_emoji_id=TG_ICONS["CANCEL"])
+    else:
+        toggle_btn = InlineKeyboardButton("Ta'tilni Yoqish (Muzlatish)", callback_data="vac_act:enable", icon_custom_emoji_id=TG_ICONS["CHECK"])
+
+    kb = [
+        [toggle_btn],
+        [
+            InlineKeyboardButton("Kuzgi ta'til (4-10 noyabr)", callback_data="vac_set:kuzgi", icon_custom_emoji_id=TG_ICONS["PIN"]),
+            InlineKeyboardButton("Qishki ta'til (28 dek - 10 yan)", callback_data="vac_set:qishki", icon_custom_emoji_id=TG_ICONS["PIN"])
+        ],
+        [
+            InlineKeyboardButton("Bahorgi ta'til (21-27 mart)", callback_data="vac_set:bahorgi", icon_custom_emoji_id=TG_ICONS["PIN"]),
+            InlineKeyboardButton("Yozgi ta'til (25 may - 1 sen)", callback_data="vac_set:yozgi", icon_custom_emoji_id=TG_ICONS["PIN"])
+        ],
+        [
+            InlineKeyboardButton("Maxsus Sana Kiritish", callback_data="vac_act:custom_prompt", icon_custom_emoji_id=TG_ICONS["WRITE"])
+        ],
+        [
+            InlineKeyboardButton("Root Boshqaruv", callback_data="btn_cabinet", icon_custom_emoji_id=TG_ICONS["BACK"]),
+            InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])
+        ]
+    ]
+    return InlineKeyboardMarkup(kb)
 
 
 def get_oferta_text() -> str:
@@ -1837,6 +1932,85 @@ async def process_update(update_data: dict):
                     await app.shutdown()
                     return
 
+                elif step == "WAIT_VACATION_CUSTOM":
+                    if text.lower() in ["bekor qilish", "/cancel", "cancel"]:
+                        clear_wizard_state(user_id)
+                        sch = load_schedule()
+                        await msg.reply_text(
+                            f"{TG_EMOJIS['FORBIDDEN']} Maxsus ta'til kiritish bekor qilindi.",
+                            reply_markup=ReplyKeyboardRemove(),
+                            parse_mode=ParseMode.HTML
+                        )
+                        await msg.reply_text(
+                            text=get_vacation_text(sch),
+                            reply_markup=get_vacation_keyboard(sch),
+                            parse_mode=ParseMode.HTML
+                        )
+                        await app.shutdown()
+                        return
+
+                    parts = [p.strip() for p in text.split("|")]
+                    if len(parts) < 4:
+                        await msg.reply_text(
+                            f"{TG_EMOJIS['FORBIDDEN']} <b>Noto'g'ri format kiritildi!</b>\n\n"
+                            f"Iltimos, ma'lumotlarni <code>|</code> belgisi bilan ajratib kiriting:\n"
+                            f"<code>Nomi | Boshlanish | Tugash | Qayta boshlanish</code>\n\n"
+                            f"<b>Misol:</b> <code>Qishki ta'til | 2026-12-28 | 2027-01-10 | 11-yanvar</code>",
+                            parse_mode=ParseMode.HTML
+                        )
+                        await app.shutdown()
+                        return
+
+                    v_name = parts[0]
+                    v_start = parts[1]
+                    v_end = parts[2]
+                    v_resume = parts[3]
+
+                    try:
+                        d1 = datetime.strptime(v_start, "%Y-%m-%d")
+                        d2 = datetime.strptime(v_end, "%Y-%m-%d")
+                        if d1 > d2:
+                            await msg.reply_text(
+                                f"{TG_EMOJIS['FORBIDDEN']} <b>Xato:</b> Boshlanish sanasi tugash sanasidan katta bo'lishi mumkin emas!",
+                                parse_mode=ParseMode.HTML
+                            )
+                            await app.shutdown()
+                            return
+                    except ValueError:
+                        await msg.reply_text(
+                            f"{TG_EMOJIS['FORBIDDEN']} <b>Xato:</b> Sana formati <code>YYYY-MM-DD</code> ko'rinishida bo'lishi kerak!\n"
+                            f"Masalan: <code>2026-12-28</code>",
+                            parse_mode=ParseMode.HTML
+                        )
+                        await app.shutdown()
+                        return
+
+                    sch = load_schedule(force_remote=True)
+                    sch["vacation_mode"] = {
+                        "enabled": True,
+                        "name": v_name,
+                        "start_date": v_start,
+                        "end_date": v_end,
+                        "resume_date": v_resume
+                    }
+                    save_schedule_locally(sch)
+                    sync_file_to_github("schedule_config.json", sch, f"chore(vacation): set custom {v_name} ({v_start} to {v_end})")
+                    clear_wizard_state(user_id)
+
+                    success_msg = (
+                        f"{TG_EMOJIS['CHECK']} <b>Yangi ta'til sanasi muvaffaqiyatli saqlandi!</b>\n"
+                        f"━━━━━━━━━━━━━━━━━━━━━\n"
+                        f"O'zgarishlar GitHub bilan sinxronlandi.\n\n"
+                        + get_vacation_text(sch)
+                    )
+                    await msg.reply_text(
+                        text=success_msg,
+                        reply_markup=get_vacation_keyboard(sch),
+                        parse_mode=ParseMode.HTML
+                    )
+                    await app.shutdown()
+                    return
+
         if text.startswith("/start") or text.startswith("/sayt"):
             try:
                 await app.bot.set_chat_menu_button(
@@ -1884,6 +2058,9 @@ async def process_update(update_data: dict):
                         ],
                         [
                             InlineKeyboardButton("Haftalik Rejalar", callback_data="btn_schedule", icon_custom_emoji_id=TG_ICONS["SYNC"]),
+                            InlineKeyboardButton("Ta'tillar Rejimi", callback_data="btn_vacation_menu", icon_custom_emoji_id=TG_ICONS["PIN"])
+                        ],
+                        [
                             InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])
                         ]
                     ]
@@ -1968,6 +2145,25 @@ async def process_update(update_data: dict):
                 reply_markup=get_oferta_keyboard(user_id),
                 parse_mode=ParseMode.HTML
             )
+
+        elif text.lower() in ["/tatil", "/vacation", "ta'tillar", "ta'til", "tatil", "ta'tillar rejimi", "tatillar"]:
+            if user_id != ROOT_ID:
+                inc = record_security_incident(user_id, name, uname_str, text, "UNAUTHORIZED_ADMIN_COMMAND")
+                await msg.reply_text(
+                    f"{TG_EMOJIS['FORBIDDEN']} <b>RUXSAT ETILMAGAN AMAL!</b>\n"
+                    f"Sizda administratorlik huquqi yo'q.",
+                    parse_mode=ParseMode.HTML
+                )
+                await app.shutdown()
+                return
+            sch = load_schedule()
+            await msg.reply_text(
+                text=get_vacation_text(sch),
+                reply_markup=get_vacation_keyboard(sch),
+                parse_mode=ParseMode.HTML
+            )
+            await app.shutdown()
+            return
 
         elif any(text.startswith(cmd) for cmd in ["/qosh", "/uzaytir", "/ochir", "/ustozlar", "/xavfsizlik_jurnali", "/audit", "/boshlash", "/run", "/xabar", "/broadcast", "/yangi_oquvchi", "/oquvchi_qosh", "/oquvchilar"]):
             if user_id != ROOT_ID:
@@ -2447,6 +2643,9 @@ async def process_update(update_data: dict):
                         ],
                         [
                             InlineKeyboardButton("Haftalik Rejalar", callback_data="btn_schedule", icon_custom_emoji_id=TG_ICONS["SYNC"]),
+                            InlineKeyboardButton("Ta'tillar Rejimi", callback_data="btn_vacation_menu", icon_custom_emoji_id=TG_ICONS["PIN"])
+                        ],
+                        [
                             InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])
                         ]
                     ]
@@ -2510,6 +2709,97 @@ async def process_update(update_data: dict):
                 reply_markup=get_back_keyboard(),
                 parse_mode=ParseMode.HTML
             )
+        elif data == "btn_vacation_menu":
+            if user_id != ROOT_ID:
+                await query.answer("Ushbu bo'lim faqat administrator uchun!", show_alert=True)
+                await app.shutdown()
+                return
+            sch = load_schedule()
+            await edit_or_send_msg(query, app, get_vacation_text(sch), get_vacation_keyboard(sch), user_id)
+
+        elif data.startswith("vac_act:"):
+            if user_id != ROOT_ID:
+                await query.answer("Ruxsat yo'q!", show_alert=True)
+                await app.shutdown()
+                return
+
+            action = data.split(":")[1]
+            sch = load_schedule(force_remote=True)
+            if "vacation_mode" not in sch:
+                sch["vacation_mode"] = {
+                    "enabled": False,
+                    "name": "Ta'til",
+                    "start_date": "2026-11-04",
+                    "end_date": "2026-11-10",
+                    "resume_date": "11-noyabr"
+                }
+
+            if action == "enable":
+                sch["vacation_mode"]["enabled"] = True
+                save_schedule_locally(sch)
+                sync_file_to_github("schedule_config.json", sch, "chore(vacation): enable vacation mode")
+                try:
+                    await query.answer("Ta'til rejimi faollashtirildi!", show_alert=False)
+                except Exception:
+                    pass
+                await edit_or_send_msg(query, app, get_vacation_text(sch), get_vacation_keyboard(sch), user_id)
+            elif action == "disable":
+                sch["vacation_mode"]["enabled"] = False
+                save_schedule_locally(sch)
+                sync_file_to_github("schedule_config.json", sch, "chore(vacation): disable vacation mode")
+                try:
+                    await query.answer("Ta'til rejimi o'chirildi (dars rejimi tiklandi)!", show_alert=False)
+                except Exception:
+                    pass
+                await edit_or_send_msg(query, app, get_vacation_text(sch), get_vacation_keyboard(sch), user_id)
+            elif action == "custom_prompt":
+                save_wizard_state(user_id, {
+                    "step": "WAIT_VACATION_CUSTOM",
+                    "msg_id": query.message.message_id
+                })
+                prompt_text = (
+                    f"{TG_EMOJIS['PIN']} <b>MAXSUS TA'TIL SANASINI KIRITISH</b>\n"
+                    f"━━━━━━━━━━━━━━━━━━━━━\n"
+                    f"Iltimos, ta'til parametrlarini quyidagi formatda yuboring:\n\n"
+                    f"<code>Ta'til nomi | Boshlanish sanasi | Tugash sanasi | Darslar boshlanishi</code>\n\n"
+                    f"<b>Namunaviy misol:</b>\n"
+                    f"<code>Qishki ta'til | 2026-12-28 | 2027-01-10 | 11-yanvar</code>\n\n"
+                    f"<i>(Bekor qilish uchun «Bekor qilish» yoki /cancel deb yozing)</i>"
+                )
+                cancel_kb = InlineKeyboardMarkup([[InlineKeyboardButton("Bekor qilish", callback_data="vac_act:cancel", icon_custom_emoji_id=TG_ICONS["CANCEL"], style="danger")]])
+                await edit_or_send_msg(query, app, prompt_text, cancel_kb, user_id)
+            elif action == "cancel":
+                clear_wizard_state(user_id)
+                try:
+                    await query.answer("Bekor qilindi", show_alert=False)
+                except Exception:
+                    pass
+                await edit_or_send_msg(query, app, get_vacation_text(sch), get_vacation_keyboard(sch), user_id)
+
+        elif data.startswith("vac_set:"):
+            if user_id != ROOT_ID:
+                await query.answer("Ruxsat yo'q!", show_alert=True)
+                await app.shutdown()
+                return
+
+            preset_key = data.split(":")[1]
+            if preset_key in VACATION_PRESETS:
+                p = VACATION_PRESETS[preset_key]
+                sch = load_schedule(force_remote=True)
+                sch["vacation_mode"] = {
+                    "enabled": True,
+                    "name": p["name"],
+                    "start_date": p["start_date"],
+                    "end_date": p["end_date"],
+                    "resume_date": p["resume_date"]
+                }
+                save_schedule_locally(sch)
+                sync_file_to_github("schedule_config.json", sch, f"chore(vacation): set preset {p['name']}")
+                try:
+                    await query.answer(f"{p['name']} faollashtirildi!", show_alert=False)
+                except Exception:
+                    pass
+                await edit_or_send_msg(query, app, get_vacation_text(sch), get_vacation_keyboard(sch), user_id)
         elif data == "btn_oferta":
             await query.edit_message_text(
                 text=get_oferta_text(),

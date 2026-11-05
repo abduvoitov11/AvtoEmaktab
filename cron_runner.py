@@ -983,6 +983,88 @@ def check_and_filter_active_classes(today_batch, bot):
     return filtered_batch
 
 
+async def check_and_send_vacation_notifications(bot: Bot, sch_cfg: dict, sch_file: str, now: datetime):
+    vac_cfg = sch_cfg.get("vacation_mode", {})
+    if not vac_cfg.get("enabled"):
+        return
+
+    notif = vac_cfg.setdefault("notifications", {})
+    start_sent = notif.get("start_sent_at")
+    reminder_sent = notif.get("reminder_sent_at")
+
+    start_date_str = vac_cfg.get("start_date", "")
+    end_date_str = vac_cfg.get("end_date", "")
+
+    try:
+        from datetime import date
+        start_d = date.fromisoformat(str(start_date_str).strip())
+        end_d = date.fromisoformat(str(end_date_str).strip())
+    except Exception:
+        return
+
+    today = now.date()
+    updated = False
+
+    teachers_file = os.path.join(BASE_DIR, "teachers.json")
+    teachers = {}
+    if os.path.exists(teachers_file):
+        try:
+            import json
+            with open(teachers_file, "r", encoding="utf-8") as f:
+                teachers = json.load(f)
+        except Exception as e:
+            logger.error(f"Ustozlar ro'yxatini yuklashda xato: {e}")
+
+    from api.telegram import format_vacation_start_msg, format_vacation_reminder_msg
+
+    # 1. Ta'til boshlanishi xabarnomasi (hali yuborilmagan va bugun ta'til ichida bo'lsa)
+    if not start_sent and today >= start_d:
+        logger.info("Ta'til boshlanishi bo'yicha ustozlarga avtomatik xabarnoma yuborilmoqda...")
+        for uid_str, t_info in teachers.items():
+            if t_info.get("status") == "inactive":
+                continue
+            try:
+                t_uid = int(uid_str)
+                t_name = t_info.get("name", "Ustoz")
+                msg_text = format_vacation_start_msg(t_name, vac_cfg)
+                await bot.send_message(chat_id=t_uid, text=msg_text, parse_mode=ParseMode.HTML)
+            except Exception as ex:
+                logger.warning(f"Ustoz {uid_str} ga ta'til xabari yetkazilmadi: {ex}")
+        notif["start_sent_at"] = now.strftime("%Y-%m-%d %H:%M:%S")
+        updated = True
+
+    # 2. Ta'tildan chiqish eslatmasi (1 kun oldin, ya'ni end_date kuni)
+    if not reminder_sent and today >= end_d:
+        logger.info("Ta'tildan chiqish eslatmasi bo'yicha ustozlarga avtomatik xabarnoma yuborilmoqda...")
+        for uid_str, t_info in teachers.items():
+            if t_info.get("status") == "inactive":
+                continue
+            try:
+                t_uid = int(uid_str)
+                t_name = t_info.get("name", "Ustoz")
+                msg_text = format_vacation_reminder_msg(t_name, vac_cfg)
+                await bot.send_message(chat_id=t_uid, text=msg_text, parse_mode=ParseMode.HTML)
+            except Exception as ex:
+                logger.warning(f"Ustoz {uid_str} ga dars eslatmasi yetkazilmadi: {ex}")
+        notif["reminder_sent_at"] = now.strftime("%Y-%m-%d %H:%M:%S")
+        updated = True
+
+    if updated:
+        sch_cfg["vacation_mode"] = vac_cfg
+        try:
+            import json
+            with open(sch_file, "w", encoding="utf-8") as f:
+                json.dump(sch_cfg, f, ensure_ascii=False, indent=2)
+        except Exception as e:
+            logger.error(f"Grafik faylini saqlashda xato: {e}")
+
+        try:
+            from api.telegram import sync_file_to_github
+            sync_file_to_github("schedule_config.json", sch_cfg, "chore(vacation): record auto notification timestamp")
+        except Exception as e:
+            logger.warning(f"GitHub sinxronizatsiya o'tkazib yuborildi: {e}")
+
+
 async def run():
     bot = create_bot()
     tashkent_tz = zoneinfo.ZoneInfo("Asia/Tashkent")
@@ -1058,6 +1140,7 @@ async def run():
                     start_d = vac_info.get("start_date", "")
                     end_d = vac_info.get("end_date", "")
                     logger.info(f"Bugun {vac_name.upper()} ({start_d} dan {end_d} gacha) — Maktabda ta'til bo'lganligi sababli eMaktabga kirish to'xtatildi.")
+                    await check_and_send_vacation_notifications(bot, sch_cfg, sch_file, now)
                     return
 
                 day_name_uz = day_names.get(weekday, "").lower()

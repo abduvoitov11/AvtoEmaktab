@@ -1265,6 +1265,78 @@ VACATION_PRESETS = {
 }
 
 
+def format_vacation_start_msg(teacher_name: str, vac_cfg: dict) -> str:
+    v_name = vac_cfg.get("name", "Ta'til")
+    s_date = vac_cfg.get("start_date", "")
+    e_date = vac_cfg.get("end_date", "")
+    r_date = vac_cfg.get("resume_date", "")
+    return (
+        f"{TG_EMOJIS['BELL']} <b>RASMIY XABARNOMA: TA'TIL REJIMI</b> {TG_EMOJIS['PIN']}\n"
+        f"━━━━━━━━━━━━━━━━━━━━━\n"
+        f"Hurmatli <b>{html.escape(teacher_name)}</b> ustoz!\n\n"
+        f"<b>{s_date}</b> dan <b>{e_date}</b> gacha <b>{html.escape(v_name)}</b> munosabati bilan "
+        f"eMaktab avtomatlashtirilgan monitoring tizimi vaqtincha to'xtatildi.\n\n"
+        f"{TG_EMOJIS['TIMER']} <b>Darslar boshlanishi:</b> <b>{r_date}</b> dan\n\n"
+        f"{TG_EMOJIS['SHIELD']} <i>Ta'til davrida o'quvchilaringiz hisoblari to'liq xavfsiz holda saqlanadi.</i>"
+    )
+
+
+def format_vacation_reminder_msg(teacher_name: str, vac_cfg: dict) -> str:
+    v_name = vac_cfg.get("name", "Ta'til")
+    r_date = vac_cfg.get("resume_date", "")
+    return (
+        f"{TG_EMOJIS['BELL']} <b>ESLATMA: DARSLAR BOSHLANMOQDA</b> {TG_EMOJIS['PIN']}\n"
+        f"━━━━━━━━━━━━━━━━━━━━━\n"
+        f"Hurmatli <b>{html.escape(teacher_name)}</b> ustoz!\n\n"
+        f"<b>{html.escape(v_name)}</b> o'z yakuniga yetmoqda. Ertadan (<b>{r_date}</b> dan) "
+        f"eMaktab avtomatlashtirilgan monitoring tizimi odatiy ish grafigida davom etadi.\n\n"
+        f"{TG_EMOJIS['CHECK']} <i>Monitoring jadvali bo'yicha barcha hisobotlar har kungi tartibda Telegram orqali yuboriladi.</i>"
+    )
+
+
+async def broadcast_vacation_notification(app, notif_type: str, sch_data: dict) -> dict:
+    vac_cfg = sch_data.get("vacation_mode", {})
+    teachers = load_teachers()
+    success_count = 0
+    fail_count = 0
+
+    for uid_str, t_info in teachers.items():
+        if t_info.get("status") == "inactive":
+            continue
+        try:
+            t_uid = int(uid_str)
+            t_name = t_info.get("name", "Ustoz")
+            if notif_type == "start":
+                text = format_vacation_start_msg(t_name, vac_cfg)
+            else:
+                text = format_vacation_reminder_msg(t_name, vac_cfg)
+
+            await app.bot.send_message(chat_id=t_uid, text=text, parse_mode=ParseMode.HTML)
+            success_count += 1
+        except Exception as e:
+            fail_count += 1
+            logger.warning(f"Vacation notification failed for {uid_str}: {e}")
+
+    now_str = datetime.now(zoneinfo.ZoneInfo("Asia/Tashkent")).strftime("%Y-%m-%d %H:%M:%S")
+    if "notifications" not in vac_cfg:
+        vac_cfg["notifications"] = {}
+
+    if notif_type == "start":
+        vac_cfg["notifications"]["start_sent_at"] = now_str
+    else:
+        vac_cfg["notifications"]["reminder_sent_at"] = now_str
+
+    sch_data["vacation_mode"] = vac_cfg
+    save_schedule_locally(sch_data)
+    sync_file_to_github("schedule_config.json", sch_data, f"chore(vacation): record {notif_type} notification sent")
+
+    return {
+        "success": success_count,
+        "failed": fail_count,
+        "total": success_count + fail_count
+    }
+
+
 def get_vacation_text(sch_data: dict) -> str:
     tashkent_tz = zoneinfo.ZoneInfo("Asia/Tashkent")
     now = datetime.now(tashkent_tz)
@@ -1276,6 +1348,13 @@ def get_vacation_text(sch_data: dict) -> str:
     start_d = vac_cfg.get("start_date", "2026-11-04")
     end_d = vac_cfg.get("end_date", "2026-11-10")
     resume_d = vac_cfg.get("resume_date", "11-noyabr")
+
+    notif = vac_cfg.get("notifications", {})
+    start_sent = notif.get("start_sent_at")
+    rem_sent = notif.get("reminder_sent_at")
+
+    start_notif_str = f"Yuborilgan ({start_sent})" if start_sent else "Yuborilmagan"
+    rem_notif_str = f"Yuborilgan ({rem_sent})" if rem_sent else f"Kutilmoqda ({end_d})"
 
     if is_vac:
         status_line = f"{TG_EMOJIS['STATUS_ACTIVE']} <b>FAOL (Tizim muzlatilgan, kirmaydi)</b>"
@@ -1292,6 +1371,9 @@ def get_vacation_text(sch_data: dict) -> str:
         f"<b>Belgilangan muddat:</b> <code>{start_d}</code> dan <code>{end_d}</code> gacha\n"
         f"<b>Darslar boshlanishi:</b> <b>{resume_d}</b>\n"
         f"<b>Hozirgi sana:</b> <code>{now.strftime('%Y-%m-%d %H:%M')}</code>\n\n"
+        f"{TG_EMOJIS['BELL']} <b>Ustozlarga xabarnomalar:</b>\n"
+        f"• Ta'til boshlanishi: <code>{start_notif_str}</code>\n"
+        f"• Dars eslatmasi (1 kun oldin): <code>{rem_notif_str}</code>\n\n"
         f"{TG_EMOJIS['SHIELD']} <b>Avtomatlashtirish qoidasi:</b>\n"
         f"Ta'til davrida barcha kirishlar muzlatiladi va GitHub Actions daqiqalari 100% tejaladi. "
         f"Belgilangan muddat yakunlangach, tizim avtomatik ravishda dars grafigiga qaytadi.\n\n"
@@ -1310,6 +1392,15 @@ def get_vacation_keyboard(sch_data: dict) -> InlineKeyboardMarkup:
 
     kb = [
         [toggle_btn],
+    ]
+
+    if enabled:
+        kb.append([
+            InlineKeyboardButton("Ta'til E'lonini Yuborish", callback_data="vac_act:notify_start", icon_custom_emoji_id=TG_ICONS["BELL"]),
+            InlineKeyboardButton("Dars Eslatmasini Yuborish", callback_data="vac_act:notify_reminder", icon_custom_emoji_id=TG_ICONS["BELL"])
+        ])
+
+    kb.extend([
         [
             InlineKeyboardButton("Kuzgi ta'til (4-10 noyabr)", callback_data="vac_set:kuzgi", icon_custom_emoji_id=TG_ICONS["PIN"]),
             InlineKeyboardButton("Qishki ta'til (28 dek - 10 yan)", callback_data="vac_set:qishki", icon_custom_emoji_id=TG_ICONS["PIN"])
@@ -1325,7 +1416,7 @@ def get_vacation_keyboard(sch_data: dict) -> InlineKeyboardMarkup:
             InlineKeyboardButton("Root Boshqaruv", callback_data="btn_cabinet", icon_custom_emoji_id=TG_ICONS["BACK"]),
             InlineKeyboardButton("Asosiy Menyu", callback_data="btn_main_menu", icon_custom_emoji_id=TG_ICONS["BACK"])
         ]
-    ]
+    ])
     return InlineKeyboardMarkup(kb)
 
 
@@ -1991,7 +2082,11 @@ async def process_update(update_data: dict):
                         "name": v_name,
                         "start_date": v_start,
                         "end_date": v_end,
-                        "resume_date": v_resume
+                        "resume_date": v_resume,
+                        "notifications": {
+                            "start_sent_at": None,
+                            "reminder_sent_at": None
+                        }
                     }
                     save_schedule_locally(sch)
                     sync_file_to_github("schedule_config.json", sch, f"chore(vacation): set custom {v_name} ({v_start} to {v_end})")
@@ -2768,6 +2863,15 @@ async def process_update(update_data: dict):
                 )
                 cancel_kb = InlineKeyboardMarkup([[InlineKeyboardButton("Bekor qilish", callback_data="vac_act:cancel", icon_custom_emoji_id=TG_ICONS["CANCEL"], style="danger")]])
                 await edit_or_send_msg(query, app, prompt_text, cancel_kb, user_id)
+            elif action in ["notify_start", "notify_reminder"]:
+                notif_type = "start" if action == "notify_start" else "reminder"
+                type_title = "Ta'til e'loni" if notif_type == "start" else "Darslar eslatmasi"
+                res = await broadcast_vacation_notification(app, notif_type, sch)
+                try:
+                    await query.answer(f"{type_title}: {res['success']} ta ustozga muvaffaqiyatli yetkazildi!", show_alert=True)
+                except Exception:
+                    pass
+                await edit_or_send_msg(query, app, get_vacation_text(sch), get_vacation_keyboard(sch), user_id)
             elif action == "cancel":
                 clear_wizard_state(user_id)
                 try:
@@ -2791,7 +2895,11 @@ async def process_update(update_data: dict):
                     "name": p["name"],
                     "start_date": p["start_date"],
                     "end_date": p["end_date"],
-                    "resume_date": p["resume_date"]
+                    "resume_date": p["resume_date"],
+                    "notifications": {
+                        "start_sent_at": None,
+                        "reminder_sent_at": None
+                    }
                 }
                 save_schedule_locally(sch)
                 sync_file_to_github("schedule_config.json", sch, f"chore(vacation): set preset {p['name']}")

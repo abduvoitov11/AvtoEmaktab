@@ -14,7 +14,7 @@
     "juma": "18:15"
   },
   "vacation_mode": {
-    "enabled": true,
+    "enabled": false,
     "name": "Kuzgi ta'til",
     "start_date": "2026-11-04",
     "end_date": "2026-11-10",

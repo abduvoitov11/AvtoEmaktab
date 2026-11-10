@@ -15,10 +15,10 @@
   },
   "vacation_mode": {
     "enabled": false,
-    "name": "Kuzgi ta'til",
+    "name": "1 - chorak ta'tili",
     "start_date": "2026-11-04",
-    "end_date": "2026-11-10",
-    "resume_date": "11-noyabr",
+    "end_date": "2026-11-09",
+    "resume_date": "10-noyabr",
     "notifications": {
       "start_sent_at": "2026-11-06 00:31:09",
       "reminder_sent_at": null

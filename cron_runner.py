@@ -1133,7 +1133,7 @@ async def run():
                 if active_days:
                     active_weekdays = [day_name_to_idx[d.lower()] for d in active_days if d.lower() in day_name_to_idx]
 
-                # Ta'til rejimi tekshiruvi (Kuzgi ta'til va h.k.)
+                # Ta'til rejimi tekshiruvi (1 - chorak ta'tili va h.k.)
                 is_vac, vac_info = config.check_vacation_mode(sch_cfg, now)
                 if is_vac and (custom_day == "auto" or not force_run):
                     vac_name = vac_info.get("name", "Ta'til")

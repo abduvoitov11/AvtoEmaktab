@@ -1370,10 +1370,10 @@ def get_status_text() -> str:
     sch_data = load_schedule()
     is_vac, vac_info = config.check_vacation_mode(sch_data, now)
     if is_vac:
-        vac_name = vac_info.get("name", "Kuzgi ta'til")
+        vac_name = vac_info.get("name", "1 - chorak ta'tili")
         start_d = vac_info.get("start_date", "")
         end_d = vac_info.get("end_date", "")
-        resume_d = vac_info.get("resume_date", "11-noyabr")
+        resume_d = vac_info.get("resume_date", "10-noyabr")
         status_badge = f"{TG_EMOJIS['SLEEP']} <b>TA'TIL REJIMI FAOL ({vac_name.upper()})</b>"
         status_desc = f"{start_d} dan {end_d} gacha maktablarda ta'til munosabati bilan tizim kirmaydi. Darslar {resume_d} dan davom etadi."
     elif is_curfew:
@@ -1460,8 +1460,8 @@ def get_schedule_text() -> str:
 
     schedule_table = "\n".join(lines)
     if is_vac:
-        vac_name = vac_info.get("name", "Kuzgi ta'til")
-        resume_d = vac_info.get("resume_date", "11-noyabr")
+        vac_name = vac_info.get("name", "1 - chorak ta'tili")
+        resume_d = vac_info.get("resume_date", "10-noyabr")
         today_time_str = f"{vac_name} (Darslar {resume_d} dan boshlanadi)"
         plan_desc = f"{vac_info.get('start_date', '')} dan {vac_info.get('end_date', '')} gacha maktablarda rasmiy ta'til. Darslar va monitoring {resume_d} dan to'liq qayta boshlanadi."
     else:
@@ -1487,27 +1487,51 @@ def get_schedule_text() -> str:
 
 
 VACATION_PRESETS = {
-    "kuzgi": {
-        "name": "Kuzgi ta'til",
+    "chorak_1": {
+        "name": "1 - chorak ta'tili",
         "start_date": "2026-11-04",
-        "end_date": "2026-11-10",
-        "resume_date": "11-noyabr"
+        "end_date": "2026-11-09",
+        "resume_date": "10-noyabr"
+    },
+    "chorak_2": {
+        "name": "2 - chorak ta'tili",
+        "start_date": "2026-12-28",
+        "end_date": "2027-01-10",
+        "resume_date": "11-yanvar"
+    },
+    "chorak_3": {
+        "name": "3 - chorak ta'tili",
+        "start_date": "2027-03-21",
+        "end_date": "2027-03-27",
+        "resume_date": "28-mart"
+    },
+    "chorak_4": {
+        "name": "4 - chorak ta'tili",
+        "start_date": "2027-05-26",
+        "end_date": "2027-09-01",
+        "resume_date": "2-sentabr"
+    },
+    "kuzgi": {
+        "name": "1 - chorak ta'tili",
+        "start_date": "2026-11-04",
+        "end_date": "2026-11-09",
+        "resume_date": "10-noyabr"
     },
     "qishki": {
-        "name": "Qishki ta'til",
+        "name": "2 - chorak ta'tili",
         "start_date": "2026-12-28",
         "end_date": "2027-01-10",
         "resume_date": "11-yanvar"
     },
     "bahorgi": {
-        "name": "Bahorgi ta'til",
+        "name": "3 - chorak ta'tili",
         "start_date": "2027-03-21",
         "end_date": "2027-03-27",
         "resume_date": "28-mart"
     },
     "yozgi": {
-        "name": "Yozgi ta'til",
-        "start_date": "2027-05-25",
+        "name": "4 - chorak ta'tili",
+        "start_date": "2027-05-26",
         "end_date": "2027-09-01",
         "resume_date": "2-sentabr"
     }
@@ -1593,10 +1617,10 @@ def get_vacation_text(sch_data: dict) -> str:
 
     vac_cfg = sch_data.get("vacation_mode", {})
     enabled = vac_cfg.get("enabled", False)
-    name = vac_cfg.get("name", "Kuzgi ta'til")
+    name = vac_cfg.get("name", "1 - chorak ta'tili")
     start_d = vac_cfg.get("start_date", "2026-11-04")
-    end_d = vac_cfg.get("end_date", "2026-11-10")
-    resume_d = vac_cfg.get("resume_date", "11-noyabr")
+    end_d = vac_cfg.get("end_date", "2026-11-09")
+    resume_d = vac_cfg.get("resume_date", "10-noyabr")
 
     notif = vac_cfg.get("notifications", {})
     start_sent = notif.get("start_sent_at")
@@ -1605,8 +1629,17 @@ def get_vacation_text(sch_data: dict) -> str:
     start_notif_str = f"Yuborilgan ({start_sent})" if start_sent else "Yuborilmagan"
     rem_notif_str = f"Yuborilgan ({rem_sent})" if rem_sent else f"Kutilmoqda ({end_d})"
 
+    try:
+        from datetime import date
+        end_date_obj = date.fromisoformat(str(end_d).strip())
+        is_past = now.date() > end_date_obj
+    except Exception:
+        is_past = False
+
     if is_vac:
         status_line = f"{TG_EMOJIS['STATUS_ACTIVE']} <b>FAOL (Tizim muzlatilgan, kirmaydi)</b>"
+    elif is_past:
+        status_line = f"{TG_EMOJIS['STATUS_INACTIVE']} <b>YAKUNLANGAN (Darslar davom etmoqda)</b>"
     elif enabled:
         status_line = f"{TG_EMOJIS['TIMER']} <b>KUTILMOQDA (Sanasi kelganda faollashadi)</b>"
     else:
@@ -1651,12 +1684,12 @@ def get_vacation_keyboard(sch_data: dict) -> InlineKeyboardMarkup:
 
     kb.extend([
         [
-            InlineKeyboardButton("Kuzgi ta'til (4-10 noyabr)", callback_data="vac_set:kuzgi", icon_custom_emoji_id=TG_ICONS["PIN"]),
-            InlineKeyboardButton("Qishki ta'til (28 dek - 10 yan)", callback_data="vac_set:qishki", icon_custom_emoji_id=TG_ICONS["PIN"])
+            InlineKeyboardButton("1 - chorak ta'tili (4-9 noyabr)", callback_data="vac_set:chorak_1", icon_custom_emoji_id=TG_ICONS["PIN"]),
+            InlineKeyboardButton("2 - chorak ta'tili (28 dek - 10 yan)", callback_data="vac_set:chorak_2", icon_custom_emoji_id=TG_ICONS["PIN"])
         ],
         [
-            InlineKeyboardButton("Bahorgi ta'til (21-27 mart)", callback_data="vac_set:bahorgi", icon_custom_emoji_id=TG_ICONS["PIN"]),
-            InlineKeyboardButton("Yozgi ta'til (25 may - 1 sen)", callback_data="vac_set:yozgi", icon_custom_emoji_id=TG_ICONS["PIN"])
+            InlineKeyboardButton("3 - chorak ta'tili (21-27 mart)", callback_data="vac_set:chorak_3", icon_custom_emoji_id=TG_ICONS["PIN"]),
+            InlineKeyboardButton("4 - chorak ta'tili (26 may - 1 sen)", callback_data="vac_set:chorak_4", icon_custom_emoji_id=TG_ICONS["PIN"])
         ],
         [
             InlineKeyboardButton("Maxsus Sana Kiritish", callback_data="vac_act:custom_prompt", icon_custom_emoji_id=TG_ICONS["WRITE"])
@@ -2295,7 +2328,7 @@ async def process_update(update_data: dict):
                             f"{TG_EMOJIS['FORBIDDEN']} <b>Noto'g'ri format kiritildi!</b>\n\n"
                             f"Iltimos, ma'lumotlarni <code>|</code> belgisi bilan ajratib kiriting:\n"
                             f"<code>Nomi | Boshlanish | Tugash | Qayta boshlanish</code>\n\n"
-                            f"<b>Misol:</b> <code>Qishki ta'til | 2026-12-28 | 2027-01-10 | 11-yanvar</code>",
+                            f"<b>Misol:</b> <code>2 - chorak ta'tili | 2026-12-28 | 2027-01-10 | 11-yanvar</code>",
                             parse_mode=ParseMode.HTML
                         )
                         await app.shutdown()
@@ -3120,7 +3153,7 @@ async def process_update(update_data: dict):
                     f"Iltimos, ta'til parametrlarini quyidagi formatda yuboring:\n\n"
                     f"<code>Ta'til nomi | Boshlanish sanasi | Tugash sanasi | Darslar boshlanishi</code>\n\n"
                     f"<b>Namunaviy misol:</b>\n"
-                    f"<code>Qishki ta'til | 2026-12-28 | 2027-01-10 | 11-yanvar</code>\n\n"
+                    f"<code>2 - chorak ta'tili | 2026-12-28 | 2027-01-10 | 11-yanvar</code>\n\n"
                     f"<i>(Bekor qilish uchun «Bekor qilish» yoki /cancel deb yozing)</i>"
                 )
                 cancel_kb = InlineKeyboardMarkup([[InlineKeyboardButton("Bekor qilish", callback_data="vac_act:cancel", icon_custom_emoji_id=TG_ICONS["CANCEL"], style="danger")]])
@@ -5036,7 +5069,7 @@ class handler(BaseHTTPRequestHandler):
             sch_data = load_schedule()
             force_flag = "force=true" in self.path.lower()
 
-            # Ta'til tekshiruvi (Kuzgi ta'til va h.k.)
+            # Ta'til tekshiruvi (1 - chorak ta'tili va h.k.)
             is_vac, vac_info = config.check_vacation_mode(sch_data, now_dt)
             if is_vac and not force_flag:
                 vac_name = vac_info.get("name", "Ta'til")

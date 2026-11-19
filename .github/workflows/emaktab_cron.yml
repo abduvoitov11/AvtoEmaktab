@@ -3,25 +3,6 @@ name: eMaktab Smart Scheduler
 on:
   workflow_dispatch:
     inputs:
-      custom_day:
-        description: "Qaysi kun rejasini ishga tushirish (auto / dushanba / seshanba / chorshanba / payshanba / juma / shanba / yakshanba)"
-        required: false
-        default: "auto"
-        type: choice
-        options:
-          - auto
-          - dushanba
-          - seshanba
-          - chorshanba
-          - payshanba
-          - juma
-          - shanba
-          - yakshanba
-      enable_jitter:
-        description: "Boshlanishdan oldingi 1-5 daqiqa tasodifiy kutish (Anti-BAN)"
-        required: false
-        default: true
-        type: boolean
       force_run:
         description: "Majburiy ishga tushirish (Qoidaga qaramasdan)"
         required: false
@@ -30,13 +11,21 @@ on:
       all_accounts:
         description: "Barcha hisoblarga to'liq kirish"
         required: false
-        default: false
+        default: true
         type: boolean
+  push:
+    branches:
+      - main
 
 jobs:
   run-emaktab:
+    name: "eMaktab ${{ matrix.target_class }} sinfi"
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        target_class: ["9-B", "3-D"]
 
     steps:
       - name: Repozitoriyani yuklab olish
@@ -67,10 +56,12 @@ jobs:
           TZ: 'Asia/Tashkent'
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           SUPER_ADMIN_ID: ${{ secrets.SUPER_ADMIN_ID }}
-          ENABLE_JITTER: ${{ github.event.inputs.enable_jitter || 'true' }}
-          CUSTOM_DAY: ${{ github.event.inputs.custom_day || 'auto' }}
-          FORCE_RUN: ${{ github.event.inputs.force_run || 'false' }}
-          ALL_ACCOUNTS: ${{ github.event.inputs.all_accounts || 'false' }}
+          TARGET_CLASS: ${{ matrix.target_class }}
+          ENABLE_JITTER: 'false'
+          CUSTOM_DAY: 'auto'
+          FORCE_RUN: 'true'
+          ALL_ACCOUNTS: 'true'
+          IGNORE_CURFEW: 'true'
           EXCEL_BASE64: ${{ secrets.EXCEL_BASE64 }}
           STUDENTS_BASE64: ${{ secrets.STUDENTS_BASE64 }}
         run: |

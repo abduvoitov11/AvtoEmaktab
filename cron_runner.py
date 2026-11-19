@@ -1194,8 +1194,8 @@ async def run():
 
     target_class = os.getenv("TARGET_CLASS")
     if target_class:
-        norm_target = target_class.strip().upper().replace(" ", "").replace("-", "")
-        classes = {k: v for k, v in classes.items() if k.replace("-", "").replace(" ", "").upper() == norm_target}
+        norm_targets = [t.strip().upper().replace(" ", "").replace("-", "") for t in target_class.split(",")]
+        classes = {k: v for k, v in classes.items() if k.replace("-", "").replace(" ", "").upper() in norm_targets}
         logger.info(f"Sinf filtri faol: Faqat {target_class} ({sum(len(v) for v in classes.values())} ta hisob)")
 
     all_accounts = os.getenv("ALL_ACCOUNTS", "false").lower() == "true" or bool(target_class)

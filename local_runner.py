@@ -90,8 +90,9 @@ def find_excel_files(target_class=None):
 
 
 def load_accounts(file_paths=None, target_class=None, target_login=None):
+    norm_targets = None
     if target_class:
-        target_class = target_class.strip().upper().replace(" ", "")
+        norm_targets = [t.strip().upper().replace(" ", "").replace("-", "") for t in target_class.split(",")]
     if target_login:
         target_login = target_login.strip().lower()
 
@@ -124,10 +125,9 @@ def load_accounts(file_paths=None, target_class=None, target_login=None):
                                 continue
                             sinf_val = str(item.get("sinf", "9-B")).strip().upper()
                             sinf_name = sinf_val.replace(" ", "")
-                            if target_class:
-                                norm_target = target_class.replace("-", "")
+                            if norm_targets:
                                 norm_sinf = sinf_name.replace("-", "")
-                                if norm_target != norm_sinf:
+                                if norm_sinf not in norm_targets:
                                     continue
                             seen_logins.add(l_str)
                             raw_cid = item.get("chat_id")
@@ -356,9 +356,11 @@ async def run_local():
     for arg in sys.argv[1:]:
         if arg.startswith("--class="):
             target_class = arg.split("=", 1)[1]
+        elif arg.startswith("--classes="):
+            target_class = arg.split("=", 1)[1]
         elif arg.startswith("--login="):
             target_login = arg.split("=", 1)[1]
-        elif arg.upper() in ["3D", "3-D", "9B", "9-B"]:
+        elif arg.upper() in ["3D", "3-D", "9B", "9-B", "9-B,3-D", "3-D,9-B"]:
             target_class = arg
 
     ignore_curfew = (

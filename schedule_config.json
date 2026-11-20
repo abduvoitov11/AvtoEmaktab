@@ -14,7 +14,7 @@
     "juma": "18:15"
   },
   "vacation_mode": {
-    "enabled": true,
+    "enabled": false,
     "name": "2 - chorak ta'tili",
     "start_date": "2026-12-28",
     "end_date": "2027-01-10",

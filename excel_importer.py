@@ -23,11 +23,10 @@ def create_excel_template(output_path: str = None) -> str:
     ws = wb.active
     ws.title = "O'quvchilar Ro'yxati"
 
-    # Sarlavhalar: Faqat T/r, Login, Parol
     headers = ["T/r", "Foydalanuvchi nomi (Login)", "Parol"]
     ws.append(headers)
 
-    # Namunaviy ma'lumotlar
+    
     samples = [
         [1, "ali.valiyev", "12345678"],
         [2, "ziyoda.karimova", "87654321"],

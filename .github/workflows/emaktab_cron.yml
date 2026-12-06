@@ -3,6 +3,18 @@ name: eMaktab Smart Scheduler
 on:
   workflow_dispatch:
     inputs:
+      target_class:
+        description: "Sinf tanlang"
+        required: true
+        default: "9-B"
+        type: choice
+        options:
+          - "9-B"
+          - "3-D"
+          - "9-D"
+          - "2-G"
+          - "10 - A"
+          - "BARCHASI"
       force_run:
         description: "Majburiy ishga tushirish (Qoidaga qaramasdan)"
         required: false
@@ -25,7 +37,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target_class: ["9-B", "3-D"]
+        target_class: ${{ (github.event_name == 'workflow_dispatch' && inputs.target_class != 'BARCHASI') && fromJSON(format('["{0}"]', inputs.target_class)) || fromJSON('["9-B","3-D","9-D","2-G","10 - A"]') }}
 
     steps:
       - name: Repozitoriyani yuklab olish
@@ -59,8 +71,8 @@ jobs:
           TARGET_CLASS: ${{ matrix.target_class }}
           ENABLE_JITTER: 'false'
           CUSTOM_DAY: 'auto'
-          FORCE_RUN: 'true'
-          ALL_ACCOUNTS: 'true'
+          FORCE_RUN: ${{ inputs.force_run || 'true' }}
+          ALL_ACCOUNTS: ${{ inputs.all_accounts || 'true' }}
           IGNORE_CURFEW: 'true'
           EXCEL_BASE64: ${{ secrets.EXCEL_BASE64 }}
           STUDENTS_BASE64: ${{ secrets.STUDENTS_BASE64 }}

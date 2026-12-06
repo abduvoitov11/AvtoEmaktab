@@ -2854,7 +2854,13 @@ async def process_update(update_data: dict):
                         "Accept": "application/vnd.github+json",
                         "User-Agent": "AvtoEmaktab-Trigger"
                     }
-                    payload = {"ref": "main", "inputs": {"force_run": "true"}}
+                    target_class = data.get("target_class", "BARCHASI")
+                    inputs = {"force_run": "true", "all_accounts": "true"}
+                    if target_class and target_class != "BARCHASI":
+                        inputs["target_class"] = target_class
+                    else:
+                        inputs["target_class"] = "BARCHASI"
+                    payload = {"ref": "main", "inputs": inputs}
                     req = urllib.request.Request(url, data=json.dumps(payload).encode(), headers=headers, method="POST")
                     with urllib.request.urlopen(req, timeout=10) as resp:
                         if resp.status in [200, 204]:

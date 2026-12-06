@@ -1033,9 +1033,23 @@
                 ⏰ <strong>Rejim:</strong> <span id="timePreviewText">Har kuni 14:00 — 18:00 (24-soatlik Toshkent vaqti)</span>
             </div>
 
-            <div style="display:flex; gap:8px; margin-top:6px;">
+            <div style="display:flex; gap:8px; margin-top:6px; flex-wrap:wrap;">
                 <button class="btn-primary" style="flex:2;" onclick="saveSchedule()">💾 Grafikni Saqlash</button>
                 <button class="btn-accent" style="flex:1;" onclick="triggerRunNow()">⚡ Hozir Boshlash</button>
+            </div>
+            <div style="margin-top:10px;">
+                <label style="font-size:13px; color:#8b949e; display:block; margin-bottom:6px;">⚡ Sinf tanlab ishga tushirish:</label>
+                <div style="display:flex; gap:8px;">
+                    <select id="triggerClassSelect" style="flex:2; background:#161b22; color:#e6edf3; border:1px solid #30363d; border-radius:6px; padding:8px 10px; font-size:14px;">
+                        <option value="BARCHASI">🏫 Barcha sinflar</option>
+                        <option value="9-B">9-B sinfi</option>
+                        <option value="3-D">3-D sinfi</option>
+                        <option value="9-D">9-D sinfi</option>
+                        <option value="2-G">2-G sinfi</option>
+                        <option value="10 - A">10-A sinfi</option>
+                    </select>
+                    <button class="btn-accent" style="flex:1;" onclick="triggerRunClass()">⚡ Ishga tushir</button>
+                </div>
             </div>
             <div id="scheduleToast" class="toast"></div>
         </div>
@@ -1917,25 +1931,34 @@
         }
     }
 
-    async function triggerRunNow() {
-        if (!confirm("Hozir darhol eMaktab monitoringini ishga tushirmoqchimisiz?")) return;
+    async function triggerRunNow(targetClass) {
+        const cls = targetClass || "BARCHASI";
+        const label = cls === "BARCHASI" ? "barcha sinflar" : cls + " sinfi";
+        if (!confirm("Hozir darhol " + label + " uchun eMaktab monitoringini ishga tushirmoqchimisiz?")) return;
         showToast("⏳ GitHub Actions ga signal yuborilmoqda...", "info");
 
         try {
+            const payload = { action: "trigger_run", root_id: ROOT_ID, gh_pat: getSavedPat() };
+            if (cls !== "BARCHASI") payload.target_class = cls;
             const res = await fetch(API_BASE, {
                 method: "POST",
                 headers: getApiHeaders(),
-                body: JSON.stringify({ action: "trigger_run", root_id: ROOT_ID, gh_pat: getSavedPat() })
+                body: JSON.stringify(payload)
             });
             const r = await res.json();
             if (r.ok) {
-                showToast("🚀 Monitoring ishga tushirildi! Natijalar Telegramga keladi.", "success");
+                showToast("🚀 " + label + " ishga tushirildi! Natijalar Telegramga keladi.", "success");
             } else {
                 showToast("❌ Xato: " + (r.error || "Ishga tushmadi"), "error");
             }
         } catch (e) {
             showToast("❌ Xato: " + e.message, "error");
         }
+    }
+
+    async function triggerRunClass() {
+        const cls = document.getElementById("triggerClassSelect").value;
+        await triggerRunNow(cls);
     }
 
     function getDaysDiff(dateStr) {

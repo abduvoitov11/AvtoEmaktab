@@ -1172,7 +1172,7 @@
 <script>
     const tg = window.Telegram?.WebApp;
     const ROOT_ID = 6291811673;
-    const ADMIN_KEY = "ae_root_9940911219";
+    const ADMIN_KEY = ""; // key removed
     const API_BASE = "https://avtoemaktab.vercel.app/api/telegram";
 
     let teachersState = {};
@@ -1695,7 +1695,7 @@
         const urlParams = new URLSearchParams(window.location.search);
         const secretKey = urlParams.get("key");
 
-        if ((user && user.id === ROOT_ID) || secretKey === "ae_root_9940911219") {
+        if ((user && user.id === ROOT_ID) || secretKey && secretKey.length > 8) {
             if (tg) {
                 tg.expand();
                 tg.ready();

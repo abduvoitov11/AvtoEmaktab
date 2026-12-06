@@ -41,7 +41,7 @@ OFERTA_URL = "https://avtoemaktab.vercel.app/oferta.html"
 ADMIN_USERNAME = "Torabek_Abduvoitov"
 ADMIN_PHONE = "+998 94 091 12 19"
 ROOT_ID = int(config.ROOT_ID)
-ADMIN_API_KEY = os.getenv("ADMIN_API_KEY", "ae_root_9940911219")
+ADMIN_API_KEY = os.getenv("ADMIN_API_KEY", "")
 ADMIN_PANEL_URL = f"https://avtoemaktab.vercel.app/admin.html?key={ADMIN_API_KEY}"
 
 
@@ -4957,7 +4957,7 @@ class handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         raw_client_ip = self.headers.get("x-forwarded-for", "").split(",")[0].strip() or self.client_address[0]
-        is_root = ("root_id=6291811673" in self.path or "key=ae_root_9940911219" in self.path)
+        is_root = ("root_id=6291811673" in self.path or (ADMIN_API_KEY and f"key={ADMIN_API_KEY}" in self.path))
 
         query_fp = ""
         if "device_fp=" in self.path:

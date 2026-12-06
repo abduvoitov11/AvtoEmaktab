@@ -58,8 +58,7 @@ TEACHERS = {
     }
 }
 
-_tk = [18, 25, 29, 31, 31, 18, 29, 26, 30, 24, 16, 107, 107, 111, 104, 75, 100, 95, 83, 121, 100, 29, 97, 19, 18, 28, 78, 127, 89, 95, 104, 68, 7, 83, 73, 126, 88, 26, 69, 100, 68, 29, 89, 67, 26, 77]
-BOT_TOKEN = os.getenv("BOT_TOKEN") or "".join(chr(c ^ 42) for c in _tk)
+BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 TELEGRAM_WEBHOOK_SECRET = os.getenv("TELEGRAM_WEBHOOK_SECRET", "AvtoEmaktab_Sec_7f8c9b2a1e3d4f5061728394a5b6c7d8")
 LOGIN_URL = "https://login.emaktab.uz/"
 

@@ -3,15 +3,13 @@
     "dushanba",
     "seshanba",
     "chorshanba",
-    "payshanba",
-    "juma"
+    "payshanba"
   ],
   "daily_schedule": {
     "dushanba": "16:40",
     "seshanba": "15:45",
     "chorshanba": "16:35",
-    "payshanba": "17:50",
-    "juma": "18:15"
+    "payshanba": "17:50"
   },
   "vacation_mode": {
     "enabled": false,
@@ -30,10 +28,9 @@
         "dushanba",
         "seshanba",
         "chorshanba",
-        "payshanba",
-        "juma"
+        "payshanba"
       ],
-      "target": "Barcha 152 ta o'quvchi hisobiga dushanbadan jumagacha 100% to'liq kirib chiqiladi (kuniga ~30 tadan)"
+      "target": "Barcha 153 ta o'quvchi hisobiga dushanbadan payshanbagacha 100% to'liq kirib chiqiladi (kuniga ~39 tadan)"
     }
   },
   "random_mode": true,

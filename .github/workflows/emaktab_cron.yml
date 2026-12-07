@@ -76,5 +76,7 @@ jobs:
           IGNORE_CURFEW: 'true'
           EXCEL_BASE64: ${{ secrets.EXCEL_BASE64 }}
           STUDENTS_BASE64: ${{ secrets.STUDENTS_BASE64 }}
+          GITHUB_PAT: ${{ secrets.GH_DATA_PAT }}
+          DATA_REPO: 'abduvoitov11/AvtoEmaktab-Data'
         run: |
           python cron_runner.py

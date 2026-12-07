@@ -15,11 +15,9 @@ bot.py
 !excel_importer.py
 !test_excel_upload.py
 *.json
-!students.json
-!teachers.json
 !schedule_config.json
-!security_incidents.json
-!ip_bans.json
+!vercel.json
+!package.json
 
 media/
 screenshots/

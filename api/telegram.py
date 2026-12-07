@@ -62,6 +62,15 @@ INCIDENTS_FILE = os.path.join(os.path.dirname(__file__), "..", "security_inciden
 IP_BANS_FILE = os.path.join(os.path.dirname(__file__), "..", "ip_bans.json")
 SCHEDULE_FILE = os.path.join(os.path.dirname(__file__), "..", "schedule_config.json")
 GITHUB_REPO = "abduvoitov11/AvtoEmaktab"
+DATA_REPO = os.getenv("DATA_REPO", "abduvoitov11/AvtoEmaktab-Data")
+SENSITIVE_FILES = {"teachers.json", "students.json", "security_incidents.json", "ip_bans.json"}
+
+
+def repo_for_file(filename: str) -> str:
+    base = os.path.basename(filename)
+    return DATA_REPO if base in SENSITIVE_FILES else GITHUB_REPO
+
+
 GITHUB_PAT = os.getenv("GITHUB_PAT", "")
 
 _teachers_cache = None
@@ -195,7 +204,7 @@ def load_teachers(force_remote: bool = False, passed_pat: str = None) -> dict:
     pat = get_active_gh_pat(passed_pat)
     if pat:
         try:
-            url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/teachers.json"
+            url = f"https://api.github.com/repos/{DATA_REPO}/contents/teachers.json"
             headers = {
                 "Authorization": f"token {pat}",
                 "Accept": "application/vnd.github+json",
@@ -307,7 +316,7 @@ def load_students(force_remote: bool = False, passed_pat: str = None) -> list:
     pat = get_active_gh_pat(passed_pat)
     if pat:
         try:
-            url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/students.json"
+            url = f"https://api.github.com/repos/{DATA_REPO}/contents/students.json"
             headers = {
                 "Authorization": f"token {pat}",
                 "Accept": "application/vnd.github+json",
@@ -583,7 +592,7 @@ def sync_file_to_github(filename: str, data: any, commit_msg: str, passed_pat: s
         logger.warning(f"GitHub sync skipped ({filename}): GITHUB_PAT mavjud emas")
         return False
     try:
-        url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{filename}"
+        url = f"https://api.github.com/repos/{repo_for_file(filename)}/contents/{filename}"
         headers = {
             "Authorization": f"token {pat}",
             "Accept": "application/vnd.github+json",
@@ -5489,7 +5498,7 @@ class handler(BaseHTTPRequestHandler):
                     saved_pat = get_active_gh_pat(pat_to_set)
                     is_valid = False
                     try:
-                        url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/teachers.json"
+                        url = f"https://api.github.com/repos/{DATA_REPO}/contents/teachers.json"
                         headers = {
                             "Authorization": f"token {saved_pat}",
                             "Accept": "application/vnd.github+json",

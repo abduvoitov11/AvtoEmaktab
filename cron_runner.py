@@ -35,6 +35,37 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 MEDIA_DIR = os.path.join(BASE_DIR, "media")
 SESSIONS_DIR = os.path.join(BASE_DIR, "sessions")
 
+DATA_REPO = os.getenv("DATA_REPO", "abduvoitov11/AvtoEmaktab-Data")
+
+
+def bootstrap_data_files():
+    """Maxfiy json fayllarni private DATA_REPO dan yuklab oladi (Actions uchun)."""
+    pat = os.getenv("GITHUB_PAT", "").strip()
+    if not pat:
+        return
+    import base64 as _b64
+    import urllib.request as _ur
+    import json as _json
+    for fname in ("teachers.json", "students.json"):
+        dest = os.path.join(BASE_DIR, fname)
+        if os.path.exists(dest):
+            continue
+        try:
+            url = f"https://api.github.com/repos/{DATA_REPO}/contents/{fname}"
+            req = _ur.Request(url, headers={
+                "Authorization": f"token {pat}",
+                "Accept": "application/vnd.github+json",
+                "User-Agent": "AvtoEmaktab-Cron"
+            })
+            with _ur.urlopen(req, timeout=10) as resp:
+                body = _json.loads(resp.read().decode())
+            content = _b64.b64decode(body.get("content", "")).decode("utf-8")
+            with open(dest, "w", encoding="utf-8") as f:
+                f.write(content)
+            logging.getLogger(__name__).info(f"{fname} private DATA_REPO dan yuklab olindi.")
+        except Exception as e:
+            logging.getLogger(__name__).error(f"{fname} ni DATA_REPO dan yuklashda xato: {e}")
+
 class SafeEmojiDict(dict):
     def __missing__(self, key):
         return ""
@@ -1066,6 +1097,7 @@ async def check_and_send_vacation_notifications(bot: Bot, sch_cfg: dict, sch_fil
 
 
 async def run():
+    bootstrap_data_files()
     bot = create_bot()
     tashkent_tz = zoneinfo.ZoneInfo("Asia/Tashkent")
     now = datetime.now(tashkent_tz)

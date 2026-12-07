@@ -513,6 +513,11 @@ def generate_workflow_yaml(active_days: list, start_time: str, end_time: str = N
             pass
 
     cron_lines = "\n".join(f"    - cron: '{c}'" for c in crons)
+    matrix_expr = (
+        "${{ (github.event_name == 'workflow_dispatch' && inputs.target_class != 'BARCHASI') "
+        "&& fromJSON(format('[\"{0}\"]', inputs.target_class)) "
+        "|| fromJSON('[\"9-B\",\"3-D\",\"9-D\",\"2-G\",\"10 - A\"]') }}"
+    )
     return (
         "name: eMaktab Smart Scheduler\n\n"
         "on:\n"
@@ -520,24 +525,18 @@ def generate_workflow_yaml(active_days: list, start_time: str, end_time: str = N
         f"{cron_lines}\n\n"
         "  workflow_dispatch:\n"
         "    inputs:\n"
-        "      custom_day:\n"
-        '        description: "Qaysi kun rejasini ishga tushirish (auto / dushanba / seshanba / chorshanba / payshanba / shanba / yakshanba)"\n'
-        "        required: false\n"
-        '        default: "auto"\n'
+        "      target_class:\n"
+        '        description: "Sinf tanlang"\n'
+        "        required: true\n"
+        '        default: "BARCHASI"\n'
         "        type: choice\n"
         "        options:\n"
-        "          - auto\n"
-        "          - dushanba\n"
-        "          - seshanba\n"
-        "          - chorshanba\n"
-        "          - payshanba\n"
-        "          - shanba\n"
-        "          - yakshanba\n"
-        "      enable_jitter:\n"
-        '        description: "Boshlanishdan oldingi 1-5 daqiqa tasodifiy kutish (Anti-BAN)"\n'
-        "        required: false\n"
-        "        default: true\n"
-        "        type: boolean\n"
+        '          - "BARCHASI"\n'
+        '          - "9-B"\n'
+        '          - "3-D"\n'
+        '          - "9-D"\n'
+        '          - "2-G"\n'
+        '          - "10 - A"\n'
         "      force_run:\n"
         '        description: "Majburiy ishga tushirish (Qoidaga qaramasdan)"\n'
         "        required: false\n"
@@ -546,12 +545,17 @@ def generate_workflow_yaml(active_days: list, start_time: str, end_time: str = N
         "      all_accounts:\n"
         '        description: "Barcha hisoblarga to\'liq kirish"\n'
         "        required: false\n"
-        "        default: false\n"
+        "        default: true\n"
         "        type: boolean\n\n"
         "jobs:\n"
         "  run-emaktab:\n"
+        '    name: "eMaktab ${{ matrix.target_class }} sinfi"\n'
         "    runs-on: ubuntu-latest\n"
-        "    timeout-minutes: 90\n\n"
+        "    timeout-minutes: 90\n"
+        "    strategy:\n"
+        "      fail-fast: false\n"
+        "      matrix:\n"
+        f"        target_class: {matrix_expr}\n\n"
         "    steps:\n"
         "      - name: Repozitoriyani yuklab olish\n"
         "        uses: actions/checkout@v4\n\n"
@@ -576,11 +580,16 @@ def generate_workflow_yaml(active_days: list, start_time: str, end_time: str = N
         "          TZ: 'Asia/Tashkent'\n"
         "          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}\n"
         "          SUPER_ADMIN_ID: ${{ secrets.SUPER_ADMIN_ID }}\n"
-        "          ENABLE_JITTER: ${{ github.event.inputs.enable_jitter || 'true' }}\n"
-        "          CUSTOM_DAY: ${{ github.event.inputs.custom_day || 'auto' }}\n"
-        "          FORCE_RUN: ${{ github.event.inputs.force_run || 'false' }}\n"
-        "          ALL_ACCOUNTS: ${{ github.event.inputs.all_accounts || 'false' }}\n"
+        "          TARGET_CLASS: ${{ matrix.target_class }}\n"
+        "          ENABLE_JITTER: 'false'\n"
+        "          CUSTOM_DAY: 'auto'\n"
+        "          FORCE_RUN: ${{ inputs.force_run || 'true' }}\n"
+        "          ALL_ACCOUNTS: ${{ inputs.all_accounts || 'true' }}\n"
+        "          IGNORE_CURFEW: 'true'\n"
         "          EXCEL_BASE64: ${{ secrets.EXCEL_BASE64 }}\n"
+        "          STUDENTS_BASE64: ${{ secrets.STUDENTS_BASE64 }}\n"
+        "          GITHUB_PAT: ${{ secrets.GH_DATA_PAT }}\n"
+        "          DATA_REPO: 'abduvoitov11/AvtoEmaktab-Data'\n"
         "        run: |\n"
         "          python cron_runner.py\n"
     )
@@ -5140,7 +5149,7 @@ class handler(BaseHTTPRequestHandler):
 
                 req = urllib.request.Request(
                     f"https://api.github.com/repos/{GITHUB_REPO}/actions/workflows/354851153/dispatches",
-                    data=json.dumps({"ref": "main", "inputs": {"custom_day": "auto", "enable_jitter": False, "force_run": True}}).encode(),
+                    data=json.dumps({"ref": "main", "inputs": {"target_class": "BARCHASI", "force_run": "true", "all_accounts": "true"}}).encode(),
                     headers=gh_headers,
                     method="POST"
                 )

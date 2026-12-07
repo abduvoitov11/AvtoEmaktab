@@ -6,15 +6,15 @@ on:
       target_class:
         description: "Sinf tanlang"
         required: true
-        default: "9-B"
+        default: "BARCHASI"
         type: choice
         options:
+          - "BARCHASI"
           - "9-B"
           - "3-D"
           - "9-D"
           - "2-G"
           - "10 - A"
-          - "BARCHASI"
       force_run:
         description: "Majburiy ishga tushirish (Qoidaga qaramasdan)"
         required: false
@@ -25,9 +25,6 @@ on:
         required: false
         default: true
         type: boolean
-  push:
-    branches:
-      - main
 
 jobs:
   run-emaktab:

@@ -415,331 +415,179 @@
         }
         @keyframes spin { to { transform: rotate(360deg); } }
 
-                #mainDashboard {
+        #mainDashboard {
             display: none;
             width: 100%;
-            max-width: 580px;
-            padding: 16px;
-            animation: fadeIn 0.4s ease-in;
+            max-width: 640px;
+            margin: 0 auto;
+            padding: 20px 16px 48px;
+            animation: fadeIn 0.3s ease;
         }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 
-        .header {
-            text-align: center;
-            padding: 16px 0 10px;
-        }
-        .header h1 {
-            font-size: 20px;
-            color: var(--text-heading);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-        }
-        .header p {
-            font-size: 13px;
-            color: #8b949e;
-            margin-top: 4px;
-        }
+        .header { text-align: left; margin-bottom: 18px; }
+        .header h1 { font-size: 19px; font-weight: 600; color: var(--text-heading); letter-spacing: -0.2px; }
+        .header p { font-size: 12px; color: #6e7681; margin-top: 3px; }
         .auth-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            background: rgba(46, 160, 67, 0.15);
-            color: #3fb950;
-            border: 1px solid rgba(46, 160, 67, 0.3);
-            padding: 4px 10px;
-            border-radius: 20px;
-            font-size: 11px;
-            font-weight: 600;
-            margin-top: 8px;
-        }
-
-        .card {
-            background: var(--card-bg);
-            border: 1px solid var(--border-color);
-            border-radius: 12px;
-            padding: 16px;
-            margin-top: 14px;
-            backdrop-filter: blur(10px);
-            box-shadow: 0 8px 24px rgba(0,0,0,0.3);
-        }
-        .card h2 {
-            font-size: 15px;
-            color: var(--text-heading);
-            margin-bottom: 12px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-        .form-group { margin-bottom: 10px; }
-        label {
-            display: block;
-            font-size: 12px;
-            color: #8b949e;
-            margin-bottom: 4px;
-            font-weight: 500;
-        }
-        input {
-            width: 100%;
-            padding: 9px 11px;
-            background: #090d13;
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            color: var(--text-heading);
-            font-size: 13px;
-            outline: none;
-            transition: border-color 0.2s;
-        }
-        input:focus { border-color: var(--accent); }
-        .row { display: flex; gap: 10px; }
-        .row .form-group { flex: 1; }
-
-        button.btn-primary {
-            width: 100%;
-            background: var(--primary);
-            color: #fff;
-            border: none;
-            padding: 11px;
-            border-radius: 8px;
-            font-size: 14px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: background 0.2s;
-            margin-top: 4px;
-        }
-        button.btn-primary:hover { background: var(--primary-hover); }
-
-        button.btn-accent {
-            background: #1f6feb;
-            color: #fff;
-            border: none;
-            padding: 10px 14px;
-            border-radius: 8px;
-            font-size: 13px;
-            font-weight: 600;
-            cursor: pointer;
-        }
-
-        .preset-row {
-            display: flex;
-            gap: 6px;
-            margin-bottom: 8px;
-            flex-wrap: wrap;
-        }
-        .btn-preset {
-            background: #21262d;
-            border: 1px solid var(--border-color);
-            border-radius: 6px;
-            padding: 4px 10px;
-            font-size: 11px;
-            color: #c9d1d9;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-        .btn-preset:hover {
-            background: #30363d;
-            border-color: #58a6ff;
-            color: #58a6ff;
-        }
-        .days-selector {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-bottom: 12px;
-        }
-        .day-chip {
-            background: #21262d;
-            border: 1px solid var(--border-color);
-            border-radius: 6px;
-            padding: 6px 10px;
-            font-size: 12px;
-            color: #c9d1d9;
-            cursor: pointer;
-            user-select: none;
-        }
-        .day-chip.active {
-            background: rgba(46, 160, 67, 0.2);
-            border-color: #2ea043;
-            color: #3fb950;
-            font-weight: 600;
-        }
-        .time-picker-box {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-        .time-select {
-            background: #0d1117;
-            border: 1px solid var(--border-color);
-            border-radius: 6px;
-            padding: 8px 10px;
-            color: var(--text-color);
-            font-size: 15px;
-            font-weight: 600;
-            text-align: center;
-            cursor: pointer;
-            min-width: 65px;
-        }
-        .time-separator {
-            font-size: 18px;
-            font-weight: bold;
-            color: var(--text-muted);
-        }
-        .time-tz-badge {
-            font-size: 11px;
-            background: #21262d;
-            padding: 4px 8px;
-            border-radius: 4px;
-            color: #8b949e;
-        }
-
-        .teachers-list {
-            margin-top: 8px;
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-        }
-        .teacher-item {
-            background: #090d13;
-            border: 1px solid var(--border-color);
-            border-radius: 10px;
-            padding: 14px;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
-        .t-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-        }
-        .t-info h3 { font-size: 15px; color: var(--text-heading); }
-        .t-info p { font-size: 12px; color: #8b949e; margin-top: 2px; }
-        .t-badge {
-            padding: 3px 8px;
-            border-radius: 20px;
-            font-size: 11px;
-            font-weight: 600;
-        }
-        .badge-active { background: rgba(46, 160, 67, 0.15); color: #3fb950; }
-        .badge-paused { background: rgba(210, 153, 34, 0.15); color: #d29922; }
-        .badge-expired { background: rgba(218, 54, 51, 0.15); color: #f85149; }
-
-        .t-actions {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-            padding-top: 8px;
-            border-top: 1px solid rgba(48, 54, 61, 0.5);
-        }
-        .btn-action {
-            background: #21262d;
-            border: 1px solid var(--border-color);
-            color: #c9d1d9;
-            padding: 6px 10px;
-            border-radius: 6px;
-            font-size: 11px;
-            font-weight: 500;
-            cursor: pointer;
-        }
-        .btn-action.extend { border-color: rgba(46, 160, 67, 0.4); color: #3fb950; }
-        .btn-action.pause { border-color: rgba(210, 153, 34, 0.4); color: #d29922; }
-        .btn-action.delete { border-color: rgba(218, 54, 51, 0.4); color: #f85149; }
-        .btn-refresh { background: none; border: none; color: var(--accent); font-size: 12px; cursor: pointer; }
-
-        .student-item {
-            background: #090d13;
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            padding: 10px 12px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 8px;
-            transition: border-color 0.2s;
-        }
-        .student-item:hover {
-            border-color: #388bfd;
-        }
-        .stu-badge {
-            background: rgba(56, 139, 253, 0.15);
-            color: #58a6ff;
-            font-size: 11px;
-            font-weight: 600;
-            padding: 2px 8px;
-            border-radius: 4px;
-        }
-        .copy-chip {
-            background: #161b22;
-            border: 1px solid #30363d;
-            border-radius: 4px;
-            padding: 2px 6px;
-            font-family: monospace;
-            cursor: pointer;
-            color: #f0f6fc;
-        }
-        .copy-chip:hover {
-            border-color: #58a6ff;
-            color: #58a6ff;
-        }
-        .btn-del-stu {
-            background: rgba(218, 54, 51, 0.15);
-            border: 1px solid rgba(218, 54, 51, 0.4);
-            color: #f85149;
-            padding: 4px 8px;
-            border-radius: 6px;
-            font-size: 11px;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-        .btn-del-stu:hover {
-            background: #da3633;
-            color: #fff;
+            display: inline-block; margin-top: 8px; font-size: 10px; color: #3fb950;
+            background: rgba(46,160,67,0.1); border: 1px solid rgba(46,160,67,0.25);
+            padding: 3px 8px; border-radius: 20px;
         }
 
         .live-sync-indicator {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            background: rgba(46, 160, 67, 0.15);
-            border: 1px solid rgba(46, 160, 67, 0.4);
-            color: #3fb950;
-            padding: 4px 10px;
-            border-radius: 20px;
-            font-size: 11px;
-            font-weight: 600;
+            display: inline-flex; align-items: center; gap: 6px;
+            font-size: 11px; color: #6e7681;
         }
         .pulse-dot {
-            width: 8px;
-            height: 8px;
-            background-color: #3fb950;
-            border-radius: 50%;
-            box-shadow: 0 0 8px #3fb950;
-            animation: pulseGlow 1.5s infinite;
-        }
-        @keyframes pulseGlow {
-            0% { transform: scale(0.9); opacity: 0.7; }
-            50% { transform: scale(1.2); opacity: 1; box-shadow: 0 0 12px #3fb950; }
-            100% { transform: scale(0.9); opacity: 0.7; }
+            width: 7px; height: 7px; border-radius: 50%;
+            background: #3fb950; animation: pulseGlow 2s infinite;
         }
         .pat-btn {
-            background: #21262d;
-            border: 1px solid #30363d;
-            color: #8b949e;
-            padding: 4px 10px;
-            border-radius: 20px;
-            font-size: 11px;
-            cursor: pointer;
-            font-weight: 500;
-            transition: all 0.2s ease;
+            background: transparent; border: 1px solid var(--border-color);
+            color: #8b949e; font-size: 11px; padding: 5px 12px;
+            border-radius: 6px; cursor: pointer; transition: 0.15s;
         }
-        .pat-btn.configured {
-            border-color: rgba(56, 139, 253, 0.4);
-            color: #58a6ff;
-            background: rgba(56, 139, 253, 0.1);
+        .pat-btn:hover { border-color: var(--accent); color: var(--accent); }
+        .pat-btn.configured { border-color: rgba(46,160,67,0.4); color: #3fb950; }
+
+        /* Tablar */
+        .tab-bar {
+            display: flex; gap: 2px; margin-bottom: 18px;
+            background: #0d1117; border: 1px solid var(--border-color);
+            border-radius: 10px; padding: 4px;
         }
+        .tab-btn {
+            flex: 1; background: transparent; border: none; cursor: pointer;
+            color: #8b949e; font-size: 13px; font-weight: 500;
+            padding: 9px 6px; border-radius: 7px; transition: 0.15s;
+        }
+        .tab-btn:hover { color: var(--text-heading); }
+        .tab-btn.active { background: #21262d; color: var(--text-heading); }
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; animation: fadeIn 0.25s ease; }
+
+        .card {
+            background: var(--card-bg); border: 1px solid var(--border-color);
+            border-radius: 12px; padding: 18px; margin-bottom: 16px;
+        }
+        .card h2 {
+            font-size: 14px; font-weight: 600; color: var(--text-heading);
+            margin-bottom: 14px; display: flex; justify-content: space-between;
+            align-items: center; gap: 8px;
+        }
+        .card h3 { font-size: 13px; font-weight: 600; color: var(--text-heading); }
+
+        .form-group { margin-bottom: 12px; }
+        .form-group label {
+            display: block; font-size: 12px; color: #8b949e; margin-bottom: 5px;
+        }
+        .form-group input, .form-group select {
+            width: 100%; padding: 9px 11px; font-size: 14px;
+            background: #0d1117; border: 1px solid var(--border-color);
+            border-radius: 7px; color: var(--text-heading); outline: none;
+            transition: border-color 0.15s;
+        }
+        .form-group input:focus, .form-group select:focus { border-color: var(--accent); }
+        .row { display: flex; gap: 10px; }
+        .row .form-group { flex: 1; }
+
+        .btn-primary {
+            width: 100%; padding: 10px; font-size: 14px; font-weight: 600;
+            background: var(--primary); color: #fff; border: none;
+            border-radius: 8px; cursor: pointer; transition: 0.15s; margin-top: 4px;
+        }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-accent {
+            padding: 10px; font-size: 14px; font-weight: 600;
+            background: #1f6feb; color: #fff; border: none;
+            border-radius: 8px; cursor: pointer; transition: 0.15s;
+        }
+        .btn-accent:hover { background: #388bfd; }
+
+        .preset-row { display: flex; gap: 6px; flex-wrap: wrap; }
+        .btn-preset {
+            background: #21262d; border: 1px solid var(--border-color);
+            color: #c9d1d9; font-size: 12px; padding: 6px 11px;
+            border-radius: 20px; cursor: pointer; transition: 0.15s;
+        }
+        .btn-preset:hover { border-color: var(--accent); color: var(--accent); }
+        .btn-preset.active { background: var(--accent); color: #06090e; border-color: var(--accent); }
+
+        .days-selector { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+        .day-chip {
+            flex: 1; min-width: 70px; text-align: center; font-size: 12px;
+            padding: 8px 4px; border-radius: 7px; cursor: pointer;
+            background: #0d1117; border: 1px solid var(--border-color);
+            color: #6e7681; transition: 0.15s; user-select: none;
+        }
+        .day-chip:hover { border-color: #484f58; }
+        .day-chip.active {
+            background: rgba(88,166,255,0.12); border-color: var(--accent); color: var(--accent);
+        }
+
+        .time-picker-box { display: flex; align-items: center; gap: 6px; }
+        .time-select {
+            padding: 9px 8px; font-size: 14px; background: #0d1117;
+            border: 1px solid var(--border-color); border-radius: 7px;
+            color: var(--text-heading); outline: none; cursor: pointer;
+        }
+        .time-separator { color: #6e7681; font-weight: 600; }
+        .time-tz-badge {
+            font-size: 10px; color: #6e7681; background: #21262d;
+            padding: 3px 7px; border-radius: 5px;
+        }
+
+        .stats-row {
+            display: flex; justify-content: space-around; gap: 6px;
+            margin: 12px 0; font-size: 12px; color: #8b949e;
+            background: #0d1117; padding: 11px; border-radius: 8px;
+            border: 1px solid var(--border-color); flex-wrap: wrap;
+        }
+
+        .teachers-list { display: flex; flex-direction: column; gap: 8px; }
+        .teacher-item {
+            background: #0d1117; border: 1px solid var(--border-color);
+            border-radius: 9px; padding: 12px;
+        }
+        .t-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+        .t-info h3 { font-size: 14px; color: var(--text-heading); }
+        .t-info p { font-size: 12px; color: #8b949e; margin-top: 2px; }
+        .t-badge { font-size: 10px; padding: 3px 9px; border-radius: 20px; white-space: nowrap; }
+        .badge-active { background: rgba(46,160,67,0.15); color: #3fb950; }
+        .badge-paused { background: rgba(210,153,34,0.15); color: #d29922; }
+        .badge-expired { background: rgba(218,54,51,0.15); color: #f85149; }
+        .exp-date { font-size: 11px; color: #6e7681; margin-top: 4px; }
+        .t-actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+        .btn-action {
+            flex: 1; min-width: 72px; background: #161b22;
+            border: 1px solid var(--border-color); color: #c9d1d9;
+            font-size: 12px; padding: 7px 8px; border-radius: 6px; cursor: pointer; transition: 0.15s;
+        }
+        .btn-action:hover { border-color: #484f58; }
+        .btn-action.extend { border-color: rgba(46,160,67,0.4); color: #3fb950; }
+        .btn-action.pause { border-color: rgba(210,153,34,0.4); color: #d29922; }
+        .btn-action.delete { border-color: rgba(218,54,51,0.4); color: #f85149; }
+        .btn-refresh { background: none; border: none; color: var(--accent); font-size: 12px; cursor: pointer; }
+
+        .student-item {
+            display: flex; justify-content: space-between; align-items: center; gap: 8px;
+            background: #0d1117; border: 1px solid var(--border-color);
+            border-radius: 9px; padding: 10px 12px;
+        }
+        .student-item:hover { border-color: #484f58; }
+        .stu-badge { font-size: 10px; padding: 2px 8px; border-radius: 20px; background: rgba(88,166,255,0.12); color: var(--accent); }
+        .copy-chip {
+            font-size: 11px; color: #8b949e; background: #161b22;
+            border: 1px solid var(--border-color); padding: 4px 9px;
+            border-radius: 6px; cursor: pointer; transition: 0.15s;
+        }
+        .copy-chip:hover { border-color: var(--accent); color: var(--accent); }
+        .btn-del-stu {
+            background: none; border: 1px solid rgba(218,54,51,0.3); color: #f85149;
+            font-size: 11px; padding: 5px 9px; border-radius: 6px; cursor: pointer; transition: 0.15s;
+        }
+        .btn-del-stu:hover { background: rgba(218,54,51,0.12); }
+
         .floating-toast {
             position: fixed;
             top: 20px;
@@ -962,211 +810,198 @@
 
     <div id="mainDashboard">
         <div class="header">
-            <h1>👑 Root Boshqaruv Markazi</h1>
-            <p>AvtoEmaktab • Obunalar va Random Grafik Nazorati</p>
-            <div class="auth-badge">🛡️ Kriptografik Tasdiqlangan: Root (6291811673)</div>
-            
-            <div style="display:flex; justify-content:center; align-items:center; gap:10px; margin-top:12px; flex-wrap:wrap;">
+            <h1>Root Boshqaruv Markazi</h1>
+            <p>AvtoEmaktab • Obunalar va Grafik nazorati</p>
+            <div style="display:flex; align-items:center; gap:10px; margin-top:10px; flex-wrap:wrap;">
+                <span class="auth-badge">🛡 Root tasdiqlandi (6291811673)</span>
                 <div class="live-sync-indicator" id="liveSyncStatus">
-                    <span class="pulse-dot"></span>
-                    <span>🟢 Jonli Real-Time Aloqa Faol</span>
+                    <span class="pulse-dot"></span><span>Jonli aloqa faol</span>
                 </div>
-                <button class="pat-btn" onclick="togglePatConfig()" id="patStatusBtn">🔑 GitHub Cloud Sync</button>
+                <button class="pat-btn" onclick="togglePatConfig()" id="patStatusBtn">🔑 GitHub Sync</button>
             </div>
-
-            <div id="patConfigBox" style="display:none; margin-top:12px; padding:12px; background:rgba(22,27,34,0.95); border:1px solid #30363d; border-radius:8px; text-align:left;">
+            <div id="patConfigBox" style="display:none; margin-top:12px; padding:12px; background:#0d1117; border:1px solid var(--border-color); border-radius:8px; text-align:left;">
                 <label style="font-size:12px; color:#8b949e; display:block; margin-bottom:6px;">GitHub Personal Access Token (PAT):</label>
                 <div style="display:flex; gap:8px;">
-                    <input type="password" id="ghPatInput" placeholder="ghp_..." style="flex:1; padding:8px 10px; background:#0d1117; border:1px solid #30363d; border-radius:6px; color:#fff; font-size:12px;">
-                    <button onclick="savePat()" class="btn-primary" style="padding:6px 14px; font-size:12px;">Saqlash</button>
+                    <input type="password" id="ghPatInput" placeholder="ghp_..." style="flex:1; padding:8px 10px; background:#06090e; border:1px solid var(--border-color); border-radius:6px; color:#fff; font-size:12px;">
+                    <button onclick="savePat()" class="btn-accent" style="padding:8px 14px; font-size:12px;">Saqlash</button>
                 </div>
-                <p style="font-size:11px; color:#8b949e; margin-top:6px;">Token brauzeringizda xavfsiz saqlanadi va real-time o'zgarishlarni GitHub Contents API orqali sinxronlaydi.</p>
+                <p style="font-size:11px; color:#6e7681; margin-top:6px;">Token brauzeringizda saqlanadi, GitHub Contents API orqali sinxronlaydi.</p>
             </div>
         </div>
 
-                <div class="card">
-            <h2>
-                <span>🎲 Random Kirish Grafigi</span>
-                <span style="font-size:11px; color:#8b949e;">Anti-BAN Himoyasi</span>
-            </h2>
-            
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; flex-wrap:wrap; gap:6px;">
-                <label style="margin:0;">Faol monitoring kunlari (tanlang):</label>
-                <div class="preset-row" style="margin:0;">
-                    <button type="button" class="btn-preset" onclick="setAllDays(true)">🌟 Barcha 7 kun</button>
-                    <button type="button" class="btn-preset" onclick="setWorkDays()">🏢 Ish kunlari</button>
-                    <button type="button" class="btn-preset" onclick="setAllDays(false)">Tozalash</button>
-                </div>
-            </div>
-            <div class="days-selector" id="daysSelector">
-                <div class="day-chip active" data-day="dushanba">Dushanba</div>
-                <div class="day-chip active" data-day="seshanba">Seshanba</div>
-                <div class="day-chip active" data-day="chorshanba">Chorshanba</div>
-                <div class="day-chip active" data-day="payshanba">Payshanba</div>
-                <div class="day-chip active" data-day="juma">Juma</div>
-                <div class="day-chip active" data-day="shanba">Shanba</div>
-                <div class="day-chip active" data-day="yakshanba">Yakshanba</div>
-            </div>
+        <div class="tab-bar">
+            <button class="tab-btn active" onclick="switchTab('tab-grafik', this)">⚡ Grafik</button>
+            <button class="tab-btn" onclick="switchTab('tab-ustoz', this)">👥 Ustozlar</button>
+            <button class="tab-btn" onclick="switchTab('tab-oquvchi', this)">🎓 O'quvchilar</button>
+        </div>
 
-            <div class="row">
-                <div class="form-group">
-                    <label>Boshlanish oynasi (24-soatlik Toshkent vaqti):</label>
-                    <div class="time-picker-box">
-                        <select id="startHour" class="time-select" onchange="updateTimePreview()"></select>
-                        <span class="time-separator">:</span>
-                        <select id="startMinute" class="time-select" onchange="updateTimePreview()"></select>
-                        <span class="time-tz-badge">24h</span>
+        <div id="tab-grafik" class="tab-panel active">
+            <div class="card">
+                <h2><span>Random Kirish Grafigi</span><span style="font-size:11px; color:#6e7681; font-weight:400;">Anti-BAN</span></h2>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
+                    <label style="margin:0; font-size:12px; color:#8b949e;">Faol monitoring kunlari:</label>
+                    <div class="preset-row">
+                        <button type="button" class="btn-preset" onclick="setAllDays(true)">7 kun</button>
+                        <button type="button" class="btn-preset" onclick="setWorkDays()">Ish kunlari</button>
+                        <button type="button" class="btn-preset" onclick="setAllDays(false)">Tozalash</button>
                     </div>
                 </div>
-                <div class="form-group">
-                    <label>Tugash oynasi (24-soatlik Toshkent vaqti):</label>
-                    <div class="time-picker-box">
-                        <select id="endHour" class="time-select" onchange="updateTimePreview()"></select>
-                        <span class="time-separator">:</span>
-                        <select id="endMinute" class="time-select" onchange="updateTimePreview()"></select>
-                        <span class="time-tz-badge">24h</span>
+                <div class="days-selector" id="daysSelector">
+                    <div class="day-chip active" data-day="dushanba">Dush</div>
+                    <div class="day-chip active" data-day="seshanba">Sesh</div>
+                    <div class="day-chip active" data-day="chorshanba">Chor</div>
+                    <div class="day-chip active" data-day="payshanba">Pay</div>
+                    <div class="day-chip active" data-day="juma">Juma</div>
+                    <div class="day-chip active" data-day="shanba">Shan</div>
+                    <div class="day-chip active" data-day="yakshanba">Yak</div>
+                </div>
+                <div class="row">
+                    <div class="form-group">
+                        <label>Boshlanish (Toshkent 24h):</label>
+                        <div class="time-picker-box">
+                            <select id="startHour" class="time-select" onchange="updateTimePreview()"></select>
+                            <span class="time-separator">:</span>
+                            <select id="startMinute" class="time-select" onchange="updateTimePreview()"></select>
+                            <span class="time-tz-badge">24h</span>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Tugash (Toshkent 24h):</label>
+                        <div class="time-picker-box">
+                            <select id="endHour" class="time-select" onchange="updateTimePreview()"></select>
+                            <span class="time-separator">:</span>
+                            <select id="endMinute" class="time-select" onchange="updateTimePreview()"></select>
+                            <span class="time-tz-badge">24h</span>
+                        </div>
                     </div>
                 </div>
-            </div>
-
-            <div id="timePreviewBadge" style="margin-top:10px; margin-bottom:12px; padding:10px 12px; background:rgba(88,166,255,0.1); border:1px solid rgba(88,166,255,0.3); border-radius:8px; font-size:12px; color:#58a6ff; display:flex; align-items:center; gap:8px;">
-                ⏰ <strong>Rejim:</strong> <span id="timePreviewText">Har kuni 14:00 — 18:00 (24-soatlik Toshkent vaqti)</span>
-            </div>
-
-            <div style="display:flex; gap:8px; margin-top:6px; flex-wrap:wrap;">
-                <button class="btn-primary" style="flex:2;" onclick="saveSchedule()">💾 Grafikni Saqlash</button>
-                <button class="btn-accent" style="flex:1;" onclick="triggerRunNow()">⚡ Hozir Boshlash</button>
-            </div>
-            <div style="margin-top:10px;">
-                <label style="font-size:13px; color:#8b949e; display:block; margin-bottom:6px;">⚡ Sinf tanlab ishga tushirish:</label>
+                <div id="timePreviewBadge" style="margin:10px 0 14px; padding:9px 11px; background:rgba(88,166,255,0.08); border:1px solid rgba(88,166,255,0.25); border-radius:8px; font-size:12px; color:#58a6ff;">
+                    ⏰ <strong>Rejim:</strong> <span id="timePreviewText">Har kuni 14:00 — 18:00</span>
+                </div>
                 <div style="display:flex; gap:8px;">
-                    <select id="triggerClassSelect" style="flex:2; background:#161b22; color:#e6edf3; border:1px solid #30363d; border-radius:6px; padding:8px 10px; font-size:14px;">
-                        <option value="BARCHASI">🏫 Barcha sinflar</option>
-                        <option value="9-B">9-B sinfi</option>
-                        <option value="3-D">3-D sinfi</option>
-                        <option value="9-D">9-D sinfi</option>
-                        <option value="2-G">2-G sinfi</option>
-                        <option value="10 - A">10-A sinfi</option>
-                    </select>
-                    <button class="btn-accent" style="flex:1;" onclick="triggerRunClass()">⚡ Ishga tushir</button>
+                    <button class="btn-primary" style="flex:2; margin-top:0;" onclick="saveSchedule()">💾 Saqlash</button>
+                    <button class="btn-accent" style="flex:1;" onclick="triggerRunNow()">⚡ Hozir</button>
                 </div>
-            </div>
-            <div id="scheduleToast" class="toast"></div>
-        </div>
-
-                <div class="card">
-            <h2>➕ Yangi Ustoz Qo'shish</h2>
-            <form id="addTeacherForm">
-                <div class="form-group">
-                    <label>Telegram ID (Ustozning ID raqami):</label>
-                    <input type="number" id="t_id" placeholder="Masalan: 896459615" required>
-                </div>
-
-                <div class="row">
-                    <div class="form-group">
-                        <label>Ustoz Ismi:</label>
-                        <input type="text" id="t_name" placeholder="Masalan: Zuhra" required>
-                    </div>
-                    <div class="form-group">
-                        <label>Sinfi:</label>
-                        <input type="text" id="t_class" placeholder="Masalan: 9-B" required>
+                <div style="margin-top:14px;">
+                    <label style="font-size:12px; color:#8b949e; display:block; margin-bottom:6px;">Sinf tanlab ishga tushirish:</label>
+                    <div style="display:flex; gap:8px;">
+                        <select id="triggerClassSelect" class="time-select" style="flex:2; text-align:left;">
+                            <option value="BARCHASI">🏫 Barcha sinflar</option>
+                            <option value="9-B">9-B sinfi</option>
+                            <option value="3-D">3-D sinfi</option>
+                            <option value="9-D">9-D sinfi</option>
+                            <option value="2-G">2-G sinfi</option>
+                            <option value="10 - A">10-A sinfi</option>
+                        </select>
+                        <button class="btn-accent" style="flex:1;" onclick="triggerRunClass()">⚡ Ishga tushir</button>
                     </div>
                 </div>
-
-                <div class="row">
-                    <div class="form-group">
-                        <label>O'quvchilar Soni:</label>
-                        <input type="number" id="t_count" placeholder="Masalan: 34" value="30" required>
-                    </div>
-                    <div class="form-group">
-                        <label>Boshlang'ich Obuna (Kun):</label>
-                        <input type="number" id="t_days" placeholder="Masalan: 30" value="30" required>
-                    </div>
-                </div>
-
-                <button type="submit" class="btn-primary" id="submitBtn">
-                    <span>⚡ Yangi Hisob Ochish va Faollashtirish</span>
-                </button>
-                <div id="toast" class="toast"></div>
-            </form>
-        </div>
-
-                <div class="card">
-            <h2>
-                <span>📋 Obunalar Monitoringi</span>
-                <button class="btn-refresh" onclick="loadTeachers(false)">🔄 Yangilash</button>
-            </h2>
-
-            <button class="btn-primary" style="margin: 8px 0; width: 100%; background: #1f6feb; border-color: #388bfd;" onclick="sendBroadcastMessage()">📢 Barcha Ustozlarga Xabar Yuborish (Broadcast)</button>
-
-                        <div class="stats-row" style="display:flex; justify-content:space-around; margin:10px 0; font-size:12px; color:#8b949e; background:#090d13; padding:10px; border-radius:8px; border:1px solid rgba(48,54,61,0.6);">
-                <span>👥 Jami: <b id="cntTotal" style="color:#f0f6fc;">0</b></span>
-                <span>🟢 Faol: <b id="cntActive" style="color:#3fb950;">0</b></span>
-                <span>⏸️ Muzlatilgan: <b id="cntPaused" style="color:#d29922;">0</b></span>
-                <span>🎒 O'quvchilar: <b id="cntStudents" style="color:#58a6ff;">0</b></span>
-            </div>
-
-            <div class="teachers-list" id="teachersList">
-                <p style="font-size:12px; color:#8b949e; text-align:center;">Yuklanmoqda...</p>
+                <div id="scheduleToast" class="toast"></div>
             </div>
         </div>
 
-        <div class="card">
-            <h2>
-                <span>👥 O'quvchilar Boshqaruv Markazi</span>
-                <button class="btn-refresh" onclick="loadStudents(false)">🔄 Yangilash</button>
-            </h2>
-
-            <div class="stats-row" style="display:flex; justify-content:space-around; margin:10px 0; font-size:12px; color:#8b949e; background:#090d13; padding:10px; border-radius:8px; border:1px solid rgba(48,54,61,0.6);">
-                <span>🎒 Jami O'quvchilar: <b id="stuTotalCount" style="color:#58a6ff;">0 ta</b></span>
-                <span>🏫 Faol Sinflar: <b id="stuClassCount" style="color:#3fb950;">0 sinf</b></span>
-                <span>👩‍🏫 Ustozlar: <b id="stuTeacherCount" style="color:#f0f6fc;">0 ta</b></span>
-            </div>
-
-            <div style="background:#0d1117; border:1px solid var(--border-color); border-radius:8px; padding:12px; margin-bottom:14px;">
-                <h3 style="font-size:13px; color:#f0f6fc; margin-bottom:10px; display:flex; align-items:center; gap:6px;">
-                    <span>➕</span>
-                    <span>Yangi O'quvchi Qo'shish</span>
-                </h3>
-                <form id="addStudentForm" onsubmit="event.preventDefault(); submitNewStudent();">
+        <div id="tab-ustoz" class="tab-panel">
+            <div class="card">
+                <h2><span>Yangi Ustoz Qo'shish</span></h2>
+                <form id="addTeacherForm">
                     <div class="form-group">
-                        <label>Biriktiriladigan Ustozni tanlang (Sinfi avtomatik ulanadi):</label>
-                        <select id="newStuTeacher" class="time-select" style="width:100%; text-align:left; font-size:13px;" required></select>
+                        <label>Telegram ID:</label>
+                        <input type="number" id="t_id" placeholder="Masalan: 896459615" required>
                     </div>
-
                     <div class="row">
                         <div class="form-group">
-                            <label>O'quvchi eMaktab Logini:</label>
-                            <input type="text" id="newStuLogin" placeholder="Masalan: azizbek_rustamov" required>
+                            <label>Ustoz Ismi:</label>
+                            <input type="text" id="t_name" placeholder="Masalan: Zuhra" required>
                         </div>
                         <div class="form-group">
-                            <label>eMaktab Paroli:</label>
-                            <div style="display:flex; gap:6px;">
-                                <input type="text" id="newStuPassword" placeholder="Masalan: 12345678" required style="flex:1;">
-                                <button type="button" class="btn-preset" onclick="generateRandomStudentPassword()">🎲 Tasodifiy</button>
-                            </div>
+                            <label>Sinfi:</label>
+                            <input type="text" id="t_class" placeholder="Masalan: 9-B" required>
                         </div>
                     </div>
-
-                    <button type="submit" class="btn-primary" id="submitStuBtn" style="margin-top:6px;">
-                        <span>⚡ O'quvchini Saqlash va Tizimga Qo'shish</span>
-                    </button>
+                    <div class="row">
+                        <div class="form-group">
+                            <label>O'quvchilar Soni:</label>
+                            <input type="number" id="t_count" placeholder="34" value="30" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Obuna (Kun):</label>
+                            <input type="number" id="t_days" placeholder="30" value="30" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-primary" id="submitBtn"><span>⚡ Hisob ochish va faollashtirish</span></button>
+                    <div id="toast" class="toast"></div>
                 </form>
             </div>
 
-            <div>
+            <div class="card">
+                <h2><span>Obunalar Monitoringi</span><button class="btn-refresh" onclick="loadTeachers(false)">🔄 Yangilash</button></h2>
+                <button class="btn-accent" style="width:100%; margin-bottom:4px;" onclick="sendBroadcastMessage()">📢 Barcha ustozlarga xabar</button>
+                <div class="stats-row">
+                    <span>Jami: <b id="cntTotal" style="color:#f0f6fc;">0</b></span>
+                    <span>Faol: <b id="cntActive" style="color:#3fb950;">0</b></span>
+                    <span>Muzlatilgan: <b id="cntPaused" style="color:#d29922;">0</b></span>
+                    <span>O'quvchilar: <b id="cntStudents" style="color:#58a6ff;">0</b></span>
+                </div>
+                <div class="teachers-list" id="teachersList">
+                    <p style="font-size:12px; color:#6e7681; text-align:center;">Yuklanmoqda...</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="tab-oquvchi" class="tab-panel">
+            <div class="card">
+                <h2><span>O'quvchilar Boshqaruvi</span><button class="btn-refresh" onclick="loadStudents(false)">🔄 Yangilash</button></h2>
+                <div class="stats-row">
+                    <span>Jami: <b id="stuTotalCount" style="color:#58a6ff;">0 ta</b></span>
+                    <span>Sinflar: <b id="stuClassCount" style="color:#3fb950;">0</b></span>
+                    <span>Ustozlar: <b id="stuTeacherCount" style="color:#f0f6fc;">0</b></span>
+                </div>
+
+                <div style="background:#0d1117; border:1px solid var(--border-color); border-radius:9px; padding:14px; margin-bottom:14px;">
+                    <h3 style="margin-bottom:10px;">➕ Yangi O'quvchi Qo'shish</h3>
+                    <form id="addStudentForm" onsubmit="event.preventDefault(); submitNewStudent();">
+                        <div class="form-group">
+                            <label>Biriktiriladigan ustoz (sinf avto):</label>
+                            <select id="newStuTeacher" class="time-select" style="width:100%; text-align:left; font-size:13px;" required></select>
+                        </div>
+                        <div class="row">
+                            <div class="form-group">
+                                <label>eMaktab Logini:</label>
+                                <input type="text" id="newStuLogin" placeholder="azizbek_rustamov" required>
+                            </div>
+                            <div class="form-group">
+                                <label>eMaktab Paroli:</label>
+                                <div style="display:flex; gap:6px;">
+                                    <input type="text" id="newStuPassword" placeholder="12345678" required style="flex:1;">
+                                    <button type="button" class="btn-preset" onclick="generateRandomStudentPassword()">🎲</button>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn-primary" id="submitStuBtn"><span>⚡ Saqlash va qo'shish</span></button>
+                    </form>
+                </div>
+
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:8px; flex-wrap:wrap;">
-                    <label style="margin:0; font-size:12px; color:#8b949e;">Mavjud O'quvchilar Ro'yxati:</label>
-                    <input type="text" id="stuSearchInput" placeholder="🔍 Login yoki sinf bo'yicha qidirish..." oninput="filterStudents()" style="padding:6px 10px; font-size:12px; background:#0d1117; border:1px solid var(--border-color); border-radius:6px; color:#fff; width:220px;">
+                    <label style="margin:0; font-size:12px; color:#8b949e;">Mavjud o'quvchilar:</label>
+                    <input type="text" id="stuSearchInput" placeholder="🔍 Login yoki sinf..." oninput="filterStudents()" style="padding:6px 10px; font-size:12px; background:#0d1117; border:1px solid var(--border-color); border-radius:6px; color:#fff; width:200px;">
                 </div>
                 <div class="preset-row" id="stuFilterChips" style="margin-bottom:10px;">
                     <button type="button" class="btn-preset" onclick="setStudentFilter('ALL', this)" id="stuFilterAll">Barcha sinflar</button>
                 </div>
-                <div id="studentsListContainer" style="max-height:420px; overflow-y:auto; display:flex; flex-direction:column; gap:8px;">
-                    <p style="font-size:12px; color:#8b949e; text-align:center;">O'quvchilar yuklanmoqda...</p>
+                <div id="studentsListContainer" style="max-height:440px; overflow-y:auto; display:flex; flex-direction:column; gap:8px;">
+                    <p style="font-size:12px; color:#6e7681; text-align:center;">Yuklanmoqda...</p>
                 </div>
             </div>
         </div>
+
+        <script>
+        function switchTab(panelId, btn) {
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(panelId).classList.add('active');
+            btn.classList.add('active');
+        }
+        </script>
     </div>
 
 <script>

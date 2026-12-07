@@ -1007,7 +1007,7 @@
 <script>
     const tg = window.Telegram?.WebApp;
     const ROOT_ID = 6291811673;
-    const ADMIN_KEY = ""; // key removed
+    const ADMIN_KEY = new URLSearchParams(location.search).get("key") || "";
     const API_BASE = "https://avtoemaktab.vercel.app/api/telegram";
 
     let teachersState = {};

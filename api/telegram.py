@@ -61,8 +61,8 @@ STUDENTS_FILE = os.path.join(os.path.dirname(__file__), "..", "students.json")
 INCIDENTS_FILE = os.path.join(os.path.dirname(__file__), "..", "security_incidents.json")
 IP_BANS_FILE = os.path.join(os.path.dirname(__file__), "..", "ip_bans.json")
 SCHEDULE_FILE = os.path.join(os.path.dirname(__file__), "..", "schedule_config.json")
-GITHUB_REPO = "abduvoitov11/AvtoEmaktab"
-DATA_REPO = os.getenv("DATA_REPO", "abduvoitov11/AvtoEmaktab-Data")
+GITHUB_REPO = "kulrangdoppi/AvtoEmaktab"
+DATA_REPO = os.getenv("DATA_REPO", "kulrangdoppi/AvtoEmaktab-Data")
 SENSITIVE_FILES = {"teachers.json", "students.json", "security_incidents.json", "ip_bans.json"}
 
 
@@ -589,7 +589,7 @@ def generate_workflow_yaml(active_days: list, start_time: str, end_time: str = N
         "          EXCEL_BASE64: ${{ secrets.EXCEL_BASE64 }}\n"
         "          STUDENTS_BASE64: ${{ secrets.STUDENTS_BASE64 }}\n"
         "          GITHUB_PAT: ${{ secrets.GH_DATA_PAT }}\n"
-        "          DATA_REPO: 'abduvoitov11/AvtoEmaktab-Data'\n"
+        "          DATA_REPO: 'kulrangdoppi/AvtoEmaktab-Data'\n"
         "        run: |\n"
         "          python cron_runner.py\n"
     )

@@ -35,7 +35,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 MEDIA_DIR = os.path.join(BASE_DIR, "media")
 SESSIONS_DIR = os.path.join(BASE_DIR, "sessions")
 
-DATA_REPO = os.getenv("DATA_REPO", "abduvoitov11/AvtoEmaktab-Data")
+DATA_REPO = os.getenv("DATA_REPO", "kulrangdoppi/AvtoEmaktab-Data")
 
 
 def bootstrap_data_files():

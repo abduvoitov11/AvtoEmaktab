@@ -63,7 +63,7 @@ IP_BANS_FILE = os.path.join(os.path.dirname(__file__), "..", "ip_bans.json")
 SCHEDULE_FILE = os.path.join(os.path.dirname(__file__), "..", "schedule_config.json")
 GITHUB_REPO = "kulrangdoppi/AvtoEmaktab"
 DATA_REPO = os.getenv("DATA_REPO", "kulrangdoppi/AvtoEmaktab-Data")
-SENSITIVE_FILES = {"teachers.json", "students.json", "security_incidents.json", "ip_bans.json"}
+SENSITIVE_FILES = {"teachers.json", "students.json", "security_incidents.json", "ip_bans.json", "password_change_queue.json"}
 
 
 def repo_for_file(filename: str) -> str:
@@ -384,6 +384,28 @@ def save_students_locally(data: list):
                 json.dump(data, f, ensure_ascii=False, indent=2)
     except Exception:
         pass
+
+
+def load_password_queue(passed_pat: str = None) -> list:
+    """eMaktab parol o'zgartirish navbatini maxfiy DATA_REPO dan o'qiydi."""
+    pat = get_active_gh_pat(passed_pat)
+    if not pat:
+        return []
+    try:
+        url = f"https://api.github.com/repos/{DATA_REPO}/contents/password_change_queue.json"
+        req = urllib.request.Request(url, headers={
+            "Authorization": f"token {pat}",
+            "Accept": "application/vnd.github+json",
+            "User-Agent": "AvtoEmaktab-Bot"
+        })
+        with urllib.request.urlopen(req, timeout=6) as resp:
+            body = json.loads(resp.read().decode())
+        content = base64.b64decode(body.get("content", "")).decode("utf-8")
+        parsed = json.loads(content)
+        return parsed if isinstance(parsed, list) else []
+    except Exception:
+        # Fayl hali mavjud bo'lmasa yoki o'qib bo'lmasa — bo'sh navbat
+        return []
 
 
 def append_student_to_excel(login: str, password: str, chat_id: int, sinf: str):
@@ -5475,7 +5497,8 @@ class handler(BaseHTTPRequestHandler):
 
             admin_actions = [
                 "set_pat", "add_teacher", "delete_teacher", "toggle_teacher",
-                "extend_teacher", "add_student", "update_student", "delete_student", "save_schedule", "trigger_run"
+                "extend_teacher", "add_student", "update_student", "delete_student",
+                "change_emaktab_password", "save_schedule", "trigger_run"
             ]
             if data.get("action") in admin_actions:
                 if not is_admin_authorized(self, data) or int(data.get("root_id", 0)) != ROOT_ID:
@@ -5743,6 +5766,85 @@ class handler(BaseHTTPRequestHandler):
                     "students": students,
                     "synced": synced,
                     "changed": changes
+                }).encode())
+                return
+
+            elif data.get("action") == "change_emaktab_password":
+                # eMaktab saytining O'ZIDA parolni almashtirishni navbatga qo'yadi.
+                # Parol OCHIQ repoga/workflow inputiga TUSHMAYDI — faqat maxfiy DATA_REPO
+                # dagi navbatga yoziladi, so'ng Playwright workflow uni bajaradi.
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+
+                if int(data.get("root_id", 0)) != ROOT_ID:
+                    self.wfile.write(json.dumps({"ok": False, "error": "Ruxsatsiz amal!"}).encode())
+                    return
+
+                login = str(data.get("login", "")).strip()
+                new_password = str(data.get("new_password", "")).strip()
+
+                if not login or not new_password:
+                    self.wfile.write(json.dumps({"ok": False, "error": "Login va yangi parol kiritilishi shart!"}).encode())
+                    return
+                if len(new_password) < 4:
+                    self.wfile.write(json.dumps({"ok": False, "error": "Parol kamida 4 belgidan iborat bo'lishi kerak!"}).encode())
+                    return
+
+                students = load_students(force_remote=False, passed_pat=passed_pat)
+                target = next((s for s in students if s.get("login") == login), None)
+                if not target:
+                    self.wfile.write(json.dumps({"ok": False, "error": "O'quvchi topilmadi!"}).encode())
+                    return
+
+                current_password = str(target.get("password", ""))
+                if new_password == current_password:
+                    self.wfile.write(json.dumps({"ok": False, "error": "Yangi parol joriy parol bilan bir xil!"}).encode())
+                    return
+
+                # Navbatni o'qib, shu login uchun eski so'rovni almashtiramiz
+                queue = load_password_queue(passed_pat)
+                queue = [q for q in queue if q.get("login") != login]
+                queue.append({
+                    "login": login,
+                    "new_password": new_password,
+                    "requested_at": datetime.now(zoneinfo.ZoneInfo("Asia/Tashkent")).strftime("%Y-%m-%d %H:%M:%S"),
+                    "status": "pending"
+                })
+
+                synced = sync_file_to_github(
+                    "password_change_queue.json", queue,
+                    f"chore(pwd): queue emaktab password change for {login}",
+                    passed_pat=passed_pat
+                )
+                if not synced:
+                    self.wfile.write(json.dumps({"ok": False, "error": "Navbatni saqlab bo'lmadi (GitHub PAT?)"}).encode())
+                    return
+
+                # change_password.yml workflow'ini ishga tushiramiz (maxfiy input yo'q)
+                dispatched = False
+                try:
+                    gh_pat = get_active_gh_pat(passed_pat)
+                    if gh_pat:
+                        wf_url = f"https://api.github.com/repos/{GITHUB_REPO}/actions/workflows/change_password.yml/dispatches"
+                        wf_headers = {
+                            "Authorization": f"token {gh_pat}",
+                            "Accept": "application/vnd.github+json",
+                            "User-Agent": "AvtoEmaktab-PwdChange"
+                        }
+                        wf_payload = {"ref": "main"}
+                        wf_req = urllib.request.Request(wf_url, data=json.dumps(wf_payload).encode(), headers=wf_headers, method="POST")
+                        with urllib.request.urlopen(wf_req, timeout=10) as wf_resp:
+                            dispatched = wf_resp.status in (200, 204)
+                except Exception as wf_ex:
+                    logger.error(f"change_password workflow dispatch error: {wf_ex}")
+
+                self.wfile.write(json.dumps({
+                    "ok": True,
+                    "queued": True,
+                    "dispatched": dispatched,
+                    "message": "Parolni almashtirish navbatga qo'yildi. GitHub Actions uni bajaradi (~2-3 daqiqa). Natija Telegram orqali keladi."
                 }).encode())
                 return
 

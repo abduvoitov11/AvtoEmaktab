@@ -391,6 +391,10 @@ async def open_password_page(page) -> bool:
                     continue
         except Exception:
             continue
+    # 1d) eMaktab urinish limitini aniqlagan bo'lsa — zaxira navigatsiyaga o'tmaymiz,
+    #     sahifani shu holatda qoldiramiz (change_one aniq sabab xabarini oladi).
+    if await password_block_reason(page):
+        return False
     # 2) Sahifadagi havolalar orqali qidirish (zaxira)
     try:
         await page.goto("https://emaktab.uz/userfeed", wait_until="domcontentloaded", timeout=20000)

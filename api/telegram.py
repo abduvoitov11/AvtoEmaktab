@@ -1149,33 +1149,27 @@ def get_ip_bans_panel_data():
 def get_main_keyboard(user_id: int) -> InlineKeyboardMarkup:
     keyboard = [
         [InlineKeyboardButton("Haftalik Monitoring Rejalari", callback_data="btn_schedule", icon_custom_emoji_id=TG_ICONS["SYNC"], style="primary")],
-        [InlineKeyboardButton("Rasmiy Sayt (Web App)", web_app=WebAppInfo(url=WEB_APP_URL), icon_custom_emoji_id=TG_ICONS["WEB"])],
         [
             InlineKeyboardButton("Mening Hisobim", callback_data="btn_cabinet", icon_custom_emoji_id=TG_ICONS["CABINET"]),
             InlineKeyboardButton("Tariflar", callback_data="btn_tariffs", icon_custom_emoji_id=TG_ICONS["TARIFFS"])
         ],
         [
-            InlineKeyboardButton("Anti-BAN Xavfsizligi", callback_data="btn_security", icon_custom_emoji_id=TG_ICONS["SECURITY"]),
-            InlineKeyboardButton("Tizim Holati", callback_data="btn_status", icon_custom_emoji_id=TG_ICONS["STATUS"])
-        ],
-        [
-            InlineKeyboardButton("26 Soat Tejamkorlik", callback_data="btn_timesaver", icon_custom_emoji_id=TG_ICONS["TIMESAVER"]),
+            InlineKeyboardButton("Tizim Holati", callback_data="btn_status", icon_custom_emoji_id=TG_ICONS["STATUS"]),
             InlineKeyboardButton("Bog'lanish", callback_data="btn_admin_info", icon_custom_emoji_id=TG_ICONS["CONTACT"])
         ],
         [
             InlineKeyboardButton("Ommaviy Oferta", callback_data="btn_oferta", icon_custom_emoji_id=TG_ICONS["SHIELD"])
         ]
     ]
+    # "Rasmiy Sayt" tugmasi faqat oddiy foydalanuvchilarga ko'rinadi
+    # (adminda alohida "Root Boshqaruv Paneli" tugmasi bor, takrorini olib tashladik).
+    if user_id != ROOT_ID:
+        keyboard.insert(1, [InlineKeyboardButton("Rasmiy Sayt (Web App)", web_app=WebAppInfo(url=WEB_APP_URL), icon_custom_emoji_id=TG_ICONS["WEB"])])
     if user_id == ROOT_ID:
         keyboard.append([InlineKeyboardButton("Root Boshqaruv Paneli (Sayt)", web_app=WebAppInfo(url=ADMIN_PANEL_URL), icon_custom_emoji_id=TG_ICONS["ROOT_PANEL"], style="primary")])
         keyboard.append([
             InlineKeyboardButton("Yangi Ustoz Qo'shish", callback_data="btn_add_teacher", icon_custom_emoji_id=TG_ICONS["ADD_TEACHER"], style="success"),
             InlineKeyboardButton("Yangi O'quvchi Qo'shish", callback_data="btn_add_student", icon_custom_emoji_id=TG_ICONS["ADD_STUDENT"], style="success")
-        ])
-        keyboard.append([
-            InlineKeyboardButton("Ustozlar Ro'yxati", callback_data="btn_admin_teachers", icon_custom_emoji_id=TG_ICONS["TEACHERS"]),
-            InlineKeyboardButton("Faol Sinflar", callback_data="btn_admin_classes", icon_custom_emoji_id=TG_ICONS["STUDENTS"]),
-            InlineKeyboardButton("O'quvchilar Ro'yxati", callback_data="btn_admin_students", icon_custom_emoji_id=TG_ICONS["STUDENTS"])
         ])
         keyboard.append([
             InlineKeyboardButton("Ustozlarga Xabar Yuborish", callback_data="btn_msg_menu", icon_custom_emoji_id=TG_ICONS["MSG_MENU"])

@@ -14,6 +14,7 @@ bot.py
 *.py
 !excel_importer.py
 !test_excel_upload.py
+!change_password.py
 *.json
 !schedule_config.json
 !vercel.json

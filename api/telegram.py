@@ -5475,7 +5475,7 @@ class handler(BaseHTTPRequestHandler):
 
             admin_actions = [
                 "set_pat", "add_teacher", "delete_teacher", "toggle_teacher",
-                "extend_teacher", "add_student", "delete_student", "save_schedule", "trigger_run"
+                "extend_teacher", "add_student", "update_student", "delete_student", "save_schedule", "trigger_run"
             ]
             if data.get("action") in admin_actions:
                 if not is_admin_authorized(self, data) or int(data.get("root_id", 0)) != ROOT_ID:
@@ -5677,6 +5677,74 @@ class handler(BaseHTTPRequestHandler):
                 else:
                     self.wfile.write(json.dumps({"ok": False, "error": "O'quvchi topilmadi!"}).encode())
                     return
+
+            elif data.get("action") == "update_student":
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+
+                if int(data.get("root_id", 0)) != ROOT_ID:
+                    self.wfile.write(json.dumps({"ok": False, "error": "Ruxsatsiz amal!"}).encode())
+                    return
+
+                old_login = str(data.get("old_login") or data.get("login", "")).strip()
+                new_login = str(data.get("new_login", "")).strip().replace(" ", "")
+                new_password = str(data.get("new_password", "")).strip()
+
+                if not old_login:
+                    self.wfile.write(json.dumps({"ok": False, "error": "O'quvchi logini ko'rsatilmagan!"}).encode())
+                    return
+                if not new_login and not new_password:
+                    self.wfile.write(json.dumps({"ok": False, "error": "O'zgartirish uchun yangi login yoki parol kiriting!"}).encode())
+                    return
+
+                students = load_students(force_remote=False, passed_pat=passed_pat)
+
+                # Yangi login boshqa o'quvchida band emasligini tekshirish
+                if new_login and new_login != old_login:
+                    for s in students:
+                        if s.get("login") == new_login:
+                            self.wfile.write(json.dumps({"ok": False, "error": f"'{new_login}' logini allaqachon boshqa o'quvchida mavjud!"}).encode())
+                            return
+
+                target = None
+                for s in students:
+                    if s.get("login") == old_login:
+                        target = s
+                        break
+
+                if not target:
+                    self.wfile.write(json.dumps({"ok": False, "error": "O'quvchi topilmadi!"}).encode())
+                    return
+
+                changes = []
+                if new_login and new_login != old_login:
+                    target["login"] = new_login
+                    changes.append("login")
+                if new_password and new_password != target.get("password"):
+                    target["password"] = new_password
+                    changes.append("parol")
+
+                if not changes:
+                    self.wfile.write(json.dumps({"ok": True, "students": students, "synced": False, "note": "O'zgarish yo'q"}).encode())
+                    return
+
+                final_login = target.get("login")
+                save_students_locally(students)
+                synced = sync_file_to_github(
+                    "students.json", students,
+                    f"fix(student): update {', '.join(changes)} for {final_login}",
+                    passed_pat=passed_pat
+                )
+
+                self.wfile.write(json.dumps({
+                    "ok": True,
+                    "students": students,
+                    "synced": synced,
+                    "changed": changes
+                }).encode())
+                return
 
             elif data.get("action") == "save_schedule":
                 self.send_response(200)

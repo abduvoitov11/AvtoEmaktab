@@ -587,6 +587,11 @@
             font-size: 11px; padding: 5px 9px; border-radius: 6px; cursor: pointer; transition: 0.15s;
         }
         .btn-del-stu:hover { background: rgba(218,54,51,0.12); }
+        .btn-edit-stu {
+            background: none; border: 1px solid rgba(88,166,255,0.35); color: #58a6ff;
+            font-size: 11px; padding: 5px 9px; border-radius: 6px; cursor: pointer; transition: 0.15s;
+        }
+        .btn-edit-stu:hover { background: rgba(88,166,255,0.12); }
 
         .floating-toast {
             position: fixed;
@@ -2272,7 +2277,8 @@
                             • 👩‍🏫 Ustoz: <b style="color:#f0f6fc;">${safeTeacher}</b>
                         </div>
                     </div>
-                    <div>
+                    <div style="display:flex; gap:6px; align-items:center;">
+                        <button type="button" class="btn-edit-stu" onclick="editStudent('${safeLogin}', '${safePwd}')">✏️ Tahrirlash</button>
                         <button type="button" class="btn-del-stu" onclick="deleteStudent('${safeLogin}')">🗑️ O'chirish</button>
                     </div>
                 </div>
@@ -2377,6 +2383,56 @@
             }
         } catch (e) {
             showToast("❌ Xato: " + e.message, "error");
+        }
+    }
+
+    async function editStudent(oldLogin, currentPwd) {
+        const newLogin = prompt(`«${oldLogin}» uchun yangi LOGIN kiriting:\n(O'zgartirmaslik uchun o'zini qoldiring)`, oldLogin);
+        if (newLogin === null) return; // bekor qilindi
+        const cleanLogin = newLogin.trim().replace(/\s+/g, "");
+        if (!cleanLogin) {
+            showToast("❌ Login bo'sh bo'lishi mumkin emas!", "error");
+            return;
+        }
+
+        const newPwd = prompt(`«${oldLogin}» uchun yangi PAROL kiriting:\n(O'zgartirmaslik uchun o'zini qoldiring)`, currentPwd || "");
+        if (newPwd === null) return; // bekor qilindi
+        const cleanPwd = newPwd.trim();
+        if (!cleanPwd) {
+            showToast("❌ Parol bo'sh bo'lishi mumkin emas!", "error");
+            return;
+        }
+
+        if (cleanLogin === oldLogin && cleanPwd === (currentPwd || "")) {
+            showToast("ℹ️ Hech narsa o'zgartirilmadi.", "info");
+            return;
+        }
+
+        showToast("⏳ O'quvchi ma'lumotlari yangilanmoqda...", "info");
+        try {
+            const res = await fetch(API_BASE, {
+                method: "POST",
+                headers: getApiHeaders(),
+                body: JSON.stringify({
+                    action: "update_student",
+                    root_id: ROOT_ID,
+                    old_login: oldLogin,
+                    new_login: cleanLogin,
+                    new_password: cleanPwd,
+                    gh_pat: getSavedPat()
+                })
+            });
+            const data = await res.json();
+            if (data.ok) {
+                const what = (data.changed && data.changed.length) ? data.changed.join(", ") : "ma'lumot";
+                showToast(`✅ Yangilandi (${what}): ${cleanLogin}`, "success");
+                if (data.students) studentsState = data.students;
+                renderStudentsUI();
+            } else {
+                showToast("❌ Xato: " + (data.error || "Yangilanmadi"), "error");
+            }
+        } catch (e) {
+            showToast("❌ Tarmoq xatosi: " + e.message, "error");
         }
     }
 
